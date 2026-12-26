@@ -2,6 +2,7 @@ import { useState, useRef } from 'react'
 import { supabase } from '../lib/supabase'
 import { uploadJobFile, uploadEach } from '../lib/storage'
 import { underWarranty } from '../lib/warranty'
+import { bankLine } from '../lib/workshop'
 import { PaymentBadge, TypeBadge } from './StatusBadge'
 import { StageBar } from './StageBar'
 import { JobForm } from './JobForm'
@@ -10,6 +11,7 @@ import { CustomerHistoryModal } from './CustomerHistoryModal'
 import { PaymentModal } from './PaymentModal'
 import { RefundModal } from './RefundModal'
 import { Lightbox } from './Lightbox'
+import { PosterModal } from './PosterModal'
 import { WhatsAppIcon } from './icons'
 import { daysIn, isStale } from '../constants'
 import { useStages } from '../hooks/useStages'
@@ -18,8 +20,7 @@ import { useApp } from '../context/AppContext'
 import { useNotify } from '../context/NotifyContext'
 import {
   Edit2, Camera, Printer, ChevronDown, X, ChevronRight, ChevronLeft, Clock, UserCheck, Mail,
-  Loader, Banknote, CheckCircle2, History,
-} from 'lucide-react'
+  Loader, Banknote, CheckCircle2, History, Sparkles, Star } from 'lucide-react'
 
 function EmailToast({ job, workshop, t, onClose }) {
   const statusUrl = workshop?.slug ? `${window.location.origin}/w/${workshop.slug}` : ''
@@ -64,6 +65,7 @@ export function JobCard({ job, visitCount = 1, onUpdate, onRefresh, onDelete, on
   const [showPayment, setShowPayment] = useState(false)
   const [showRefund, setShowRefund]   = useState(false)
   const [emailPrompt, setEmailPrompt] = useState(false)
+  const [showPoster, setShowPoster]   = useState(false)
   const photoRef = useRef()
 
   const { stages, stageMap, lastValue, nextStage, prevStage, isOverdue: checkOverdue, labelOf } = useStages()
@@ -93,16 +95,20 @@ export function JobCard({ job, visitCount = 1, onUpdate, onRefresh, onDelete, on
   const balance     = (Number(job.total_amount) || 0) - (Number(job.discount) || 0) - (Number(job.downpayment) || 0)
   const owes        = !job.paid && balance > 0
 
-  const waHref = (() => {
+  const waLink = (msg) => {
     if (!job.phone) return null
     const d = job.phone.replace(/\D/g, ''); const p = d.startsWith('60') ? d : '60' + d.replace(/^0/, '')
-    // The workshop writes to the customer. (wa_msg is the customer's own opener
-    // on the status page and reads backwards here.)
-    const msg = isLast
-      ? `${t('wa_msg_ready')} (${job.plate})` + (owes ? ` — ${t('pay_balance')}: RM ${balance.toFixed(2)}` : '')
-      : t('wa_msg_progress', { name: job.owner ? ` ${job.owner}` : '', plate: job.plate, stage: stages[stageIdx]?.label || job.stage })
     return `https://wa.me/${p}?text=${encodeURIComponent(msg)}`
-  })()
+  }
+  const name = job.owner ? ` ${job.owner}` : ''
+  const bank = bankLine(workshop)
+  // The workshop writes to the customer. (wa_msg is the customer's own opener
+  // on the status page and reads backwards here.)
+  const waHref = waLink(isLast
+    ? `${t('wa_msg_ready')} (${job.plate})` + (owes ? ` — ${t('pay_balance')}: RM ${balance.toFixed(2)}${bank && `\n\n${t('bank_transfer_to')}:\n${bank}`}` : '')
+    : t('wa_msg_progress', { name, plate: job.plate, stage: stages[stageIdx]?.label || job.stage }))
+  const reviewHref = isLast && job.paid && workshop?.review_url
+    ? waLink(t('review_msg', { name, plate: job.plate, link: workshop.review_url })) : null
 
   const advanceStage = async (dir) => {
     setAdvancing(true)
@@ -142,6 +148,7 @@ export function JobCard({ job, visitCount = 1, onUpdate, onRefresh, onDelete, on
       {showPayment && <PaymentModal job={job} onSave={onUpdate} onRefresh={() => onRefresh?.(job.id)} onClose={() => setShowPayment(false)} />}
       {showRefund && <RefundModal job={job} onSave={onUpdate} onClose={() => setShowRefund(false)} />}
       {emailPrompt && <EmailToast job={job} workshop={workshop} t={t} onClose={() => setEmailPrompt(false)} />}
+      {showPoster && <PosterModal job={job} photos={photos} workshop={workshop} onClose={() => setShowPoster(false)} />}
       {lightbox && <Lightbox src={lightbox.url} alt={lightbox.stage || job.plate} onClose={() => setLightbox(null)} />}
 
       <article aria-labelledby={`job-${job.id}`} className={`job-card border ${
@@ -229,6 +236,12 @@ export function JobCard({ job, visitCount = 1, onUpdate, onRefresh, onDelete, on
               </button>
             )}
           </div>
+          {reviewHref && (
+            <a href={reviewHref} target="_blank" rel="noreferrer"
+              className="mt-2 flex min-h-11 items-center justify-center gap-2 rounded-xl border border-hairline text-sm font-semibold text-charcoal transition-colors hover:bg-canvas">
+              <Star className="h-4 w-4 text-amber-600" aria-hidden="true" /> {t('review_ask')}
+            </a>
+          )}
         </div>
 
         <div className="border-t border-hairline">
@@ -289,6 +302,12 @@ export function JobCard({ job, visitCount = 1, onUpdate, onRefresh, onDelete, on
                     ))}
                   </div>
                 ) : <p className="text-xs text-mute">{t('card_no_photos')}</p>}
+                {photos.length > 1 && (
+                  <button onClick={() => setShowPoster(true)}
+                    className="mt-3 flex min-h-11 w-full items-center justify-center gap-2 rounded-xl border border-primary/25 bg-primary/10 text-sm font-semibold text-primary transition-colors hover:bg-primary/15">
+                    <Sparkles className="h-4 w-4" aria-hidden="true" /> {t('poster_title')}
+                  </button>
+                )}
               </div>
 
               {owes && (

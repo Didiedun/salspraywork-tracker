@@ -136,7 +136,7 @@ export function PaymentModal({ job, onSave, onRefresh, onClose }) {
     if (!phone) return
     const num = phone.startsWith('60') ? phone : '60' + phone.replace(/^0/, '')
     const linkPart = url || ''
-    const msg = `Hi ${job.owner}, sila lakukan pembayaran baki ${fmt(balance)} untuk kenderaan *${job.plate}* melalui pautan berikut:\n\n${linkPart}\n\nTerima kasih, ${job.workshop_name || 'bengkel'}.`
+    const msg = `Hi ${job.owner}, sila lakukan pembayaran baki ${fmt(balance)} untuk kenderaan *${job.plate}* melalui pautan berikut:\n\n${linkPart}\n\nTerima kasih, ${workshop?.name || 'bengkel'}.`
     window.open(`https://wa.me/${num}?text=${encodeURIComponent(msg)}`, '_blank')
   }
 

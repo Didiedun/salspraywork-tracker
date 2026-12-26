@@ -1,6 +1,6 @@
 import { useState } from 'react'
 import { createPortal } from 'react-dom'
-import { X, ChevronLeft, ChevronRight, LayoutDashboard, PlusCircle, ArrowRightLeft, Printer, ExternalLink, Settings, Images, ShieldCheck, MessageSquarePlus } from 'lucide-react'
+import { X, ChevronLeft, ChevronRight, LayoutDashboard, PlusCircle, ArrowRightLeft, Printer, ExternalLink, Settings, Images, ShieldCheck, MessageSquarePlus, Sparkles, Landmark, Smartphone } from 'lucide-react'
 import { useLang } from '../context/LanguageContext'
 
 const STEPS = [
@@ -13,11 +13,14 @@ const STEPS = [
   { icon: Images,            color: 'bg-primary/10 text-primary', titleKey: 'tut_s7_title', descKey: 'tut_s7_desc' },
   { icon: ShieldCheck,       color: 'bg-primary/10 text-primary', titleKey: 'tut_s8_title', descKey: 'tut_s8_desc' },
   { icon: MessageSquarePlus, color: 'bg-primary/10 text-primary', titleKey: 'tut_s9_title', descKey: 'tut_s9_desc' },
+  { icon: Sparkles,          color: 'bg-primary/10 text-primary', titleKey: 'tut_s10_title', descKey: 'tut_s10_desc' },
+  { icon: Landmark,          color: 'bg-primary/10 text-primary', titleKey: 'tut_s11_title', descKey: 'tut_s11_desc' },
+  { icon: Smartphone,        color: 'bg-primary/10 text-primary', titleKey: 'tut_s12_title', descKey: 'tut_s12_desc' },
 ]
 // People who already did the tour see only what was added since, once.
 // For the next batch of features: add the steps above, then change both lines here.
 const NEW_FROM = 6
-export const WHATS_NEW = '2026-12'
+export const WHATS_NEW = '2026-12b'
 
 export function TutorialModal({ onClose, onlyNew = false }) {
   const { t } = useLang()

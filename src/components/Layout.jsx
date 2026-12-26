@@ -199,6 +199,8 @@ export function Layout({ children }) {
 
   return (
     <div className="app-shell min-h-dvh bg-canvas flex">
+      {/* React moves this to <head>. Only here, so customers on a tracking page are never offered the workshop's app. */}
+      <link rel="manifest" href="/manifest.webmanifest" />
       <a href="#main-content" className="skip-link">{t('ui_skip')}</a>
       <aside className={`hidden sm:flex fixed inset-y-0 left-0 z-30 ${sidebarW} transition-[width] duration-200`}>
         <Sidebar workshop={workshop} signOut={signOut} onClose={null} collapsed={collapsed} onToggleCollapsed={toggleCollapsed} />
