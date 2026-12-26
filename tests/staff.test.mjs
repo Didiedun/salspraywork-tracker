@@ -1,7 +1,7 @@
 import test from 'node:test'
 import assert from 'node:assert/strict'
 import { readFileSync } from 'node:fs'
-import { daysUntil, employerShare, endsIn, matchesStaff, missingFields, staffSummary, statusOf, tenure } from '../src/lib/staff.js'
+import { daysUntil, employerShare, endsIn, matchesStaff, missingFields, openLogins, staffSummary, statusOf, tenure } from '../src/lib/staff.js'
 
 const now = new Date(2026, 11, 26, 15, 30)
 const full = { name: 'Contoh', ic_number: '900101-01-0000', phone: '010-000 0000', position: 'Tukang cat', start_date: '2026-06-02',
@@ -10,6 +10,13 @@ const full = { name: 'Contoh', ic_number: '900101-01-0000', phone: '010-000 0000
 test('status: left wins, and rows from before the update count as permanent', () => {
   assert.equal(statusOf({ status: 'inactive', employment_status: 'contract' }), 'left')
   assert.equal(statusOf({ status: 'active' }), 'permanent')
+})
+test('a login is open by mistake only when everyone on it has left', () => {
+  const all = [{ user_id: 'a', status: 'inactive' }, { user_id: 'b', status: 'inactive' }, { user_id: 'b', status: 'active' }, { user_id: 'c', status: 'active' }, { user_id: null, status: 'inactive' }]
+  const open = (staff, ...ids) => openLogins(staff, ids.map(user_id => ({ user_id }))).map(l => l.user_id)
+  assert.deepEqual(open(all, 'a', 'b', 'c', 'new'), ['a'])
+  assert.deepEqual(open(all), [])
+  assert.deepEqual(open(all.map(e => ({ ...e, status: 'inactive' })), 'b'), ['b'])
 })
 test('time worked counts whole months and stops on the last day', () => {
   assert.deepEqual(tenure('2026-06-02', null, now), { years: 0, months: 6 })

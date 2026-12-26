@@ -1,10 +1,10 @@
 import { useEffect, useRef, useState } from 'react'
-import { Banknote, CalendarClock, Camera, Check, ChevronRight, CircleAlert, CircleCheckBig, Copy, History, Loader, Pencil, Phone, Plus, Search, Trash2, UserMinus, UserPlus, UserRoundCheck, Users, X } from 'lucide-react'
+import { Banknote, CalendarClock, Camera, Check, ChevronRight, CircleAlert, CircleCheckBig, Copy, History, Loader, LogOut, Pencil, Phone, Plus, Search, Trash2, UserMinus, UserPlus, UserRoundCheck, Users, X } from 'lucide-react'
 import { useLang } from '../context/LanguageContext'
 import { useNotify } from '../context/NotifyContext'
 import { supabase } from '../lib/supabase'
 import { calcEntry } from '../lib/payroll'
-import { STAFF_STATUSES, employerShare, endsIn, matchesStaff, missingFields, staffPhoto, staffSummary, statusOf, tenure } from '../lib/staff'
+import { STAFF_STATUSES, employerShare, endsIn, matchesStaff, missingFields, openLogins, staffPhoto, staffSummary, statusOf, tenure } from '../lib/staff'
 import { WhatsAppIcon } from './icons'
 import { Sheet, Stat } from './ui'
 
@@ -288,7 +288,7 @@ function StaffForm({ initial, details, onSave, onClose }) {
   )
 }
 
-function LeaveSheet({ e, details, onSave, onClose }) {
+function LeaveSheet({ e, details, hasLogin, onSave, onClose }) {
   const { t } = useLang()
   const [date, setDate] = useState(localToday)
   const [saving, setSaving] = useState(false)
@@ -304,6 +304,7 @@ function LeaveSheet({ e, details, onSave, onClose }) {
     </>}>
       <div className="card space-y-3 p-4">
         <p className="text-sm leading-relaxed text-charcoal">{t('sr_leave_msg')}</p>
+        {hasLogin && <p className="text-sm font-medium leading-relaxed text-ink">{t('sr_leave_login')}</p>}
         {details && <div><label htmlFor="sr-last" className="mb-1 block text-xs font-medium text-charcoal">{t('sr_last_day')}</label>
           <input id="sr-last" type="date" value={date} min={e.start_date || undefined} onChange={ev => setDate(ev.target.value)} className="min-h-11 w-full rounded-xl bg-canvas px-3.5 text-sm text-ink focus:outline-none focus:ring-2 focus:ring-primary/40" /></div>}
         {error && <p role="alert" className="text-sm text-red-700">{error}</p>}
@@ -357,7 +358,7 @@ function InviteSheet({ workshopId, onClose }) {
 // ─── The page's staff tab ────────────────────────────────────────────────────
 export function StaffTab({ workshopId, staff, sheet, setSheet }) {
   const { t, date, worked, ending } = useStaffText()
-  const { toast } = useNotify()
+  const { toast, confirm } = useNotify()
   const { everyone, changes, addEmployee, updateEmployee } = staff
   const details = changes !== null
   const [members, setMembers] = useState([])
@@ -390,10 +391,40 @@ export function StaffTab({ workshopId, staff, sheet, setSheet }) {
   const comeBack = async (e) => {
     try { await updateEmployee(e.id, { status: 'active', ...(details && { last_date: null }) }); toast.success(t('sr_returned', { name: e.name })) } catch (err) { toast.error(err.message) }
   }
+  // The database lets a login in only while its row here exists, so removing the row shuts it out at once.
+  const closeLogin = async (userId, name) => {
+    const { data, error } = await supabase.from('workshop_members').delete()
+      .eq('workshop_id', workshopId).eq('user_id', userId).eq('role', 'worker').select('user_id')
+    if (error || (!data.length && members.some(m => m.user_id === userId))) { toast.error(t('sr_close_fail', { name })); return }
+    setMembers(prev => prev.filter(m => m.user_id !== userId))
+    if (data.length) toast.success(t('sr_closed', { name }))
+  }
+  const leave = async (e, row) => {
+    await updateEmployee(e.id, row)
+    if (e.user_id && !everyone.some(x => x.id !== e.id && x.user_id === e.user_id && statusOf(x) !== 'left')) await closeLogin(e.user_id, e.name)
+  }
+  const askClose = async (userId, name) => {
+    if (await confirm({ title: t('sr_close_ask', { name }), message: t('sr_close_msg'), confirmLabel: t('sr_close'), tone: 'danger' })) await closeLogin(userId, name)
+  }
+  const stillOpen = openLogins(everyone, members)
   const COLS = 'lg:grid-cols-[minmax(0,2.1fr)_minmax(0,1.5fr)_minmax(0,1fr)_minmax(0,1fr)_minmax(0,1.1fr)_auto_1rem]'
 
   return (
     <>
+      {stillOpen.length > 0 && <section aria-labelledby="sr-open" className="card overflow-hidden">
+        <div className="flex items-start gap-3 px-4 pb-2 pt-4 sm:px-5">
+          <span className="app-icon tone-red h-9 w-9 flex-shrink-0"><LogOut className="h-5 w-5" aria-hidden="true" /></span>
+          <div className="min-w-0"><h2 id="sr-open" className="font-semibold text-ink">{t('sr_open_title')}</h2><p className="mt-0.5 text-sm text-mute">{t('sr_open_sub')}</p></div>
+        </div>
+        <ul className="divide-y divide-hairline">{stillOpen.map(({ user_id, people }) => {
+          const name = people.map(e => e.name).join(', ')
+          return <li key={user_id} className="flex flex-wrap items-center gap-3 px-4 py-3 sm:px-5">
+            <p className="min-w-0 flex-1 break-words text-sm font-semibold text-ink">{name}</p>
+            <button type="button" onClick={() => askClose(user_id, name)} className="ui-secondary">{t('sr_close')}</button>
+          </li>
+        })}</ul>
+      </section>}
+
       <section data-tour="staff-stats" aria-label={t('pr_title')} className={`grid grid-cols-2 gap-3 sm:gap-4 ${details ? 'lg:grid-cols-[1fr_1fr_1fr_1.5fr]' : 'lg:grid-cols-[1fr_1fr_1.5fr]'}`}>
         <Stat icon={Users} tone="teal" label={t('sr_active_staff')} value={sum.active} className={details ? 'col-span-2 lg:col-span-1' : ''} />
         <Stat icon={sum.incomplete ? CircleAlert : CircleCheckBig} tone={sum.incomplete ? 'orange' : 'green'} label={t('sr_incomplete')} value={sum.incomplete}
@@ -485,7 +516,8 @@ export function StaffTab({ workshopId, staff, sheet, setSheet }) {
       {person && sheet.type === 'view' && <RecordSheet key={person.id} e={person} details={details} changes={changes} onClose={close}
         onEdit={() => setSheet({ type: 'edit', id: person.id })} onLeave={() => setSheet({ type: 'leave', id: person.id })} onReturn={() => comeBack(person)} />}
       {person && sheet.type === 'edit' && <StaffForm key={person.id} initial={person} details={details} onSave={row => updateEmployee(person.id, row)} onClose={() => setSheet({ type: 'view', id: person.id })} />}
-      {person && sheet.type === 'leave' && <LeaveSheet e={person} details={details} onSave={row => updateEmployee(person.id, row)} onClose={() => setSheet({ type: 'view', id: person.id })} />}
+      {person && sheet.type === 'leave' && <LeaveSheet e={person} details={details} onSave={row => leave(person, row)}
+        hasLogin={openLogins(everyone.map(x => x.id === person.id ? { ...x, status: 'inactive' } : x), members).some(l => l.user_id === person.user_id)} onClose={() => setSheet({ type: 'view', id: person.id })} />}
     </>
   )
 }

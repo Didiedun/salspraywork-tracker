@@ -47,6 +47,12 @@ export function staffSummary(all, now) {
   return { active: active.length, incomplete: active.filter(e => missingFields(e).length).length, ending, salary, share, total: salary + share }
 }
 
+// Logins that still work although everyone they belong to has left. One login can sit on
+// several records; it stays open while any of those people still works here.
+export const openLogins = (all, members) => members
+  .map(({ user_id }) => ({ user_id, people: all.filter(e => e.user_id === user_id) }))
+  .filter(({ people }) => people.length > 0 && people.every(e => statusOf(e) === 'left'))
+
 export function matchesStaff(e, query) {
   const q = query.trim().toLowerCase()
   if (!q) return true

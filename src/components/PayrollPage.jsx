@@ -490,7 +490,7 @@ export function PayrollPage() {
       <div data-tour="staff-tabs" className="segmented w-full sm:w-auto" role="group" aria-label={t('pr_title')}>
         {[['employees', t('pr_tab_emp')], ['payroll', t('pr_tab_pay')], changes && ['log', t('sr_tab_log')]].filter(Boolean).map(([key, label]) => (
           <button key={key} type="button" aria-pressed={tab === key} onClick={() => setTab(key)}
-            className={`segmented-item px-2 sm:px-5 ${tab === key ? 'segmented-item-on' : ''}`}>{label}</button>
+            className={`segmented-item flex-auto whitespace-normal px-2 leading-tight sm:px-5 ${tab === key ? 'segmented-item-on' : ''}`}>{label}</button>
         ))}
       </div>
 
