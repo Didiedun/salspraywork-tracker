@@ -52,10 +52,12 @@ export function WhatsAppCard() {
       <div className="flex items-start gap-3">
         <AppIcon icon={WhatsAppIcon} tone="green" />
         <div className="min-w-0 flex-1">
-          <h2 id="wac-title" className="text-sm font-semibold text-ink">{t('wac_title')}</h2>
+          <div className="flex flex-wrap items-center justify-between gap-x-3 gap-y-1">
+            <h2 id="wac-title" className="text-sm font-semibold text-ink">{t('wac_title')}</h2>
+            <span className={`pill ${whatsapp ? 'pill-green' : 'pill-gray'}`}>{t(whatsapp ? 'wac_on' : 'wac_not_on')}</span>
+          </div>
           <p className="mt-0.5 text-xs leading-relaxed text-mute">{t('wac_sub')}</p>
         </div>
-        <span className={`pill ${whatsapp ? 'pill-green' : 'pill-gray'}`}>{t(whatsapp ? 'wac_on' : 'wac_not_on')}</span>
       </div>
 
       {whatsapp ? <>

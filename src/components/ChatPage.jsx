@@ -159,7 +159,8 @@ function Composer({ chat, used, send }) {
     setBusy(true)
     const problem = await send(attempt.current.id, chat.phone, message)
     setBusy(false)
-    if (!problem) { attempt.current = { id: null, text: '' }; return setText('') }
+    // Refused by WhatsApp: the message itself now says so, with a way to send it.
+    if (!problem || problem === 'refused') { attempt.current = { id: null, text: '' }; return setText('') }
     if (problem !== 'failed') attempt.current = { id: null, text: '' }
     if (['closed', 'limit'].includes(problem)) setRefused(problem)
     else toast.error(t('ch_not_sent'))
@@ -169,7 +170,7 @@ function Composer({ chat, used, send }) {
   }
 
   return (
-    <form onSubmit={submit} className="flex-shrink-0 border-t border-hairline bg-surface-card px-3 pt-2.5 sm:rounded-b-2xl sm:px-4" style={{ paddingBottom: 'calc(.625rem + env(safe-area-inset-bottom))' }}>
+    <form onSubmit={submit} className="flex-shrink-0 border-t border-hairline bg-surface-card px-3 pt-2.5 lg:rounded-b-2xl lg:px-4" style={{ paddingBottom: 'calc(.625rem + env(safe-area-inset-bottom))' }}>
       {block && <p className="mb-2 rounded-xl bg-amber-50 px-3 py-2 text-sm leading-snug text-amber-800" role="status">{t(`ch_block_${block}`)}</p>}
       <div className="flex items-end gap-2">
         <textarea value={text} onChange={e => setText(e.target.value)} onKeyDown={onKeyDown} maxLength={4096} rows={Math.min(5, text.split('\n').length)}
@@ -198,9 +199,9 @@ function Conversation({ chat, messages, used, send, onBack, cars, onNewCar, onOp
   const owed = car && !car.paid ? jobBalance(car) : 0
 
   return (
-    <section aria-label={chat.title} className="fixed inset-0 z-40 flex flex-col bg-canvas sm:static sm:z-auto sm:min-h-0 sm:rounded-2xl sm:shadow-card">
-      <header className="flex flex-shrink-0 items-center gap-1 border-b border-hairline bg-surface-card px-2 sm:rounded-t-2xl sm:px-5" style={{ paddingTop: 'env(safe-area-inset-top)' }}>
-        <button type="button" onClick={onBack} aria-label={t('ch_back')} className="flex h-14 w-11 flex-shrink-0 items-center justify-center text-primary sm:hidden"><ChevronLeft className="h-6 w-6" /></button>
+    <section aria-label={chat.title} className="fixed inset-0 z-40 flex flex-col bg-canvas lg:static lg:z-auto lg:min-h-0 lg:rounded-2xl lg:shadow-card">
+      <header className="flex flex-shrink-0 items-center gap-1 border-b border-hairline bg-surface-card px-2 lg:rounded-t-2xl lg:px-5" style={{ paddingTop: 'env(safe-area-inset-top)' }}>
+        <button type="button" onClick={onBack} aria-label={t('ch_back')} className="flex h-14 w-11 flex-shrink-0 items-center justify-center text-primary lg:hidden"><ChevronLeft className="h-6 w-6" /></button>
         <div className="min-w-0 flex-1 py-2.5">
           <h2 className="truncate font-semibold text-ink">{chat.title}</h2>
           <p className="text-xs text-mute">{prettyPhone(chat.phone)}</p>
@@ -209,7 +210,7 @@ function Conversation({ chat, messages, used, send, onBack, cars, onNewCar, onOp
       </header>
 
       {/* The car, for screens without room for the panel beside the chat. */}
-      <button type="button" onClick={car ? onOpenCar : onNewCar} data-tour="chat-car" className="flex min-h-12 flex-shrink-0 items-center gap-2.5 border-b border-hairline bg-surface-card px-4 py-2 text-left text-sm lg:hidden">
+      <button type="button" onClick={car ? onOpenCar : onNewCar} data-tour="chat-car" className="flex min-h-12 flex-shrink-0 items-center gap-2.5 border-b border-hairline bg-surface-card px-4 py-2 text-left text-sm lg:px-5 xl:hidden">
         {car ? <>
           <span className="plate flex-shrink-0">{car.plate}</span>
           <span className="min-w-0 flex-1 truncate text-charcoal">{car.archived ? t('ch_done') : labelOf(car.stage)}{cars.length > 1 && ` · +${cars.length - 1}`}</span>
@@ -293,8 +294,8 @@ export function ChatPage() {
       <PageHeader title={t('nav_chats')} description={t('ch_sub')} />
       {error && <div className="notice notice-warn justify-between" role="alert"><span>{t('ch_error')}</span><button type="button" onClick={reload} className="min-h-11 font-semibold underline">{t('retry')}</button></div>}
 
-      <div className="grid items-stretch gap-4 sm:h-[calc(100dvh-12rem)] sm:min-h-[30rem] sm:grid-cols-[17rem_minmax(0,1fr)] sm:grid-rows-[minmax(0,1fr)] lg:grid-cols-[17rem_minmax(0,1fr)_21rem]">
-        <div className="space-y-4 sm:min-h-0 sm:overflow-y-auto">
+      <div className={`grid grid-cols-[minmax(0,1fr)] gap-4 lg:h-[calc(100dvh-12rem)] lg:min-h-[30rem] lg:grid-cols-[17rem_minmax(0,1fr)] lg:grid-rows-[minmax(0,1fr)] ${chat ? 'xl:grid-cols-[17rem_minmax(0,1fr)_20rem]' : ''}`}>
+        <div className="space-y-4 lg:min-h-0 lg:overflow-y-auto">
           {strangers.length > 0 && (
             <section aria-labelledby="new-numbers" className="card overflow-hidden" data-tour="chat-new">
               <div className="px-4 pb-1 pt-4">
@@ -303,13 +304,13 @@ export function ChatPage() {
               </div>
               <ul className="divide-y divide-hairline">
                 {strangers.slice(0, 20).map(s => (
-                  <li key={s.phone} className="px-4 py-3">
-                    <p className="truncate font-semibold text-ink">{s.title}</p>
-                    {s.name && <p className="text-xs text-mute">{prettyPhone(s.phone)}</p>}
-                    <div className="mt-2 flex gap-2">
-                      <button type="button" onClick={() => newCar(s)} className="ui-primary flex-1 whitespace-nowrap px-3">{t('ch_new_car')}</button>
-                      <button type="button" onClick={() => hide(s)} aria-label={t('ch_not_customer')} title={t('ch_not_customer')} className="ui-secondary w-11 flex-shrink-0 px-0"><EyeOff className="h-4 w-4" aria-hidden="true" /></button>
-                    </div>
+                  <li key={s.phone} className="flex items-center gap-1.5 py-2 pl-4 pr-3">
+                    <span className="min-w-0 flex-1">
+                      <span className="block truncate text-sm font-semibold text-ink">{s.title}</span>
+                      {s.name && <span className="block truncate text-xs text-mute">{prettyPhone(s.phone)}</span>}
+                    </span>
+                    <button type="button" onClick={() => newCar(s)} aria-label={`${t('ch_new_car')}: ${s.title}`} className="ui-secondary flex-shrink-0 px-3 text-primary">{t('ch_add')}</button>
+                    <button type="button" onClick={() => hide(s)} aria-label={`${t('ch_not_customer')}: ${s.title}`} title={t('ch_not_customer')} className="-mr-1 flex h-11 w-10 flex-shrink-0 items-center justify-center rounded-full text-ash hover:bg-canvas"><EyeOff className="h-4 w-4" aria-hidden="true" /></button>
                   </li>
                 ))}
               </ul>
@@ -333,16 +334,16 @@ export function ChatPage() {
 
         {chat
           ? <Conversation chat={chat} cars={chat.cars} messages={messages} used={used} send={send} onBack={close} onNewCar={() => newCar(chat)} onOpenCar={() => setShowCars(true)} />
-          : <div className="card hidden flex-col items-center justify-center p-8 text-center sm:flex">
+          : <div className="card hidden flex-col items-center justify-center p-8 text-center lg:flex">
               <AppIcon icon={WhatsAppIcon} tone="green" size="lg" />
               <p className="mt-4 text-sm text-charcoal">{t('ch_pick')}</p>
             </div>}
-        {chat && <aside aria-label={t('ch_cars')} data-tour="chat-car" className="hidden min-h-0 space-y-4 overflow-y-auto lg:block">{carList}</aside>}
+        {chat && <aside aria-label={t('ch_cars')} data-tour="chat-car" className="job-narrow hidden min-h-0 space-y-4 overflow-y-auto xl:block">{carList}</aside>}
       </div>
 
       {chat && showCars && <Sheet title={t('ch_cars')} onClose={() => setShowCars(false)}>{carList}</Sheet>}
       {adding && <JobForm jobs={jobs} onSave={saveCar} onClose={() => setAdding(null)}
-        start={{ phone: prettyPhone(adding.phone), owner: adding.cars[0]?.owner || adding.name || '' }} />}
+        start={{ type: 'booking', phone: prettyPhone(adding.phone), owner: adding.cars[0]?.owner || adding.name || '' }} />}
     </div>
   )
 }

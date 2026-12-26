@@ -23,6 +23,7 @@ export function useUnread(workshopId) {
     if (!error) setCount(n || 0)
   }, [workshopId])
   useEvery(60_000, look)
+  useEffect(() => { window.addEventListener('chats-changed', look); return () => window.removeEventListener('chats-changed', look) }, [look])
   return count
 }
 
@@ -59,6 +60,7 @@ export function useChats(workshopId, phone) {
     setChats(list => list?.map(c => c.phone === number ? { ...c, ...updates } : c))
     const { error: failed } = await supabase.from('whatsapp_chats').update(updates).eq('workshop_id', workshopId).eq('phone', number)
     if (failed) { loadChats(); throw failed }
+    window.dispatchEvent(new Event('chats-changed')) // the number in the menu
   }
 
   // Resolves to null when sent, or to the reason it was not.
