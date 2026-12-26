@@ -1,0 +1,187 @@
+-- WhatsApp chats inside the CRM, through the workshop's own free YCloud account.
+-- Nothing is received or sent until the owner connects a number in Settings.
+-- Run in the SQL Editor. Safe to run twice.
+
+-- The key and signing secret sit in workshop_secrets (RLS on, no policies: edge functions only).
+ALTER TABLE public.workshop_secrets
+  ADD COLUMN IF NOT EXISTS ycloud_api_key        text,
+  ADD COLUMN IF NOT EXISTS ycloud_webhook_id     text,
+  ADD COLUMN IF NOT EXISTS ycloud_webhook_secret text;
+
+-- A row here = switched on. Deleting it (disconnect) removes our copy of the chats too.
+CREATE TABLE IF NOT EXISTS public.whatsapp_connections (
+  workshop_id  uuid PRIMARY KEY REFERENCES public.workshops(id) ON DELETE CASCADE,
+  phone        text NOT NULL,                       -- digits only, 60123456789
+  name         text,
+  charged_at   timestamptz,                         -- last time YCloud reported a reply that is not free
+  connected_at timestamptz NOT NULL DEFAULT now()
+);
+
+CREATE TABLE IF NOT EXISTS public.whatsapp_chats (
+  workshop_id uuid NOT NULL REFERENCES public.whatsapp_connections(workshop_id) ON DELETE CASCADE,
+  phone       text NOT NULL,
+  name        text,
+  hidden      boolean NOT NULL DEFAULT false,       -- "not a customer": never listed again
+  unread      integer NOT NULL DEFAULT 0,
+  last_text   text,                                 -- empty for numbers that are not customers
+  last_kind   text,
+  last_at     timestamptz NOT NULL,
+  last_in_at  timestamptz,                          -- replies are allowed for 24 hours from here
+  PRIMARY KEY (workshop_id, phone)
+);
+
+CREATE TABLE IF NOT EXISTS public.whatsapp_messages (
+  workshop_id uuid NOT NULL,
+  id          text NOT NULL,                        -- WhatsApp's id, or ours for replies sent from here
+  phone       text NOT NULL,
+  from_me     boolean NOT NULL,
+  via         text NOT NULL CHECK (via IN ('crm', 'phone', 'customer')),
+  kind        text NOT NULL,
+  body        text,
+  media_url   text,                                 -- a link at YCloud (about 7 days); the file is never copied
+  media_type  text,
+  status      text,
+  sent_at     timestamptz NOT NULL,
+  PRIMARY KEY (workshop_id, id),
+  FOREIGN KEY (workshop_id, phone) REFERENCES public.whatsapp_chats(workshop_id, phone) ON DELETE CASCADE
+);
+CREATE INDEX IF NOT EXISTS whatsapp_messages_chat ON public.whatsapp_messages (workshop_id, phone, sent_at DESC);
+CREATE INDEX IF NOT EXISTS whatsapp_messages_used ON public.whatsapp_messages (workshop_id, sent_at) WHERE via = 'crm';
+
+-- Owners read their own chats, and may only mark them read or hide a number. Workers and the
+-- public see nothing; everything else is written by the edge function.
+ALTER TABLE public.whatsapp_connections ENABLE ROW LEVEL SECURITY;
+ALTER TABLE public.whatsapp_chats       ENABLE ROW LEVEL SECURITY;
+ALTER TABLE public.whatsapp_messages    ENABLE ROW LEVEL SECURITY;
+REVOKE ALL ON public.whatsapp_connections, public.whatsapp_chats, public.whatsapp_messages FROM PUBLIC, anon, authenticated;
+GRANT SELECT ON public.whatsapp_connections, public.whatsapp_chats TO authenticated;
+GRANT SELECT (workshop_id, id, phone, from_me, via, kind, body, media_type, status, sent_at) ON public.whatsapp_messages TO authenticated;
+GRANT UPDATE (unread, hidden, name) ON public.whatsapp_chats TO authenticated;
+GRANT ALL ON public.whatsapp_connections, public.whatsapp_chats, public.whatsapp_messages TO service_role;
+
+DROP POLICY IF EXISTS "owner reads connection" ON public.whatsapp_connections;
+CREATE POLICY "owner reads connection" ON public.whatsapp_connections FOR SELECT TO authenticated
+  USING (workshop_id IN (SELECT id FROM public.workshops WHERE owner_id = (SELECT auth.uid())));
+DROP POLICY IF EXISTS "owner reads chats" ON public.whatsapp_chats;
+CREATE POLICY "owner reads chats" ON public.whatsapp_chats FOR SELECT TO authenticated
+  USING (workshop_id IN (SELECT id FROM public.workshops WHERE owner_id = (SELECT auth.uid())));
+DROP POLICY IF EXISTS "owner marks chats" ON public.whatsapp_chats;
+CREATE POLICY "owner marks chats" ON public.whatsapp_chats FOR UPDATE TO authenticated
+  USING      (workshop_id IN (SELECT id FROM public.workshops WHERE owner_id = (SELECT auth.uid())))
+  WITH CHECK (workshop_id IN (SELECT id FROM public.workshops WHERE owner_id = (SELECT auth.uid())));
+DROP POLICY IF EXISTS "owner reads messages" ON public.whatsapp_messages;
+CREATE POLICY "owner reads messages" ON public.whatsapp_messages FOR SELECT TO authenticated
+  USING (workshop_id IN (SELECT id FROM public.workshops WHERE owner_id = (SELECT auth.uid())));
+
+-- 012-345 6789, +60 12-345 6789 and 60123456789 are one person (same rule as track_jobs).
+CREATE OR REPLACE FUNCTION public.phone_key(p text) RETURNS text
+LANGUAGE sql IMMUTABLE SET search_path = ''
+AS $$ SELECT regexp_replace(regexp_replace(regexp_replace(coalesce(p, ''), '\D', '', 'g'), '^60', ''), '^0+', '') $$;
+
+-- Is this number already someone the workshop has written down?
+CREATE OR REPLACE FUNCTION public.whatsapp_known(ws uuid, p text) RETURNS boolean
+LANGUAGE sql STABLE SET search_path = ''
+AS $$
+  SELECT length(public.phone_key(p)) >= 8 AND (
+       EXISTS (SELECT 1 FROM public.jobs j       WHERE j.workshop_id = ws AND public.phone_key(j.phone) = public.phone_key(p))
+    OR EXISTS (SELECT 1 FROM public.quotations q WHERE q.workshop_id = ws AND public.phone_key(q.customer_phone) = public.phone_key(p)))
+$$;
+
+-- Replies sent from here this month. Meta does not say in which time zone the month starts, so
+-- count from both Malaysia's and California's first of the month and trust the higher number.
+CREATE OR REPLACE FUNCTION public.whatsapp_used(ws uuid) RETURNS integer
+LANGUAGE sql STABLE SECURITY DEFINER SET search_path = ''
+AS $$
+  SELECT CASE WHEN auth.uid() IS NULL OR EXISTS (SELECT 1 FROM public.workshops w WHERE w.id = ws AND w.owner_id = auth.uid()) THEN (
+    SELECT greatest(
+      count(*) FILTER (WHERE m.sent_at >= date_trunc('month', now() AT TIME ZONE 'Asia/Kuala_Lumpur') AT TIME ZONE 'Asia/Kuala_Lumpur'),
+      count(*) FILTER (WHERE m.sent_at >= date_trunc('month', now() AT TIME ZONE 'America/Los_Angeles') AT TIME ZONE 'America/Los_Angeles'))::int
+    FROM public.whatsapp_messages m
+    WHERE m.workshop_id = ws AND m.via = 'crm' AND m.status <> 'failed' AND m.sent_at >= now() - interval '33 days')
+  END
+$$;
+
+-- One message in, or one the owner sent from the phone. Someone who is not a customer leaves only
+-- a number and a name (never what they wrote), and that goes too after 14 quiet days.
+CREATE OR REPLACE FUNCTION public.whatsapp_receive(
+  p_ws uuid, p_id text, p_phone text, p_name text, p_from_me boolean,
+  p_kind text, p_body text, p_media_url text, p_media_type text, p_sent_at timestamptz
+) RETURNS void
+LANGUAGE plpgsql SET search_path = ''
+AS $$
+DECLARE known boolean := public.whatsapp_known(p_ws, p_phone);
+BEGIN
+  IF NOT EXISTS (SELECT 1 FROM public.whatsapp_connections WHERE workshop_id = p_ws) THEN RETURN; END IF;
+  DELETE FROM public.whatsapp_chats c
+   WHERE c.workshop_id = p_ws AND NOT c.hidden AND c.last_at < now() - interval '14 days' AND c.last_kind IS NULL;
+  IF NOT known AND p_from_me THEN RETURN; END IF;
+
+  -- Delivered twice: already counted.
+  IF EXISTS (SELECT 1 FROM public.whatsapp_messages WHERE workshop_id = p_ws AND id = p_id) THEN RETURN; END IF;
+
+  INSERT INTO public.whatsapp_chats AS c (workshop_id, phone, name, unread, last_text, last_kind, last_at, last_in_at)
+  VALUES (p_ws, p_phone, nullif(p_name, ''), CASE WHEN known AND NOT p_from_me THEN 1 ELSE 0 END,
+          CASE WHEN known THEN left(p_body, 200) END, CASE WHEN known THEN p_kind END,
+          p_sent_at, CASE WHEN NOT p_from_me THEN p_sent_at END)
+  ON CONFLICT (workshop_id, phone) DO UPDATE SET
+    hidden     = c.hidden AND NOT known,
+    name       = CASE WHEN c.hidden AND NOT known THEN NULL ELSE coalesce(EXCLUDED.name, c.name) END,
+    unread     = CASE WHEN p_from_me THEN 0 ELSE c.unread + EXCLUDED.unread END,
+    last_text  = CASE WHEN EXCLUDED.last_at >= c.last_at THEN EXCLUDED.last_text ELSE c.last_text END,
+    last_kind  = CASE WHEN EXCLUDED.last_at >= c.last_at THEN EXCLUDED.last_kind ELSE c.last_kind END,
+    last_at    = greatest(c.last_at, EXCLUDED.last_at),
+    last_in_at = greatest(c.last_in_at, EXCLUDED.last_in_at);
+
+  IF known THEN
+    INSERT INTO public.whatsapp_messages (workshop_id, id, phone, from_me, via, kind, body, media_url, media_type, status, sent_at)
+    VALUES (p_ws, p_id, p_phone, p_from_me, CASE WHEN p_from_me THEN 'phone' ELSE 'customer' END,
+            p_kind, left(p_body, 4096), p_media_url, p_media_type, CASE WHEN p_from_me THEN 'sent' END, p_sent_at)
+    ON CONFLICT DO NOTHING;
+  END IF;
+END $$;
+
+-- Books one reply before it is sent, so two clicks at once can never pass the free limit.
+-- Returns 'ok', or why it must go from the owner's own WhatsApp instead.
+CREATE OR REPLACE FUNCTION public.whatsapp_book(p_ws uuid, p_id text, p_phone text, p_body text) RETURNS text
+LANGUAGE plpgsql SET search_path = ''
+AS $$
+DECLARE con public.whatsapp_connections; chat public.whatsapp_chats;
+BEGIN
+  SELECT * INTO con FROM public.whatsapp_connections WHERE workshop_id = p_ws FOR UPDATE;
+  IF NOT FOUND THEN RETURN 'off'; END IF;
+  SELECT * INTO chat FROM public.whatsapp_chats WHERE workshop_id = p_ws AND phone = p_phone;
+  IF NOT FOUND OR NOT public.whatsapp_known(p_ws, p_phone) THEN RETURN 'unknown'; END IF;
+  -- Five minutes early, so a reply is never refused on the way.
+  IF coalesce(chat.last_in_at, '-infinity') < now() - interval '23 hours 55 minutes' THEN RETURN 'closed'; END IF;
+  IF public.whatsapp_used(p_ws) >= 1000
+     OR con.charged_at >= date_trunc('month', now() AT TIME ZONE 'Asia/Kuala_Lumpur') AT TIME ZONE 'Asia/Kuala_Lumpur' THEN RETURN 'limit'; END IF;
+  INSERT INTO public.whatsapp_messages (workshop_id, id, phone, from_me, via, kind, body, status, sent_at)
+  VALUES (p_ws, p_id, p_phone, true, 'crm', 'text', p_body, 'sending', now()) ON CONFLICT DO NOTHING;
+  IF NOT FOUND THEN RETURN 'duplicate'; END IF;
+  UPDATE public.whatsapp_chats SET unread = 0, last_text = left(p_body, 200), last_kind = 'text', last_at = now()
+   WHERE workshop_id = p_ws AND phone = p_phone;
+  RETURN 'ok';
+END $$;
+
+-- Ticks only ever move forward, however late or often YCloud reports them.
+CREATE OR REPLACE FUNCTION public.whatsapp_status(p_ws uuid, p_id text, p_status text, p_charged boolean) RETURNS void
+LANGUAGE plpgsql SET search_path = ''
+AS $$
+DECLARE steps text[] := ARRAY['sending', 'accepted', 'sent', 'delivered', 'read', 'failed'];
+BEGIN
+  UPDATE public.whatsapp_messages SET status = p_status
+   WHERE workshop_id = p_ws AND id = p_id AND via = 'crm'
+     AND array_position(steps, p_status) > array_position(steps, status)
+     AND NOT (p_status = 'failed' AND status IN ('delivered', 'read'));
+  IF p_charged THEN UPDATE public.whatsapp_connections SET charged_at = now() WHERE workshop_id = p_ws; END IF;
+END $$;
+
+REVOKE ALL ON FUNCTION public.whatsapp_known(uuid, text), public.whatsapp_used(uuid), public.whatsapp_book(uuid, text, text, text),
+  public.whatsapp_status(uuid, text, text, boolean),
+  public.whatsapp_receive(uuid, text, text, text, boolean, text, text, text, text, timestamptz) FROM PUBLIC, anon, authenticated;
+GRANT EXECUTE ON FUNCTION public.whatsapp_used(uuid) TO authenticated;
+GRANT EXECUTE ON FUNCTION public.phone_key(text), public.whatsapp_known(uuid, text), public.whatsapp_used(uuid), public.whatsapp_book(uuid, text, text, text),
+  public.whatsapp_status(uuid, text, text, boolean),
+  public.whatsapp_receive(uuid, text, text, text, boolean, text, text, text, text, timestamptz) TO service_role;
+
+NOTIFY pgrst, 'reload schema';
