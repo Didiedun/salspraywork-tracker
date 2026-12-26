@@ -189,7 +189,7 @@ function Composer({ chat, used, send }) {
   return (
     <form onSubmit={submit} className="flex-shrink-0 border-t border-hairline bg-surface-card px-3 pt-2.5 lg:rounded-b-2xl lg:px-4" style={{ paddingBottom: 'calc(.625rem + env(safe-area-inset-bottom))' }}>
       {block && <p className="mb-2 rounded-xl bg-amber-50 px-3 py-2 text-sm leading-snug text-amber-800" role="status">{t(`ch_block_${block}`)}
-        {block === 'plan' && <> <Link to="/settings#langganan" className="inline-flex min-h-11 items-center font-semibold underline underline-offset-2">{t('plan_banner_cta')}</Link></>}</p>}
+        {block === 'plan' && <Link to="/settings#langganan" className="-mb-2 flex min-h-11 w-fit items-center font-semibold underline underline-offset-2">{t('plan_banner_cta')}</Link>}</p>}
       <div className="flex items-end gap-2">
         <textarea value={text} onChange={e => setText(e.target.value)} onKeyDown={onKeyDown} maxLength={4096} rows={Math.min(5, text.split('\n').length)}
           aria-label={t('ch_write')} placeholder={t('ch_write')}
