@@ -6,7 +6,7 @@ import { useLang } from '../context/LanguageContext'
 import { useNotify } from '../context/NotifyContext'
 import { useStages } from '../hooks/useStages'
 import { supabase } from '../lib/supabase'
-import { attachmentPath } from '../lib/storage'
+import { attachmentPath, opensEverywhere, toJpeg } from '../lib/storage'
 import { fetchAllJobs, jobsToCsv } from '../lib/exportJobs'
 import { BUSINESS } from '../legal/business'
 import { SPRAY_STAGES } from '../constants'
@@ -354,12 +354,14 @@ export function WorkshopSettings() {
   // UPDATE permission the bucket doesn't grant (so changing a logo failed), and a
   // fixed address also kept showing the old logo from browser and CDN caches.
   const handleLogoUpload = async (e) => {
-    const file = e.target.files?.[0]
-    if (fileRef.current) fileRef.current.value = ''
-    if (!file) return
+    const picked = e.target.files?.[0]
+    if (!picked) return
     setLogoSaved(false)
+    const fine = LOGO_EXT[picked.type] && await opensEverywhere(picked)
+    const file = fine ? picked : await toJpeg(picked).catch(() => null)
+    if (fileRef.current) fileRef.current.value = ''
+    if (!file) { setError(t('st_logo_type')); return }
     const ext = LOGO_EXT[file.type]
-    if (!ext) { setError(t('st_logo_type')); return }
     if (file.size > 2 * 1024 * 1024) { setError(t('st_logo_size')); return }
     setUploading(true); setError('')
     const bucket  = supabase.storage.from('attachments')

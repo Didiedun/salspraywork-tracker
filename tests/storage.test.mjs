@@ -1,6 +1,6 @@
 import test from 'node:test'
 import assert from 'node:assert/strict'
-import { attachmentPath, fitWithin, removeAttachmentFiles, uploadJobFile, uploadReceipt } from '../src/lib/storage.js'
+import { attachmentPath, fitWithin, removeAttachmentFiles, uploadJobFile, uploadReceipt, opensEverywhere } from '../src/lib/storage.js'
 
 const base = 'https://abc.supabase.co/storage/v1/object/public/attachments/'
 const fakeBucket = ({ uploadError = null, removeThrows = false } = {}) => {
@@ -92,4 +92,15 @@ test('uploadReceipt: a smaller JPEG under the workshop, with a name nobody can g
   assert.deepEqual(sent, [[path, small]])
   assert.match(await uploadReceipt(bucket, 'ws1', { name: 'IMG_2.HEIC' }, async () => { throw new Error('cannot read') }), /\.heic$/)
   await assert.rejects(uploadReceipt({ upload: async () => ({ error: new Error('full') }) }, 'ws1', { name: 'a.jpg' }, async (f) => f), /full/)
+})
+
+test('a photo is judged by its content, not by its name', async () => {
+  const file = (head, name, type) => new File([Uint8Array.from(head, c => c.charCodeAt(0)), 'rest of the picture'], name, { type })
+  assert.equal(await opensEverywhere(file('\xff\xd8\xff\xe0', 'a.jpg', 'image/jpeg')), true)
+  assert.equal(await opensEverywhere(file('\x89PNG\r\n\x1a\n', 'a.png', 'image/png')), true)
+  assert.equal(await opensEverywhere(file('GIF89a', 'a.gif', 'image/gif')), true)
+  assert.equal(await opensEverywhere(file('RIFF\x10\x20\x00\x00WEBP', 'a.webp', 'image/webp')), true)
+  // An iPhone photo renamed to .webp: only Apple devices can show it.
+  assert.equal(await opensEverywhere(file('\x00\x00\x00\x24ftypheic', 'logo.webp', 'image/webp')), false)
+  assert.equal(await opensEverywhere(file('', 'empty.jpg', 'image/jpeg')), false)
 })

@@ -50,12 +50,25 @@ export async function drawSmall(file) {
   } finally { URL.revokeObjectURL(url) }
 }
 
+// Whether every browser can show this picture. Read from its first bytes, because an
+// iPhone photo (HEIC, Apple devices only) can carry any name, such as logo.webp.
+export async function opensEverywhere(file) {
+  const head = String.fromCharCode(...new Uint8Array(await file.slice(0, 12).arrayBuffer()))
+  return /^(\xff\xd8\xff|\x89PNG|GIF8|RIFF[^]{4}WEBP)/.test(head)
+}
+
 // The photo smaller, as a JPEG, which also drops the camera's hidden data such as GPS
-// location (the attachments bucket is public).
-async function shrinkPhoto(file) {
+// location (the attachments bucket is public). Fails if this browser can't read it.
+export async function toJpeg(file) {
   const canvas = await drawSmall(file)
   const small = await new Promise(done => canvas.toBlob(done, 'image/jpeg', 0.8))
-  return small && small.size < file.size ? small : file
+  if (!small) throw new Error('cannot save image')
+  return small
+}
+
+async function shrinkPhoto(file) {
+  const small = await toJpeg(file)
+  return small.size < file.size || !await opensEverywhere(file) ? small : file
 }
 
 // The smaller photo and its file ending. A file the browser cannot shrink (e.g. HEIC
