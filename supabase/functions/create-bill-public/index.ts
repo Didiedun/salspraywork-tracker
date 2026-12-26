@@ -3,6 +3,7 @@ import { createClient } from 'https://esm.sh/@supabase/supabase-js@2.117.1'
 import { corsHeaders, corsResponse } from '../_shared/cors.ts'
 import { createCheckout } from '../_shared/create-checkout.ts'
 import { outstandingSen, returnUrl, sandboxAllowed, workshopSandbox } from '../_shared/toyyibpay.ts'
+import { secretKey as supabaseSecretKey } from '../_shared/keys.ts'
 
 serve(async (req) => {
   if (req.method === 'OPTIONS') return new Response('ok', { headers: corsHeaders })
@@ -14,7 +15,7 @@ serve(async (req) => {
 
     const serviceClient = createClient(
       Deno.env.get('SUPABASE_URL')!,
-      Deno.env.get('SUPABASE_SERVICE_ROLE_KEY')!,
+      supabaseSecretKey(key => Deno.env.get(key)),
     )
 
     const { data: job } = await serviceClient
