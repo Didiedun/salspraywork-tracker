@@ -227,7 +227,7 @@ function Conversation({ chat, messages, used, send, onBack, cars, onOpenCar }) {
       </header>
 
       {/* The car, for screens without room for the panel beside the chat. */}
-      <button type="button" onClick={onOpenCar} data-tour="chat-car" className="flex min-h-12 flex-shrink-0 items-center gap-2.5 border-b border-hairline bg-surface-card px-4 py-2 text-left text-sm lg:px-5 xl:hidden">
+      <button type="button" onClick={onOpenCar} data-tour="chat-car" className="flex min-h-12 flex-shrink-0 items-center gap-2.5 border-b border-hairline bg-surface-card px-4 py-2 text-left text-sm lg:px-5 min-[1400px]:hidden">
         {car ? <>
           <span className="plate flex-shrink-0">{car.plate}</span>
           <span className="min-w-0 flex-1 truncate text-charcoal">{car.archived ? t('ch_done') : labelOf(car.stage)}{cars.length > 1 && ` · +${cars.length - 1}`}</span>
@@ -327,7 +327,7 @@ export function ChatPage() {
       <PageHeader title={t('nav_chats')} description={t('ch_sub')} />
       {error && <div className="notice notice-warn justify-between" role="alert"><span>{t('ch_error')}</span><button type="button" onClick={reload} className="min-h-11 font-semibold underline">{t('retry')}</button></div>}
 
-      <div className={`grid grid-cols-[minmax(0,1fr)] gap-4 lg:h-[calc(100dvh-12rem)] lg:min-h-[30rem] lg:grid-cols-[19rem_minmax(0,1fr)] lg:grid-rows-[minmax(0,1fr)] ${chat ? 'xl:grid-cols-[19rem_minmax(0,1fr)_19rem]' : ''}`}>
+      <div className={`grid grid-cols-[minmax(0,1fr)] gap-4 lg:h-[calc(100dvh-12rem)] lg:min-h-[30rem] lg:grid-cols-[21rem_minmax(0,1fr)] lg:grid-rows-[minmax(0,1fr)] ${chat ? 'min-[1400px]:grid-cols-[21rem_minmax(0,1fr)_19rem]' : ''}`}>
         <section aria-label={t('nav_chats')} className="card flex flex-col overflow-hidden lg:min-h-0" data-tour="chat-list">
           <div className="flex-shrink-0 space-y-3 border-b border-hairline p-3">
             <div className="relative">
@@ -354,7 +354,7 @@ export function ChatPage() {
               <AppIcon icon={WhatsAppIcon} tone="green" size="lg" />
               <p className="mt-4 text-sm text-charcoal">{t('ch_pick')}</p>
             </div>}
-        {chat && <aside aria-label={t('ch_cars')} data-tour="chat-car" className="job-narrow hidden min-h-0 space-y-4 overflow-y-auto xl:block">{carList}</aside>}
+        {chat && <aside aria-label={t('ch_cars')} data-tour="chat-car" className="job-narrow hidden min-h-0 space-y-4 overflow-y-auto min-[1400px]:block">{carList}</aside>}
       </div>
 
       {chat && showCars && <Sheet title={t('ch_cars')} onClose={() => setShowCars(false)}>{carList}</Sheet>}
