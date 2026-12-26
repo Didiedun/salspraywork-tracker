@@ -233,8 +233,11 @@ The app must stay smooth on a cheap Android phone with hundreds of jobs.
 
 ## New features and the guide
 
-When a feature is added, add a step to `TutorialModal.jsx` and raise `WHATS_NEW`:
-everyone who already did the tour then sees only the new steps, once.
+`src/lib/guide.js` is the one list behind the Guide page (`/guide`) and the walkthrough
+that "Cara guna" starts on every page. When a page gains something people must learn,
+add a step there, its two texts in `i18n.js`, and a `data-tour` name on the element it
+points at. For news, also change `NEW_FEATURES` and raise `WHATS_NEW`: the dashboard
+then points everyone to the guide once. `tests/guide.test.mjs` catches a missing part.
 
 ## Do and don't
 

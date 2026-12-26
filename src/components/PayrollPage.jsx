@@ -354,7 +354,7 @@ function EmployeesTab({ workshopId }) {
     <div className="space-y-4">
 
       {/* Invite card */}
-      <div className="bg-surface-card border border-hairline rounded-lg overflow-hidden">
+      <div data-tour="staff-invite" className="bg-surface-card border border-hairline rounded-lg overflow-hidden">
         <button onClick={() => setShowInvite(v => !v)}
           className="w-full flex items-center justify-between px-4 py-3 hover:bg-canvas transition-colors">
           <div className="flex items-center gap-2.5">
@@ -431,7 +431,7 @@ function EmployeesTab({ workshopId }) {
       {/* Staff list */}
       <div className="flex items-center justify-between">
         <p className="text-sm text-mute">{employees.length} {t('pr_emp_count')}</p>
-        <button onClick={() => setModal('add')}
+        <button data-tour="staff-add" onClick={() => setModal('add')}
           className="flex items-center gap-2 bg-surface-card hover:bg-canvas border border-hairline text-charcoal font-semibold rounded-full px-3 py-1.5 text-sm transition-colors">
           <Plus className="w-3.5 h-3.5" /> {t('pr_add_manual')}
         </button>
@@ -942,7 +942,7 @@ export function PayrollPage() {
     <div className="app-page">
       <PageHeader title={t('pr_title')} description={t('ui_staff_sub')} />
 
-      <div className="segmented" role="group" aria-label={t('pr_title')}>
+      <div data-tour="staff-tabs" className="segmented" role="group" aria-label={t('pr_title')}>
         {[['employees', t('pr_tab_emp')], ['payroll', t('pr_tab_pay')]].map(([key, label]) => (
           <button key={key} type="button" aria-pressed={tab === key} onClick={() => setTab(key)}
             className={`segmented-item px-5 ${tab === key ? 'segmented-item-on' : ''}`}>{label}</button>

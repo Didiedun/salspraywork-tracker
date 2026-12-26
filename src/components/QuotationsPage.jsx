@@ -91,7 +91,7 @@ function QuoteCard({ quote, locale, waHref, onWhatsApp, onView, onConvert, onReo
     : ''
 
   return (
-    <article aria-labelledby={`qt-${quote.id}`} className="job-card border border-hairline">
+    <article data-tour="quote-card" aria-labelledby={`qt-${quote.id}`} className="job-card border border-hairline">
       <div className="job-card-body">
         <div className="flex items-start justify-between gap-3">
           <div className="min-w-0">
@@ -267,7 +267,7 @@ export function QuotationsPage() {
   return (
     <div className="app-page">
       <PageHeader title={t('nav_quotations')} description={t('qt_sub')}
-        actions={<button onClick={openNew} className="ui-primary hidden sm:inline-flex"><Plus className="w-4 h-4" /> {t('qt_new')}</button>} />
+        actions={<button data-tour="new-quote" onClick={openNew} className="ui-primary hidden sm:inline-flex"><Plus className="w-4 h-4" /> {t('qt_new')}</button>} />
 
       {error ? (
         <div className="bg-red-50 border border-red-200 rounded-2xl p-6 text-center">
@@ -297,7 +297,7 @@ export function QuotationsPage() {
             )}
           </div>
 
-          <div ref={chipRowRef} className="chip-row" role="group" aria-label={t('qt_filter_label')}>
+          <div ref={chipRowRef} data-tour="quote-filter" className="chip-row" role="group" aria-label={t('qt_filter_label')}>
             {CHIPS.map(key => (
               <button key={key} type="button" aria-pressed={filter === key} onClick={() => setFilter(key)}
                 className={`chip ${filter === key ? 'chip-on' : ''}`}>
@@ -334,7 +334,7 @@ export function QuotationsPage() {
         </section>
       )}
 
-      <button onClick={openNew} className="fab sm:hidden">
+      <button data-tour="new-quote" onClick={openNew} className="fab sm:hidden">
         <Plus className="w-5 h-5" aria-hidden="true" /> {t('qt_new')}
       </button>
 

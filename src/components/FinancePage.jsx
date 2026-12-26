@@ -194,7 +194,7 @@ CREATE POLICY "owners_manage_expenses" ON expenses
   return (
     <div className="app-page">
       <PageHeader title={t('nav_finance')} description={t('ui_finance_sub')} actions={
-        <div className="flex items-center gap-1 rounded-full border border-hairline bg-surface-card p-1" role="group" aria-label={t('fin_month')}>
+        <div data-tour="finance-month" className="flex items-center gap-1 rounded-full border border-hairline bg-surface-card p-1" role="group" aria-label={t('fin_month')}>
           <button aria-label={t('ui_prev')} onClick={prevMonth} className="flex h-10 w-10 items-center justify-center rounded-full text-charcoal transition-colors hover:bg-canvas hover:text-ink">
             <ChevronLeft className="w-4 h-4" />
           </button>
@@ -221,7 +221,7 @@ CREATE POLICY "owners_manage_expenses" ON expenses
       )}
 
       {/* Profit & loss for the month: what came in, what went out, what's left */}
-      <dl className="grid grid-cols-2 gap-3 sm:grid-cols-3">
+      <dl data-tour="finance-totals" className="grid grid-cols-2 gap-3 sm:grid-cols-3">
         {[
           { label: t('fin_revenue'),        value: fmt(monthRevenue),  tone: 'text-badge-success', Icon: TrendingUp },
           { label: t('fin_expenses_total'), value: fmt(totalExpenses), tone: 'text-red-700',       Icon: TrendingDown },
@@ -257,7 +257,7 @@ CREATE POLICY "owners_manage_expenses" ON expenses
                 className="flex min-h-11 items-center gap-1.5 whitespace-nowrap rounded-full bg-surface-card px-4 text-xs font-semibold text-primary transition-colors hover:bg-surface-bone">
                 <Download className="w-3.5 h-3.5" /> {t('fin_export')}
               </button>
-              <button onClick={() => setAdding(true)}
+              <button data-tour="finance-add" onClick={() => setAdding(true)}
                 className="flex min-h-11 items-center gap-1.5 whitespace-nowrap rounded-full bg-primary px-4 text-xs font-semibold text-white transition-colors hover:bg-primary-deep">
                 <Plus className="w-3.5 h-3.5" /> {t('fin_add_expense')}
               </button>

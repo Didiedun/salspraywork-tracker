@@ -1,5 +1,5 @@
 import { useState, useMemo, useRef, useEffect, useDeferredValue } from 'react'
-import { Link } from 'react-router-dom'
+import { Link, useNavigate } from 'react-router-dom'
 import { useApp } from '../context/AppContext'
 import { useLang } from '../context/LanguageContext'
 import { useJobs } from '../hooks/useJobs'
@@ -11,14 +11,12 @@ import { JobCard } from './JobCard'
 import { JobForm } from './JobForm'
 import { RevenueChart } from './RevenueChart'
 import { EODReport } from './EODReport'
-import { TutorialModal, WHATS_NEW } from './TutorialModal'
+import { WHATS_NEW } from '../lib/guide'
 import { PageHeader } from './PageHeader'
 import { paymentStatus, isStale, OVERDUE_DAYS } from '../constants'
 import { planStatus, isLimitedTrial, TRIAL_LIMITS } from '../lib/plan'
-import {
-  Plus, Search, X, Archive, BarChart2, Copy, Check, AlertTriangle, Bell, Download,
-  ClipboardList, Package, ExternalLink, Car, FileText,
-} from 'lucide-react'
+import { Plus, Search, X, Archive, BarChart2, Copy, Check, AlertTriangle, Bell, Download,
+  ClipboardList, Package, ExternalLink, Car, FileText, Sparkles } from 'lucide-react'
 
 const parseLocalDate = (s) => { const [y, m, d] = s.split('-').map(Number); return new Date(y, m - 1, d) }
 const balanceOf = (j) => (Number(j.total_amount) || 0) - (Number(j.discount) || 0) - (Number(j.downpayment) || 0)
@@ -66,9 +64,15 @@ export function Dashboard() {
   const [showChart, setShowChart] = useState(false)
   const [showEOD,   setShowEOD]   = useState(false)
   const [copied,    setCopied]    = useState(false)
-  // null, 'tour' (first visit) or 'new' (features added since they did the tour)
-  const [guide, setGuide] = useState(() => !localStorage.getItem('onboarding_done') ? 'tour'
-    : localStorage.getItem('whats_new') !== WHATS_NEW ? 'new' : null)
+  const [hasNews, setHasNews] = useState(() => !!localStorage.getItem('onboarding_done') && localStorage.getItem('whats_new') !== WHATS_NEW)
+  const navigate = useNavigate()
+  // First visit ever: walk them through this page.
+  useEffect(() => {
+    if (localStorage.getItem('onboarding_done')) return
+    localStorage.setItem('onboarding_done', 'true')
+    localStorage.setItem('whats_new', WHATS_NEW)
+    navigate('/dashboard', { replace: true, state: { tour: true } })
+  }, [navigate])
   const listRef = useRef(null)
   const chipRowRef = useRef(null)
   // On phones the chip row scrolls sideways; keep the active filter in view.
@@ -80,11 +84,7 @@ export function Dashboard() {
     row.scrollTo({ left: x - (row.clientWidth - chip.offsetWidth) / 2 })
   }, [filter, tab])
 
-  const closeGuide = () => {
-    localStorage.setItem('onboarding_done', 'true')
-    localStorage.setItem('whats_new', WHATS_NEW)
-    setGuide(null)
-  }
+  const hideNews = () => { localStorage.setItem('whats_new', WHATS_NEW); setHasNews(false) }
 
   const activeJobs = jobs.filter(j => !j.archived)
   const openAddJob = () => {
@@ -215,11 +215,22 @@ export function Dashboard() {
         description={loading ? t('ui_overview_sub') : t('dash_summary', { active: activeJobs.length, today: newToday })}
         actions={<>
           <Link to="/quotations" className="ui-secondary"><FileText className="w-4 h-4" aria-hidden="true" /> {t('dash_quotes')}</Link>
-          <button onClick={openAddJob} className="ui-primary hidden sm:inline-flex"><Plus className="w-4 h-4" /> {t('dash_new_job')}</button>
+          <button data-tour="new-job" onClick={openAddJob} className="ui-primary hidden sm:inline-flex"><Plus className="w-4 h-4" /> {t('dash_new_job')}</button>
         </>}
       />
 
-      {guide && <TutorialModal onClose={closeGuide} onlyNew={guide === 'new'} />}
+      {hasNews && (
+        <div className="notice border-primary/25 bg-primary/[.06]">
+          <Sparkles className="h-4 w-4 flex-shrink-0 text-primary" aria-hidden="true" />
+          <Link to="/guide" className="min-w-0 flex-1 text-ink">
+            <span className="block font-semibold">{t('guide_news')}</span>
+            <span className="text-xs font-semibold text-primary underline underline-offset-2">{t('guide_open')}</span>
+          </Link>
+          <button type="button" onClick={hideNews} aria-label={t('ui_close')} className="-mr-2 flex h-11 w-11 flex-shrink-0 items-center justify-center rounded-full text-mute hover:bg-surface-card">
+            <X className="h-4 w-4" />
+          </button>
+        </div>
+      )}
       {showEOD && <EODReport jobs={jobs} workshop={workshop} onClose={() => setShowEOD(false)} />}
 
       {offline && (
@@ -244,7 +255,7 @@ export function Dashboard() {
           </div>
         </section>
       ) : (
-        <section aria-label={t('dash_attention')} className="grid grid-cols-2 gap-3 lg:grid-cols-4">
+        <section data-tour="attention" aria-label={t('dash_attention')} className="grid grid-cols-2 gap-3 lg:grid-cols-4">
           <AttentionTile tone="ok" value={attention.ready.length} label={t('ui_ready')} sub={plates(attention.ready)}
             active={tab === 'active' && filter === 'ready'} onClick={() => showFilter('ready')} />
           <AttentionTile tone="danger" value={attention.overdue.length} label={t('dash_tile_overdue', { days: OVERDUE_DAYS })} sub={plates(attention.overdue)}
@@ -309,7 +320,7 @@ export function Dashboard() {
             <p className="text-xs text-mute" role="status">{filtered.length} {t('ui_results')}</p>
           </div>
 
-          <div className="flex flex-col gap-2 sm:flex-row sm:items-center">
+          <div data-tour="job-search" className="flex flex-col gap-2 sm:flex-row sm:items-center">
             <div className="relative min-w-0 flex-1">
               <Search className="pointer-events-none absolute left-4 top-1/2 -translate-y-1/2 text-ash w-4 h-4" aria-hidden="true" />
               <input type="search" aria-label={t('dash_search_ph')} value={search} onChange={e => setSearch(e.target.value)}
@@ -391,7 +402,7 @@ export function Dashboard() {
           <div className="flex flex-wrap items-center justify-between gap-3 border-b border-hairline px-5 py-4">
             <h2 id="revenue-heading" className="font-display text-lg font-bold text-ink">{t('dash_money_section')}</h2>
             <div className="flex gap-2">
-              <button onClick={() => setShowEOD(true)} className="ui-secondary min-h-10 px-3.5 py-2 text-xs">
+              <button data-tour="daily-report" onClick={() => setShowEOD(true)} className="ui-secondary min-h-10 px-3.5 py-2 text-xs">
                 <ClipboardList className="w-4 h-4" /> {t('eod_title')}
               </button>
               <button onClick={() => setShowChart(x => !x)} aria-expanded={showChart} className="ui-secondary min-h-10 px-3.5 py-2 text-xs">
@@ -417,7 +428,7 @@ export function Dashboard() {
       )}
 
       {customerUrl && !firstRun && (
-        <div className="bg-surface-card border border-hairline rounded-2xl px-4 py-3.5 flex flex-wrap items-center gap-3 sm:flex-nowrap">
+        <div data-tour="customer-link" className="bg-surface-card border border-hairline rounded-2xl px-4 py-3.5 flex flex-wrap items-center gap-3 sm:flex-nowrap">
           <div className="flex-1 min-w-0">
             <p className="text-xs font-semibold text-charcoal">{t('dash_link_label')}</p>
             <p className="text-sm text-ink truncate font-mono mt-0.5">{customerUrl}</p>
@@ -435,7 +446,7 @@ export function Dashboard() {
       )}
 
       {/* Phones: the day's main action stays under the thumb. */}
-      <button onClick={openAddJob} className="fab sm:hidden">
+      <button data-tour="new-job" onClick={openAddJob} className="fab sm:hidden">
         <Plus className="w-5 h-5" aria-hidden="true" /> {t('dash_new_job')}
       </button>
 

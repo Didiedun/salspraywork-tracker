@@ -16,6 +16,7 @@ import {
   RefreshCw, ChevronRight, ChevronLeft, Search, LogOut, Wrench, Clock, Camera, Images, DoorOpen, UserCheck,
   Pencil, Check, X, AlertTriangle, Save, FileText, CheckCircle2, Loader, MessageSquarePlus, ShieldCheck,
 } from 'lucide-react'
+import { HelpButton, Walkthrough } from './Walkthrough'
 import { FeedbackWidget, openFeedback } from './FeedbackWidget'
 import { PayslipModal } from './PayslipModal'
 
@@ -287,6 +288,7 @@ export function WorkerView() {
             </div>
           )}
           <p className="text-sm text-mute mt-1">{t('wv_hello_sub')}</p>
+          <HelpButton className="-ml-3 mt-1" />
         </section>
 
         <div className="grid grid-cols-3 gap-3">
@@ -367,7 +369,7 @@ export function WorkerView() {
             <h2 id="wv-jobs" className="font-display font-bold text-ink text-xl">{t('wv_jobs_heading')}</h2>
             <p className="text-xs text-mute" role="status">{activeJobs.length} {t('ui_results')}</p>
           </div>
-          <div className="relative">
+          <div data-tour="worker-search" className="relative">
             <Search className="pointer-events-none absolute left-4 top-1/2 -translate-y-1/2 text-ash w-4 h-4" aria-hidden="true" />
             <input type="search" value={search} onChange={e => setSearch(e.target.value)} aria-label={t('wv_search_ph')}
               placeholder={t('wv_search_ph')} enterKeyHint="search"
@@ -429,7 +431,7 @@ export function WorkerView() {
                         </p>
                       )}
 
-                      <div className="mt-4 flex gap-2">
+                      <div data-tour="worker-stage" className="mt-4 flex gap-2">
                         <button onClick={() => advanceStage(job, 'prev')} disabled={isFirst || isBusy}
                           aria-label={t('card_retreat_to', { stage: prevLabel })} title={t('card_retreat_to', { stage: prevLabel })}
                           className="flex min-h-12 w-12 flex-shrink-0 items-center justify-center rounded-xl border border-hairline bg-canvas text-charcoal transition-colors hover:bg-surface-bone disabled:opacity-40">
@@ -512,6 +514,7 @@ export function WorkerView() {
       </main>
 
       <FeedbackWidget />
+      <Walkthrough worker />
 
       {selectedPayslip && (
         <PayslipModal

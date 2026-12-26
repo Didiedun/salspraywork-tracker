@@ -4,11 +4,11 @@ import { useApp } from '../context/AppContext'
 import { useLang } from '../context/LanguageContext'
 import { LegalBanner } from './LegalBanner'
 import { planStatus } from '../lib/plan'
-import { TutorialModal } from './TutorialModal'
+import { HelpButton, Walkthrough } from './Walkthrough'
 import { FeedbackWidget, openFeedback } from './FeedbackWidget'
 import {
   LayoutDashboard, Package, Users, LogOut, ExternalLink, Settings, Wallet,
-  Menu, X, Globe, HelpCircle, ChevronLeft, ChevronRight, MessageSquarePlus, FileText,
+  Menu, X, Globe, BookOpen, ChevronLeft, ChevronRight, MessageSquarePlus, FileText,
 } from 'lucide-react'
 
 // tab: false keeps a page out of the five-slot phone tab bar (it stays in the menu).
@@ -19,11 +19,11 @@ const NAV = [
   { to: '/finance',   key: 'nav_finance',   icon: Wallet },
   { to: '/payroll',   key: 'nav_payroll',   icon: Users },
   { to: '/settings',  key: 'nav_settings',  icon: Settings },
+  { to: '/guide',     key: 'nav_guide',     icon: BookOpen, tab: false },
 ]
 
 function Sidebar({ workshop, signOut, onClose, collapsed, onToggleCollapsed }) {
   const { lang, setLang, t } = useLang()
-  const [showTutorial, setShowTutorial] = useState(false)
 
   const logoEl = workshop?.logo_url
     ? <img src={workshop.logo_url} alt="" className="w-full h-full object-cover" />
@@ -42,7 +42,6 @@ function Sidebar({ workshop, signOut, onClose, collapsed, onToggleCollapsed }) {
 
   const footerItems = [
     workshop?.slug && { key: 'portal', label: t('nav_portal'), icon: ExternalLink, href: `/w/${workshop.slug}` },
-    { key: 'tutorial', label: t('nav_tutorial'), icon: HelpCircle, onClick: () => setShowTutorial(true) },
     { key: 'feedback', label: t('nav_feedback'), icon: MessageSquarePlus, onClick: () => { onClose?.(); openFeedback() } },
     { key: 'lang',     label: t('lang_other'),   icon: Globe, onClick: () => setLang(lang === 'ms' ? 'en' : 'ms') },
     { key: 'logout',   label: t('nav_logout'),   icon: LogOut, onClick: signOut },
@@ -110,8 +109,6 @@ function Sidebar({ workshop, signOut, onClose, collapsed, onToggleCollapsed }) {
             : <button key={key} type="button" onClick={onClick} {...iconOnly(label)} className={footerCls}>{body}</button>
         })}
       </div>
-
-      {showTutorial && <TutorialModal onClose={() => setShowTutorial(false)} />}
     </div>
   )
 }
@@ -223,7 +220,10 @@ export function Layout({ children }) {
             <span className="hidden sm:inline text-stone" aria-hidden="true">/</span>
             <span className="text-sm font-semibold text-ink truncate">{t(currentPage)}</span>
           </div>
-          <span className="max-w-[45%] truncate text-xs font-medium text-mute">{workshop?.name}</span>
+          <div className="flex min-w-0 items-center gap-2">
+            <span className="hidden truncate text-xs font-medium text-mute sm:inline">{workshop?.name}</span>
+            {pathname !== '/guide' && <HelpButton className="-mr-3" />}
+          </div>
         </header>
         <LegalBanner />
         <PlanBanner workshop={workshop} />
@@ -232,6 +232,7 @@ export function Layout({ children }) {
         </main>
       </div>
       <TabBar />
+      <Walkthrough />
       <FeedbackWidget />
     </div>
   )

@@ -96,6 +96,12 @@ body {
   .form-section { @apply space-y-4 px-5 py-5; }
   .form-section-title { @apply text-sm font-semibold text-mute; }
   /* Inline notices (offline, low stock) */
+  /* Walkthrough: a hole in the shade around the thing being explained */
+  .tour-spot { @apply pointer-events-none absolute rounded-2xl ring-2 ring-white; box-shadow: 0 0 0 200vmax rgb(20 27 31 / .55); }
+  .tour-card { @apply absolute inset-x-4 mx-auto max-w-sm rounded-2xl bg-surface-card p-5 shadow-2xl focus:outline-none; }
+  .tour-card-mid { top: 50%; transform: translateY(-50%); }
+  .tour-card-top { top: calc(1rem + env(safe-area-inset-top)); }
+  .tour-card-bottom { bottom: calc(1rem + env(safe-area-inset-bottom)); }
   .notice { @apply flex items-center gap-3 rounded-2xl border px-4 py-3 text-sm; }
   .notice-warn { @apply border-amber-200 bg-amber-50; }
   /* Dashboard attention tiles: a number, what it means, and which cars */

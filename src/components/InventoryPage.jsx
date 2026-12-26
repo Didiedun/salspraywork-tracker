@@ -278,7 +278,7 @@ function CatalogTab({ workshopId }) {
 
   return (
     <div className="space-y-3">
-      <button onClick={() => setModal({ type: 'cat', mode: 'add' })}
+      <button data-tour="catalog-add" onClick={() => setModal({ type: 'cat', mode: 'add' })}
         className="flex items-center gap-2 text-sm font-semibold text-primary hover:text-primary-deep transition-colors">
         <Plus className="w-4 h-4" /> {t('cat_add_category')}
       </button>
@@ -777,7 +777,7 @@ export function InventoryPage() {
   return (
     <div className="app-page">
       <PageHeader title={t('nav_inventory')} description={t('ui_catalog_sub')} />
-      <div className="segmented" role="group" aria-label={t('nav_inventory')}>
+      <div data-tour="catalog-tabs" className="segmented" role="group" aria-label={t('nav_inventory')}>
         {[['catalog', t('cat_tab_catalog')], ['stock', t('cat_tab_stock')]].map(([val, label]) => (
           <button key={val} type="button" aria-pressed={tab === val} onClick={() => setTab(val)}
             className={`segmented-item px-5 ${tab === val ? 'segmented-item-on' : ''}`}>{label}</button>
