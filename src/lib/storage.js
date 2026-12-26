@@ -25,10 +25,39 @@ export async function removeAttachmentFiles(bucket, urls) {
   return paths
 }
 
+// Phone photos arrive at 3–8 MB each and filled the free 1 GB bucket. 1600 px on the
+// longest side is still clear full-screen and as before/after proof, at about a tenth
+// of the size. scripts/shrink-photos.mjs uses the same limit for older photos.
+export const MAX_SIDE = 1600
+
+export function fitWithin(width, height) {
+  const scale = Math.min(1, MAX_SIDE / Math.max(width, height))
+  return [width, height].map(n => Math.max(1, Math.round(n * scale)))
+}
+
+// Redraws the photo smaller as a JPEG, which also drops the camera's hidden data such as
+// GPS location (the bucket is public). An <img> is used because it applies the phone's
+// rotation.
+async function shrinkPhoto(file) {
+  const url = URL.createObjectURL(file)
+  try {
+    const img = new Image()
+    // Not img.decode(): Safari can reject it for very large photos.
+    await new Promise((ok, fail) => { img.onload = ok; img.onerror = () => fail(new Error('cannot read image')); img.src = url })
+    const canvas = document.createElement('canvas')
+    ;[canvas.width, canvas.height] = fitWithin(img.naturalWidth, img.naturalHeight)
+    canvas.getContext('2d').drawImage(img, 0, 0, canvas.width, canvas.height)
+    const small = await new Promise(done => canvas.toBlob(done, 'image/jpeg', 0.8))
+    return small && small.size < file.size ? small : file
+  } finally { URL.revokeObjectURL(url) }
+}
+
 // Upload a job photo or receipt and record it. If recording fails, the file is removed
-// again so nothing is left behind that no job points to.
-export async function uploadJobFile(bucket, job, file, type, addAttachment) {
-  const ext = (file.name.split('.').pop() || 'jpg').toLowerCase()
+// again so nothing is left behind that no job points to. A file the browser cannot
+// shrink (e.g. HEIC outside Safari) is uploaded as it is: losing the photo is worse.
+export async function uploadJobFile(bucket, job, original, type, addAttachment, shrink = shrinkPhoto) {
+  const file = await shrink(original).catch(() => original)
+  const ext = file === original ? (original.name.split('.').pop() || 'jpg').toLowerCase() : 'jpg'
   const path = `${type === 'photo' ? 'photos' : 'receipts'}/${job.id}/${Date.now()}.${ext}`
   const { error: upErr } = await bucket.upload(path, file)
   if (upErr) throw upErr
