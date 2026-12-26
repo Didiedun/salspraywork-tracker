@@ -52,12 +52,26 @@ async function shrinkPhoto(file) {
   } finally { URL.revokeObjectURL(url) }
 }
 
-// Upload a job photo or receipt and record it. If recording fails, the file is removed
-// again so nothing is left behind that no job points to. A file the browser cannot
-// shrink (e.g. HEIC outside Safari) is uploaded as it is: losing the photo is worse.
-export async function uploadJobFile(bucket, job, original, type, addAttachment, shrink = shrinkPhoto) {
+// The smaller photo and its file ending. A file the browser cannot shrink (e.g. HEIC
+// outside Safari) is kept as it is: losing the photo is worse.
+async function prepare(original, shrink) {
   const file = await shrink(original).catch(() => original)
-  const ext = file === original ? (original.name.split('.').pop() || 'jpg').toLowerCase() : 'jpg'
+  return [file, file === original ? (original.name.split('.').pop() || 'jpg').toLowerCase() : 'jpg']
+}
+
+// Expense receipts have a bucket of their own, private to the owner: <workshop id>/<random>.
+export async function uploadReceipt(bucket, workshopId, original, shrink = shrinkPhoto) {
+  const [file, ext] = await prepare(original, shrink)
+  const path = `${workshopId}/${crypto.randomUUID()}.${ext}`
+  const { error } = await bucket.upload(path, file)
+  if (error) throw error
+  return path
+}
+
+// Upload a job photo or receipt and record it. If recording fails, the file is removed
+// again so nothing is left behind that no job points to.
+export async function uploadJobFile(bucket, job, original, type, addAttachment, shrink = shrinkPhoto) {
+  const [file, ext] = await prepare(original, shrink)
   const path = `${type === 'photo' ? 'photos' : 'receipts'}/${job.id}/${Date.now()}.${ext}`
   const { error: upErr } = await bucket.upload(path, file)
   if (upErr) throw upErr

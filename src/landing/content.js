@@ -53,7 +53,7 @@ export const LANDING = {
     price: {
       early: { title: 'Percuma 12 bulan. Kemudian RM20 sebulan.', sub: n => `Untuk 10 bengkel pertama. Tinggal ${n} tempat.`, unit: '12 bulan pertama', then: 'Selepas itu RM20 sebulan, atau RM200 setahun (jimat RM40). Kurang 70 sen sehari.', note: 'Harga ini kekal selagi langganan anda diteruskan.' },
       trial: { title: 'Cuba percuma 14 hari. Kemudian RM30 sebulan.', sub: () => 'Naik taraf hanya jika ia sesuai untuk bengkel anda.', unit: '14 hari pertama', then: 'Selepas itu RM30 sebulan, atau RM300 setahun (jimat RM60).', note: 'Semasa percubaan: 30 kerja aktif, 1 akaun pekerja dan 20 item stok. Selepas naik taraf: tanpa had.' },
-      list: ['Kerja dan rekod kereta', 'Halaman status untuk pelanggan', 'Sebut harga dan invois', 'Pekerja, gaji dan slip gaji', 'Stok dan katalog', 'Untung rugi dan laporan harian', 'Eksport data anda bila-bila masa'],
+      list: ['Kerja dan rekod kereta', 'Halaman status untuk pelanggan', 'Sebut harga dan invois', 'Pekerja, gaji dan slip gaji', 'Stok dan katalog', 'Untung rugi dan laporan harian', 'Resit dan ringkasan cukai tahunan', 'Eksport data anda bila-bila masa'],
       unlimited: 'Semua ciri, tanpa had',
       all: 'Semua ciri',
       fine: 'Harga dalam Ringgit Malaysia ialah jumlah penuh yang anda bayar. Bayaran melalui ToyyibPay (FPX atau kad). Tiada pembaharuan automatik.',
@@ -122,7 +122,7 @@ export const LANDING = {
     price: {
       early: { title: 'Free for 12 months. Then RM20 a month.', sub: n => `For the first 10 workshops. ${n} places left.`, unit: 'first 12 months', then: 'After that RM20 a month, or RM200 a year (save RM40). Under 70 sen a day.', note: 'This price stays for as long as you keep your subscription going.' },
       trial: { title: 'Free for 14 days. Then RM30 a month.', sub: () => 'Upgrade only if it suits your workshop.', unit: 'first 14 days', then: 'After that RM30 a month, or RM300 a year (save RM60).', note: 'During the trial: 30 active jobs, 1 staff account and 20 stock items. After upgrading: no limits.' },
-      list: ['Jobs and car records', 'Status page for customers', 'Quotations and invoices', 'Staff, payroll and payslips', 'Stock and catalogue', 'Profit and loss, daily report', 'Export your data at any time'],
+      list: ['Jobs and car records', 'Status page for customers', 'Quotations and invoices', 'Staff, payroll and payslips', 'Stock and catalogue', 'Profit and loss, daily report', 'Receipts and yearly tax summary', 'Export your data at any time'],
       unlimited: 'Every feature, no limits',
       all: 'Every feature',
       fine: 'Prices in Malaysian Ringgit are the full amount you pay. Payment is through ToyyibPay (FPX or card). Nothing renews automatically.',

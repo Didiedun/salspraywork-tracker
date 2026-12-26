@@ -1,100 +1,23 @@
 import { useState, useEffect, useMemo } from 'react'
+import { Link, useSearchParams } from 'react-router-dom'
 import { useApp } from '../context/AppContext'
 import { useLang } from '../context/LanguageContext'
 import { useNotify } from '../context/NotifyContext'
 import { PageHeader } from './PageHeader'
-import { Stat } from './ui'
+import { AppIcon, Stat, Stepper } from './ui'
+import { ExpenseSheet } from './ExpenseSheet'
+import { Lightbox } from './Lightbox'
+import { TaxYear } from './TaxYear'
 import { useExpenses } from '../hooks/useExpenses'
 import { useJobs } from '../hooks/useJobs'
-import { supabase } from '../lib/supabase'
+import { catKey, isCost, jobDay, jobNet } from '../lib/tax'
 import {
-  Plus, Trash2, X, Save, Download, ChevronLeft, ChevronRight,
+  Plus, Trash2, Download, ChevronRight, FileText,
   TrendingUp, TrendingDown, Wallet, AlertTriangle, Receipt,
 } from 'lucide-react'
 
-const CATEGORIES = ['sewa', 'utiliti', 'alat', 'petrol', 'gaji', 'lain']
-
-// Categories are told apart by their label; colour stays reserved for money states.
-const CAT_COLORS = {
-  sewa:    'bg-surface-bone text-charcoal',
-  utiliti: 'bg-surface-bone text-charcoal',
-  alat:    'bg-surface-bone text-charcoal',
-  petrol:  'bg-surface-bone text-charcoal',
-  gaji:    'bg-surface-bone text-charcoal',
-  lain:    'bg-surface-bone text-charcoal',
-}
-
 const MONTH_MS = ['Jan','Feb','Mac','Apr','Mei','Jun','Jul','Ogs','Sep','Okt','Nov','Dis']
 const MONTH_EN = ['Jan','Feb','Mar','Apr','May','Jun','Jul','Aug','Sep','Oct','Nov','Dec']
-
-function AddExpenseModal({ onSave, onClose }) {
-  const { t, lang } = useLang()
-  const today = new Date().toISOString().slice(0, 10)
-  const [form, setForm] = useState({ date: today, category: 'lain', description: '', amount: '' })
-  const [saving, setSaving] = useState(false)
-  const [err, setErr] = useState('')
-
-  const set = (k) => (e) => setForm(f => ({ ...f, [k]: e.target.value }))
-
-  const handle = async (e) => {
-    e.preventDefault()
-    if (!form.amount || parseFloat(form.amount) <= 0) { setErr(t('fin_amount_req')); return }
-    setSaving(true); setErr('')
-    try {
-      await onSave({ date: form.date, category: form.category, description: form.description.trim() || null, amount: parseFloat(form.amount) })
-      onClose()
-    } catch (ex) { setErr(ex.message) }
-    finally { setSaving(false) }
-  }
-
-  const inp = 'w-full bg-canvas border border-hairline rounded-xl px-4 py-2.5 text-ink placeholder-ash focus:outline-none focus:ring-2 focus:ring-primary/20 focus:border-primary text-sm'
-  const sel = 'w-full bg-canvas border border-hairline rounded-lg px-4 py-2.5 text-ink text-sm focus:outline-none focus:ring-2 focus:ring-primary/20 focus:border-primary'
-
-  return (
-    <div className="sheet-backdrop fixed inset-0 bg-ink/40 z-[60] flex items-end sm:items-center justify-center pt-16 px-0 pb-0 sm:p-4">
-      <div className="sheet bg-surface-card rounded-t-2xl sm:rounded-2xl border border-hairline w-full sm:max-w-sm flex flex-col">
-        <div className="flex items-center justify-between p-5 border-b border-hairline">
-          <h3 className="font-display font-bold text-ink">{t('fin_add_expense')}</h3>
-          <button aria-label={t('ui_close')} onClick={onClose} className="w-8 h-8 flex items-center justify-center rounded-full hover:bg-canvas transition-colors">
-            <X className="w-4 h-4 text-ash" />
-          </button>
-        </div>
-        <form onSubmit={handle} className="p-5 space-y-4">
-          <div className="grid grid-cols-2 gap-3">
-            <div>
-              <label htmlFor="expense-date" className="text-xs font-semibold text-charcoal mb-1.5 block">{t('fin_expense_date')}</label>
-              <input id="expense-date" type="date" value={form.date} onChange={set('date')} className="w-full bg-canvas border border-hairline rounded-lg px-3 py-2.5 text-sm text-ink focus:outline-none focus:ring-2 focus:ring-primary/20 focus:border-primary" />
-            </div>
-            <div>
-              <label htmlFor="expense-category" className="text-xs font-semibold text-charcoal mb-1.5 block">{t('fin_expense_cat')}</label>
-              <select id="expense-category" value={form.category} onChange={set('category')} className={sel}>
-                {CATEGORIES.map(c => <option key={c} value={c}>{t(`fin_cat_${c}`)}</option>)}
-              </select>
-            </div>
-          </div>
-          <div>
-            <label htmlFor="expense-description" className="text-xs font-semibold text-charcoal mb-1.5 block">{t('fin_expense_desc')}</label>
-            <input id="expense-description" autoFocus value={form.description} onChange={set('description')} placeholder={t('fin_expense_desc_ph')} className={inp} />
-          </div>
-          <div>
-            <label htmlFor="expense-amount" className="text-xs font-semibold text-charcoal mb-1.5 block">{t('fin_expense_amount')} (RM) *</label>
-            <div className="relative">
-              <span className="absolute left-4 top-1/2 -translate-y-1/2 text-sm text-mute pointer-events-none font-medium">RM</span>
-              <input id="expense-amount" type="text" inputMode="decimal" value={form.amount} onChange={set('amount')} placeholder="0.00"
-                className="w-full bg-canvas border border-hairline rounded-xl pl-12 pr-4 py-2.5 text-sm text-ink font-bold focus:outline-none focus:ring-2 focus:ring-primary/20 focus:border-primary" />
-            </div>
-          </div>
-          {err && <p className="text-red-700 text-xs bg-red-50 border border-red-200 rounded-md px-3 py-2">{err}</p>}
-          <button type="submit" disabled={saving}
-            className="w-full bg-primary hover:bg-primary-deep disabled:bg-stone disabled:cursor-not-allowed text-white font-semibold rounded-full py-3 flex items-center justify-center gap-2 transition-colors text-sm">
-            <Save className="w-4 h-4" />
-            {saving ? t('saving') : t('save')}
-          </button>
-        </form>
-      </div>
-    </div>
-  )
-}
 
 export function FinancePage() {
   const { workshop } = useApp()
@@ -111,28 +34,21 @@ export function FinancePage() {
   const [year,  setYear]  = useState(now.getFullYear())
   const [month, setMonth] = useState(now.getMonth() + 1)
   const [tab,   setTab]   = useState('expenses')
-  const [adding, setAdding] = useState(false)
+  const [editing, setEditing] = useState(null) // an expense, or {} for a new one
+  const [receipt, setReceipt] = useState(null)
+  const [params, setParams] = useSearchParams()
 
-  const { expenses, loading, error, needsMigration, fetchExpenses, addExpense, deleteExpense } = useExpenses(workshop?.id)
+  const { expenses, loading, error, needsMigration, fetchExpenses, saveExpense, deleteExpense, receiptUrl } = useExpenses(workshop?.id)
   const { jobs } = useJobs(workshop?.id)
 
   useEffect(() => { fetchExpenses(year, month) }, [fetchExpenses, year, month])
 
   const monthKey = `${year}-${String(month).padStart(2, '0')}`
 
-  // Actual revenue is the discounted total (total_amount − discount).
-  const jobNet = (j) => (Number(j.total_amount) || 0) - (Number(j.discount) || 0)
-  const monthRevenue = useMemo(() =>
-    jobs.filter(j => j.paid && (j.date_in || j.created_at || '').slice(0, 7) === monthKey)
-      .reduce((s, j) => s + jobNet(j), 0),
-    [jobs, monthKey]
-  )
-  const paidJobs = useMemo(() =>
-    jobs.filter(j => j.paid && (j.date_in || j.created_at || '').slice(0, 7) === monthKey),
-    [jobs, monthKey]
-  )
+  const paidJobs = useMemo(() => jobs.filter(j => j.paid && jobDay(j).startsWith(monthKey)), [jobs, monthKey])
+  const monthRevenue = paidJobs.reduce((s, j) => s + jobNet(j), 0)
 
-  const totalExpenses = expenses.reduce((s, e) => s + (Number(e.amount) || 0), 0)
+  const totalExpenses = expenses.filter(isCost).reduce((s, e) => s + (Number(e.amount) || 0), 0)
   const profit = monthRevenue - totalExpenses
   const isProfit = profit >= 0
 
@@ -149,17 +65,29 @@ export function FinancePage() {
   }
   const isCurrentMonth = year === now.getFullYear() && month === now.getMonth() + 1
 
+  // Show what was just saved, also when its date is in another month.
+  const save = async (values, photo) => {
+    await saveExpense(values, photo, editing.id && editing)
+    toast.success(t('fin_saved'))
+    const [y, m] = values.date.split('-').map(Number)
+    if (y === year && m === month) fetchExpenses(y, m)
+    else { setYear(y); setMonth(m) }
+  }
+  const viewReceipt = async (exp) => {
+    try { setReceipt(await receiptUrl(exp.receipt_path)) } catch { toast.error(t('fin_receipt_failed')) }
+  }
+
   const exportCSV = () => {
     const rows = [
       ['Tarikh', 'Jenis', 'Kategori/Peringkat', 'Penerangan', 'Amaun (RM)'],
       ...paidJobs.map(j => [
-        (j.date_in || j.created_at || '').slice(0, 10),
+        jobDay(j),
         'Pendapatan', j.stage || '',
         `${j.plate} — ${j.owner}`,
         jobNet(j).toFixed(2),
       ]),
       ...expenses.map(e => [
-        e.date, 'Perbelanjaan', t(`fin_cat_${e.category}`),
+        e.date, isCost(e) ? 'Perbelanjaan' : 'Bukan kos', t(catKey(e)),
         e.description || '',
         `-${Number(e.amount).toFixed(2)}`,
       ]),
@@ -192,19 +120,19 @@ CREATE POLICY "owners_manage_expenses" ON expenses
     workshop_id IN (SELECT id FROM workshops WHERE owner_id = auth.uid())
   );`
 
+  // The yearly view lives in the address, so the phone's back button leaves it.
+  const taxOf = Number(params.get('cukai'))
+  if (taxOf > 2000) return (
+    <TaxYear year={taxOf} months={MONTHS} onYear={y => setParams({ cukai: y }, { replace: true })}
+      onMonth={m => { setYear(taxOf); setMonth(m); setTab('expenses'); setParams({}) }} />
+  )
+  // Until the June deadline, the year to work on is last year's.
+  const taxNext = isCurrentMonth && month <= 6 ? year - 1 : year
+
   return (
     <div className="app-page">
       <PageHeader title={t('nav_finance')} description={t('ui_finance_sub')} actions={
-        <div data-tour="finance-month" className="flex items-center gap-1 rounded-full bg-surface-bone p-1" role="group" aria-label={t('fin_month')}>
-          <button aria-label={t('ui_prev')} onClick={prevMonth} className="flex h-10 w-10 items-center justify-center rounded-full text-charcoal transition-colors hover:bg-canvas hover:text-ink">
-            <ChevronLeft className="w-4 h-4" />
-          </button>
-          <span className="min-w-[7.5rem] text-center text-sm font-semibold text-ink" aria-live="polite">{MONTHS[month - 1]} {year}</span>
-          <button aria-label={t('ui_next')} onClick={nextMonth} disabled={isCurrentMonth}
-            className="flex h-10 w-10 items-center justify-center rounded-full text-charcoal transition-colors hover:bg-canvas hover:text-ink disabled:opacity-30">
-            <ChevronRight className="w-4 h-4" />
-          </button>
-        </div>
+        <Stepper data-tour="finance-month" label={t('fin_month')} onPrev={prevMonth} onNext={nextMonth} last={isCurrentMonth}>{MONTHS[month - 1]} {year}</Stepper>
       } />
 
       {/* Migration notice */}
@@ -229,6 +157,15 @@ CREATE POLICY "owners_manage_expenses" ON expenses
           value={<span className={isProfit ? 'text-badge-success' : 'text-red-700'}>{isProfit ? '' : '−'}{fmt(profit)}</span>} />
       </section>
 
+      <Link to={`/finance?cukai=${taxNext}`} data-tour="finance-tax" className="card flex items-center gap-3.5 p-4 transition-colors hover:bg-surface-bone sm:px-5">
+        <AppIcon icon={FileText} tone="indigo" />
+        <span className="min-w-0 flex-1">
+          <span className="block text-sm font-semibold text-ink">{t('tax_title', { year: taxNext })}</span>
+          <span className="block text-xs text-mute">{t('tax_sub')}</span>
+        </span>
+        <ChevronRight className="h-4 w-4 flex-shrink-0 text-mute" aria-hidden="true" />
+      </Link>
+
       <div className="segmented" role="group" aria-label={t('nav_finance')}>
         {[
           { key: 'expenses', label: t('fin_tab_expenses'), n: expenses.length },
@@ -251,7 +188,7 @@ CREATE POLICY "owners_manage_expenses" ON expenses
                 className="flex min-h-11 items-center gap-1.5 whitespace-nowrap rounded-full bg-surface-card px-4 text-xs font-semibold text-primary transition-colors hover:bg-surface-bone">
                 <Download className="w-3.5 h-3.5" /> {t('fin_export')}
               </button>
-              <button data-tour="finance-add" onClick={() => setAdding(true)}
+              <button data-tour="finance-add" onClick={() => setEditing({})}
                 className="flex min-h-11 items-center gap-1.5 whitespace-nowrap rounded-full bg-primary px-4 text-xs font-semibold text-white transition-colors hover:bg-primary-deep">
                 <Plus className="w-3.5 h-3.5" /> {t('fin_add_expense')}
               </button>
@@ -270,27 +207,35 @@ CREATE POLICY "owners_manage_expenses" ON expenses
             </div>
           ) : (
             <div className="card overflow-hidden">
-              {expenses.map((exp, i) => (
-                <div key={exp.id}
-                  className={`flex items-center gap-3 px-4 py-3.5 ${i < expenses.length - 1 ? 'border-b border-hairline' : ''}`}>
-                  <div className="flex-1 min-w-0">
-                    <div className="flex items-center gap-2 flex-wrap">
-                      <span className={`text-[10px] font-bold px-2 py-0.5 rounded-full uppercase tracking-wide flex-shrink-0 ${CAT_COLORS[exp.category] || CAT_COLORS.lain}`}>
-                        {t(`fin_cat_${exp.category}`)}
+              {expenses.map((exp, i) => {
+                const name = exp.description || t(catKey(exp))
+                // Wages posted by the payroll page are changed there, not here.
+                const Row = exp.payroll_run_id ? 'div' : 'button'
+                return (
+                  <div key={exp.id} className={`flex items-center gap-1 pr-2 ${i < expenses.length - 1 ? 'border-b border-hairline' : ''}`}>
+                    <Row {...(!exp.payroll_run_id && { type: 'button', onClick: () => setEditing(exp) })} className="flex min-w-0 flex-1 items-center gap-3 py-3.5 pl-4 text-left">
+                      <span className="min-w-0 flex-1">
+                        <span className="block truncate text-sm font-medium text-ink">{name}</span>
+                        <span className="mt-0.5 block text-xs text-mute">
+                          {[shortDate(exp.date), exp.description && t(catKey(exp)), exp.payroll_run_id && t('fin_from_payroll'), !isCost(exp) && t('fin_not_cost')].filter(Boolean).join(' · ')}
+                        </span>
                       </span>
-                      {exp.description && <span className="text-sm text-ink truncate">{exp.description}</span>}
-                    </div>
-                    <p className="text-xs text-mute mt-0.5">{shortDate(exp.date)}</p>
+                      <span className={`flex-shrink-0 text-sm font-bold ${isCost(exp) ? 'text-red-700' : 'text-charcoal'}`}>−{fmt(exp.amount)}</span>
+                    </Row>
+                    {exp.receipt_path && (
+                      <button type="button" onClick={() => viewReceipt(exp)} aria-label={`${t('fin_receipt_view')}: ${name}`} className="flex h-11 w-11 flex-shrink-0 items-center justify-center rounded-full text-primary transition-colors hover:bg-surface-bone">
+                        <Receipt className="h-4 w-4" aria-hidden="true" />
+                      </button>
+                    )}
+                    <button type="button" onClick={async () => {
+                      if (!(await confirm({ title: t('confirm_delete_title', { name }), message: `${shortDate(exp.date)} · ${fmt(exp.amount)}`, confirmLabel: t('delete'), tone: 'danger' }))) return
+                      try { await deleteExpense(exp) } catch (e) { toast.error(e.message) }
+                    }} aria-label={`${t('delete')}: ${name}`} className="flex h-11 w-11 flex-shrink-0 items-center justify-center rounded-full text-mute transition-colors hover:bg-red-50 hover:text-red-700">
+                      <Trash2 className="h-4 w-4" aria-hidden="true" />
+                    </button>
                   </div>
-                  <p className="text-sm font-bold text-red-700 flex-shrink-0">−{fmt(exp.amount)}</p>
-                  <button onClick={async () => {
-                    if (!(await confirm({ title: t('confirm_delete_title', { name: exp.description || t(`fin_cat_${exp.category}`) }), message: `${shortDate(exp.date)} · ${fmt(exp.amount)}`, confirmLabel: t('delete'), tone: 'danger' }))) return
-                    try { await deleteExpense(exp.id) } catch (e) { toast.error(e.message) }
-                  }} aria-label={`${t('delete')}: ${exp.description || t(`fin_cat_${exp.category}`)}`} className="w-9 h-9 -mr-1.5 flex items-center justify-center text-mute hover:text-red-700 hover:bg-red-50 rounded-full transition-colors flex-shrink-0">
-                    <Trash2 className="w-4 h-4" />
-                  </button>
-                </div>
-              ))}
+                )
+              })}
             </div>
           )}
         </div>
@@ -318,7 +263,7 @@ CREATE POLICY "owners_manage_expenses" ON expenses
                     <p className="text-sm font-bold text-badge-success">
                       RM {jobNet(j).toFixed(2)}
                     </p>
-                    <p className="text-xs text-mute">{shortDate(j.date_in || j.created_at)}</p>
+                    <p className="text-xs text-mute">{shortDate(jobDay(j))}</p>
                   </div>
                 </div>
               ))}
@@ -327,7 +272,9 @@ CREATE POLICY "owners_manage_expenses" ON expenses
         </div>
       )}
 
-      {adding && <AddExpenseModal onSave={addExpense} onClose={() => setAdding(false)} />}
+      {editing && <ExpenseSheet expense={editing.id ? editing : null} date={isCurrentMonth ? now.toLocaleDateString('en-CA') : `${monthKey}-01`}
+        onSave={save} onView={viewReceipt} onClose={() => setEditing(null)} />}
+      {receipt && <Lightbox src={receipt} alt={t('fin_receipt')} onClose={() => setReceipt(null)} />}
     </div>
   )
 }

@@ -1,4 +1,4 @@
-import { X } from 'lucide-react'
+import { ChevronLeft, ChevronRight, X } from 'lucide-react'
 import { useDialogFocus } from '../hooks/useDialogFocus'
 import { useLang } from '../context/LanguageContext'
 
@@ -21,6 +21,19 @@ export function Stat({ icon, tone, label, value, sub, active, onClick, className
       <span className="stat-value">{value}</span>
       {sub && <span className="stat-sub">{sub}</span>}
     </Box>
+  )
+}
+
+// Steps through months or years. `last` turns off the way forward.
+export function Stepper({ label, onPrev, onNext, last, children, ...rest }) {
+  const { t } = useLang()
+  const button = 'flex h-11 w-11 items-center justify-center rounded-full text-charcoal transition-colors hover:bg-canvas hover:text-ink disabled:opacity-30'
+  return (
+    <div className="flex items-center gap-1 rounded-full bg-surface-bone p-1" role="group" aria-label={label} {...rest}>
+      <button type="button" aria-label={t('ui_prev')} onClick={onPrev} className={button}><ChevronLeft className="h-4 w-4" /></button>
+      <span className="min-w-[7.5rem] text-center text-sm font-semibold text-ink" aria-live="polite">{children}</span>
+      <button type="button" aria-label={t('ui_next')} onClick={onNext} disabled={last} className={button}><ChevronRight className="h-4 w-4" /></button>
+    </div>
   )
 }
 
