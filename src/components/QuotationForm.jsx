@@ -11,7 +11,7 @@ import {
 
 const digits = (s) => (s || '').replace(/\D/g, '')
 
-export function QuotationForm({ initial, lastNotes = '', jobs = [], onSave, onDelete, onClose }) {
+export function QuotationForm({ initial, prefill, lastNotes = '', jobs = [], onSave, onDelete, onClose }) {
   const dialogRef = useDialogFocus(onClose)
   const { t } = useLang()
   const { workshop } = useApp()
@@ -34,6 +34,7 @@ export function QuotationForm({ initial, lastNotes = '', jobs = [], onSave, onDe
     valid_until: addDays(localDate(), QUOTE_VALID_DAYS),
     // Terms and bank details rarely change between quotations.
     notes: lastNotes,
+    ...prefill,
   })
 
   // A plate or phone number seen on an earlier job fills in that customer's details.

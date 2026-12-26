@@ -31,7 +31,7 @@ const EMPTY = {
   services: [],
 }
 
-export function JobForm({ initial, onSave, onDelete, onClose, title, jobs = [] }) {
+export function JobForm({ initial, prefill, onSave, onDelete, onClose, title, jobs = [] }) {
   const dialogRef = useDialogFocus(onClose)
   const { confirm } = useNotify()
   const { stages } = useStages()
@@ -56,7 +56,7 @@ export function JobForm({ initial, onSave, onDelete, onClose, title, jobs = [] }
       unit_price:   s.unit_price   ?? s.amount ?? '',
       qty_deducted: s.qty_deducted ?? null,
     })),
-  } : { ...EMPTY, stage: stages[0]?.value || 'ready' })
+  } : { ...EMPTY, stage: stages[0]?.value || 'ready', ...prefill })
   // The column arrives with migration 20261226120000; hide the field until it is there.
   const hasWarranty = [initial, ...jobs].some(j => j && 'warranty_until' in j)
   const [saving, setSaving]         = useState(false)

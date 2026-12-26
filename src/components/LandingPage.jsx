@@ -1,5 +1,5 @@
 import { Link } from 'react-router-dom'
-import { ArrowRight, BellRing, Check, ChevronDown, FileBarChart, Globe, Package, ShieldCheck, Sparkles, Star, X } from 'lucide-react'
+import { ArrowRight, BellRing, Check, ChevronDown, Globe, MessagesSquare, Package, ShieldCheck, Sparkles, Star, X } from 'lucide-react'
 import { usePlatformStats } from '../hooks/usePlatformStats'
 import { BUSINESS } from '../legal/business'
 import { LANDING } from '../landing/content'
@@ -8,7 +8,7 @@ import { FeedbackWidget } from './FeedbackWidget'
 import { WhatsAppIcon } from './icons'
 import { AppIcon } from './ui'
 
-const MORE_ICON = { stock: [Package, 'purple'], warranty: [ShieldCheck, 'orange'], poster: [Sparkles, 'indigo'], service: [BellRing, 'red'], report: [FileBarChart, 'green'], review: [Star, 'teal'] }
+const MORE_ICON = { stock: [Package, 'purple'], warranty: [ShieldCheck, 'orange'], poster: [Sparkles, 'indigo'], service: [BellRing, 'red'], leads: [MessagesSquare, 'pink'], review: [Star, 'teal'] }
 
 const goTo = (id) => document.getElementById(id)?.scrollIntoView({
   behavior: matchMedia('(prefers-reduced-motion: reduce)').matches ? 'auto' : 'smooth',
