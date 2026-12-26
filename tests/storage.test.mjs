@@ -1,6 +1,6 @@
 import test from 'node:test'
 import assert from 'node:assert/strict'
-import { attachmentPath, fitWithin, removeAttachmentFiles, uploadJobFile } from '../src/lib/storage.js'
+import { attachmentPath, fitWithin, removeAttachmentFiles, uploadJobFile, uploadReceipt } from '../src/lib/storage.js'
 
 const base = 'https://abc.supabase.co/storage/v1/object/public/attachments/'
 const fakeBucket = ({ uploadError = null, removeThrows = false } = {}) => {
@@ -81,4 +81,15 @@ test('uploadJobFile: uploads the shrunk photo as .jpg, or the original when it c
     assert.match(bucket.calls.upload[0][0], /\.png$/)
     assert.equal(bucket.calls.upload[0][1], original)
   }
+})
+
+test('uploadReceipt: a smaller JPEG under the workshop, with a name nobody can guess', async () => {
+  const sent = []
+  const bucket = { upload: async (path, file) => { sent.push([path, file]); return { error: null } } }
+  const small = {}
+  const path = await uploadReceipt(bucket, 'ws1', { name: 'IMG_1.PNG' }, async () => small)
+  assert.match(path, /^ws1\/[0-9a-f-]{36}\.jpg$/)
+  assert.deepEqual(sent, [[path, small]])
+  assert.match(await uploadReceipt(bucket, 'ws1', { name: 'IMG_2.HEIC' }, async () => { throw new Error('cannot read') }), /\.heic$/)
+  await assert.rejects(uploadReceipt({ upload: async () => ({ error: new Error('full') }) }, 'ws1', { name: 'a.jpg' }, async (f) => f), /full/)
 })

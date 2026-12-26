@@ -37,15 +37,16 @@ export function jobsToCsv(jobs, { lang = 'ms', stageLabel = (v) => v } = {}) {
   return '﻿' + [HEADERS[lang === 'en' ? 'en' : 'ms'], ...rows].map(r => r.map(csvCell).join(',')).join('\r\n')
 }
 
-// All of a workshop's jobs, archived ones included, a page at a time (the API returns
-// at most 1,000 rows per request).
-export async function fetchAllJobs(client, workshopId, pageSize = 1000) {
+// Every row a workshop has in a table (archived jobs included), a page at a time: the API
+// returns at most 1,000 rows per request.
+export async function fetchAllRows(client, table, workshopId, pageSize = 1000) {
   const all = []
   for (let from = 0; ; from += pageSize) {
-    const { data, error } = await client.from('jobs').select('*').eq('workshop_id', workshopId)
+    const { data, error } = await client.from(table).select('*').eq('workshop_id', workshopId)
       .order('created_at', { ascending: true }).range(from, from + pageSize - 1)
     if (error) throw error
     all.push(...(data || []))
     if (!data || data.length < pageSize) return all
   }
 }
+export const fetchAllJobs = (client, workshopId, pageSize) => fetchAllRows(client, 'jobs', workshopId, pageSize)

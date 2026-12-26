@@ -34,6 +34,7 @@ export const GUIDE = [
     { key: 'month',  at: tour('finance-month') },
     { key: 'totals', at: tour('finance-totals') },
     { key: 'add',    at: tour('finance-add') },
+    { key: 'tax',    at: tour('finance-tax') },
   ] },
   { page: 'payroll', to: '/payroll', title: 'nav_payroll', steps: [
     { key: 'invite', at: tour('staff-invite') },
@@ -59,5 +60,5 @@ export const WORKER_GUIDE = { page: 'worker', title: 'wv_title', steps: [
 
 // Shown at the top of the Guide page. For the next batch: replace the list and raise the
 // date; the dashboard then points everyone to the guide once.
-export const WHATS_NEW = '2026-12d'
-export const NEW_FEATURES = ['leads', 'staff', 'email', 'poster', 'bank', 'phone', 'photos', 'warranty', 'feedback']
+export const WHATS_NEW = '2026-12e'
+export const NEW_FEATURES = ['receipts', 'leads', 'staff', 'email', 'poster', 'bank', 'phone', 'photos', 'warranty', 'feedback']
