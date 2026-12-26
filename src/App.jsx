@@ -21,6 +21,7 @@ const WorkshopSettings = lazy(() => import('./components/WorkshopSettings').then
 const FinancePage      = lazy(() => import('./components/FinancePage').then(m => ({ default: m.FinancePage })))
 const PayrollPage      = lazy(() => import('./components/PayrollPage').then(m => ({ default: m.PayrollPage })))
 const QuotationsPage   = lazy(() => import('./components/QuotationsPage').then(m => ({ default: m.QuotationsPage })))
+const ChatPage         = lazy(() => import('./components/ChatPage').then(m => ({ default: m.ChatPage })))
 const GuidePage        = lazy(() => import('./components/GuidePage').then(m => ({ default: m.GuidePage })))
 const LegalPage        = lazy(() => import('./components/LegalPage').then(m => ({ default: m.LegalPage })))
 
@@ -77,6 +78,7 @@ function AppRoutes() {
       {user && workshop && role === 'owner' && (
         <>
           <Route path="/dashboard" element={<Layout><Dashboard /></Layout>} />
+          <Route path="/chats"     element={<Layout><ChatPage /></Layout>} />
           <Route path="/quotations" element={<Layout><QuotationsPage /></Layout>} />
           <Route path="/inventory" element={<Layout><InventoryPage /></Layout>} />
           <Route path="/finance"   element={<Layout><FinancePage /></Layout>} />

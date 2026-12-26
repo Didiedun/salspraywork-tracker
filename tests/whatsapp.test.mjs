@@ -3,6 +3,8 @@ import assert from 'node:assert/strict'
 import { createHmac, randomUUID } from 'node:crypto'
 import { readFile } from 'node:fs/promises'
 import { PGlite } from '@electric-sql/pglite'
+import { pagesFor, tabsFor } from '../src/lib/pages.js'
+import { prettyPhone, replyBlock, sortChats } from '../src/lib/whatsapp.js'
 import { handleWhatsApp, readMessage, signedByYCloud } from '../supabase/functions/whatsapp/handler.ts'
 
 // The real function against the real SQL; only YCloud itself is made up.
@@ -265,4 +267,26 @@ test('every kind of message has something sensible to show', () => {
   assert.deepEqual(kind({ type: 'audio', audio: { link: 'x' } }), ['audio', null])
   assert.deepEqual(kind({ type: 'unsupported' }), ['other', null])
   for (const skip of [{ type: 'reaction' }, { type: 'system' }, { type: 'text', groupId: 'g' }, { type: 'text', from: undefined }]) assert.equal(kind(skip), null)
+})
+
+test('the chat page: who is a customer, whose car, and when a reply must go from their own WhatsApp', () => {
+  const jobs = [{ id: 1, phone: '010-000 0001', owner: 'Faiz', archived: true, created_at: '2026-12-01' }, { id: 2, phone: '+60 10-000 0001', owner: 'Faiz', archived: false, created_at: '2026-11-01' }, { id: 3, phone: '', archived: false }]
+  const at = (h) => hoursAgo(h)
+  const { customers, strangers } = sortChats([
+    { phone: CUSTOMER, name: 'F', last_kind: 'text' }, { phone: '60100000002', name: 'Quoted', last_kind: 'text' },
+    { phone: STRANGER, name: null, last_kind: null }, { phone: '60100000098', name: 'Kawan', last_kind: null, hidden: true }], jobs)
+  assert.deepEqual(customers.map(c => [c.title, c.cars.map(j => j.id)]), [['Faiz', [2, 1]], ['Quoted', []]])
+  assert.deepEqual(strangers.map(c => c.title), ['010-000 0099'])
+  assert.equal(prettyPhone('6591234567'), '+6591234567')
+  assert.equal(replyBlock({ last_in_at: at(1) }, 999), null)
+  assert.equal(replyBlock({ last_in_at: at(1) }, 1000), 'limit')
+  assert.equal(replyBlock({ last_in_at: at(24) }, 0), 'closed')
+  assert.equal(replyBlock({ last_in_at: null }, 0), 'closed')
+})
+
+test('the menu shows Chats only once a number is connected, and always five tabs', () => {
+  for (const connected of [null, false, undefined]) assert.equal(pagesFor(connected).some(p => p.to === '/chats'), false)
+  assert.equal(pagesFor({ phone: SHOP }).some(p => p.to === '/chats'), true)
+  assert.deepEqual([tabsFor(null).length, tabsFor({}).length], [5, 5])
+  assert.ok(tabsFor(null).some(p => p.to === '/settings') && tabsFor({}).some(p => p.to === '/chats'))
 })

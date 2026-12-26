@@ -16,6 +16,11 @@ export const GUIDE = [
     { key: 'report', at: tour('daily-report') },
     { key: 'link',   at: tour('customer-link') },
   ] },
+  { page: 'chats', to: '/chats', title: 'nav_chats', whatsapp: true, steps: [
+    { key: 'list', at: tour('chat-list') },
+    { key: 'new',  at: tour('chat-new') },
+    { key: 'car',  at: tour('chat-car') },
+  ] },
   { page: 'quotations', to: '/quotations', title: 'nav_quotations', steps: [
     { key: 'new',    at: tour('new-quote') },
     { key: 'due',    at: tour('quote-due') },
