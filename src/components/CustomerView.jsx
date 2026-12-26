@@ -234,7 +234,7 @@ export function CustomerView() {
 
         {/* Not found */}
         {searched && !searchError && !job && (mode === 'plate' || (mode === 'phone' && jobs.length === 0)) && (
-          <div className="bg-surface-card border border-hairline rounded-md p-8 text-center">
+          <div className="card p-8 text-center">
             <p className="text-charcoal font-semibold mb-1">{t('cv_not_found')}</p>
             <p className="text-mute text-sm">{mode === 'plate' ? t('cv_check_plate') : t('cv_check_phone')}</p>
           </div>
@@ -255,7 +255,7 @@ export function CustomerView() {
                   { name: 'Ceramic Coat',   desc: 'Salutan pelindung badan kereta' },
                   { name: 'Full Duco',      desc: 'Cat semula keseluruhan kereta' },
                 ].map(s => (
-                  <div key={s.name} className="bg-surface-card border border-hairline rounded-md p-3">
+                  <div key={s.name} className="card p-3">
                     <p className="text-ink font-semibold text-sm">{s.name}</p>
                     <p className="text-mute text-xs mt-0.5 leading-snug">{s.desc}</p>
                   </div>
@@ -268,7 +268,7 @@ export function CustomerView() {
         {/* Job detail */}
         {job && (
           <div className="space-y-3">
-            <div className="bg-surface-card rounded-2xl border border-hairline p-5">
+            <div className="card p-5">
               <div className="flex items-start justify-between gap-3">
                 <div className="min-w-0">
                   <p className="plate text-2xl">{job.plate}</p>
@@ -312,7 +312,7 @@ export function CustomerView() {
               )}
             </div>
 
-            <div className="bg-surface-card rounded-lg border border-hairline p-5 space-y-3">
+            <div className="card p-5 space-y-3">
               <div className="grid grid-cols-2 gap-3 text-sm">
                 <div className="bg-canvas rounded-md p-3 border border-hairline">
                   <p className="text-mute text-xs mb-1 font-medium">{t('cv_owner')}</p>
@@ -366,7 +366,7 @@ export function CustomerView() {
                       </>
                     )}
                     {workshop.bank_account && (
-                      <div className="mt-3 flex items-center justify-between gap-3 rounded-xl border border-hairline bg-surface-card px-4 py-3">
+                      <div className="card mt-3 flex items-center justify-between gap-3 px-4 py-3">
                         <div className="min-w-0">
                           <p className="text-xs font-semibold text-mute">{t('bank_transfer_to')}</p>
                           <p className="mt-0.5 break-words font-bold tabular-nums text-ink">{workshop.bank_account}</p>
@@ -393,7 +393,7 @@ export function CustomerView() {
             </div>
 
             {hasPhotos && (
-              <div className="bg-surface-card rounded-lg border border-hairline p-5">
+              <div className="card p-5">
                 <div className="flex items-center justify-between mb-3">
                   <p className="text-ink font-semibold flex items-center gap-2 text-sm">
                     <Image className="w-4 h-4 text-primary" /> {t('cv_photos_lbl')} ({photos.length})

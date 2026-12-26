@@ -90,7 +90,7 @@ function DashboardMockup() {
             { plate: 'BYD 5678', car: 'Honda Civic',   stage: 'Dempul', cls: 'text-amber-700 bg-amber-50' },
             { plate: 'VXD 9012', car: 'Perodua Myvi',  stage: 'Polish', cls: 'text-badge-success bg-emerald-50' },
           ].map(({ plate, car, stage, cls }) => (
-            <div key={plate} className="bg-surface-card border border-hairline rounded-lg px-2.5 py-1.5 flex items-center justify-between mb-1">
+            <div key={plate} className="card px-2.5 py-1.5 flex items-center justify-between mb-1">
               <div>
                 <p className="plate text-[9px]">{plate}</p>
                 <p className="text-mute text-[8px]">{car}</p>
@@ -139,7 +139,7 @@ function CustomerMockup() {
             <div className="bg-ink rounded py-1.5 text-center mb-2 ring-1 ring-inset ring-white/15">
               <p className="font-display text-white font-bold text-[11px] tracking-[0.12em]">WXX 1234</p>
             </div>
-            <div className="bg-surface-card border border-hairline rounded-lg p-2 space-y-1.5">
+            <div className="card p-2 space-y-1.5">
               {[
                 { s: 'Terima',      done: true,  cur: false },
                 { s: 'Ketuk & Tarik', done: true,  cur: false },
@@ -494,7 +494,7 @@ export function LandingPage() {
         </div>
         <div className="grid sm:grid-cols-3 gap-5">
           {painPoints.map(({ icon: Icon, title, desc, fix }) => (
-            <div key={title} className="bg-surface-card border border-hairline rounded-xl p-5">
+            <div key={title} className="card p-5">
               <div className="w-10 h-10 rounded-full bg-surface-bone flex items-center justify-center mb-3">
                 <Icon className="w-5 h-5 text-charcoal" />
               </div>
@@ -628,7 +628,7 @@ export function LandingPage() {
               { icon: Zap,        title: 'Berfungsi di Mana-mana', desc: 'Telefon, tablet atau komputer. Data disimpan dalam talian, sama di setiap peranti.' },
             ].map(({ icon: Icon, title, desc }) => (
               <div key={title}>
-                <div className="w-10 h-10 rounded-xl bg-surface-card border border-hairline flex items-center justify-center mx-auto mb-3">
+                <div className="card w-10 h-10 flex items-center justify-center mx-auto mb-3">
                   <Icon className="w-5 h-5 text-primary" />
                 </div>
                 <h3 className="font-semibold text-ink mb-1">{title}</h3>

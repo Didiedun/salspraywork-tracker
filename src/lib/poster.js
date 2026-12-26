@@ -41,14 +41,14 @@ export async function makePoster({ before, after, labels, name, logo, line }) {
     c.drawImage(photos[i], ...cover(photos[i].width, photos[i].height, w, h), x, y, w, h)
     c.font = `700 34px ${FONT}`
     const pill = c.measureText(labels[i]).width + 48
-    c.fillStyle = i ? '#0B5E78' : 'rgba(20,27,31,.78)'
+    c.fillStyle = i ? '#0068D6' : 'rgba(20,27,31,.78)'
     c.beginPath(); c.roundRect(x + 28, y + 28, pill, 64, 32); c.fill()
     c.fillStyle = '#ffffff'; c.fillText(labels[i], x + 52, y + 61)
   })
 
   const mid = H - BAR / 2
   c.save(); c.beginPath(); c.arc(100, mid, 56, 0, Math.PI * 2); c.clip()
-  c.fillStyle = '#0B5E78'; c.fillRect(44, mid - 56, 112, 112)
+  c.fillStyle = '#0068D6'; c.fillRect(44, mid - 56, 112, 112)
   if (mark) c.drawImage(mark, ...cover(mark.width, mark.height, 112, 112), 44, mid - 56, 112, 112)
   c.restore()
   if (!mark) {

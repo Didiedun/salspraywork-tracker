@@ -3,30 +3,33 @@ export default {
   // Phones keep :hover stuck on after a tap; only apply it where a pointer can hover.
   future: { hoverOnlyWhenSupported: true },
   content: ['./index.html', './src/**/*.{js,jsx,ts,tsx}'],
+  // Built from a variable in ui.jsx, so Tailwind cannot see these names in the code.
+  safelist: ['blue', 'indigo', 'purple', 'teal', 'green', 'orange', 'red', 'gray'].map(c => `tone-${c}`),
   theme: {
     extend: {
       colors: {
-        // Petrol — the one brand accent. Deliberately not red, amber or green,
+        // Apple's system blue, a shade darker so white text on it stays easy to read.
+        // The one accent for actions and progress. Deliberately not red, amber or green,
         // which carry unpaid / deposit / paid meaning across the app.
-        primary:           '#0B5E78',
-        'primary-deep':    '#084A5F',
+        primary:           '#0068D6',
+        'primary-deep':    '#0055B3',
         'on-primary':      '#ffffff',
         // Apple's neutral greys: grouped background, white cards, hairline separators.
-        ink:               '#1C1C1E',
+        ink:               '#1D1D1F',
         body:              '#2C2C2E',
-        charcoal:          '#3A3A3C',
-        mute:              '#636368',
-        ash:               '#6C6C70',
+        charcoal:          '#424245',
+        mute:              '#67676C',
+        ash:               '#6A6A6F',
         stone:             '#AEAEB2',
         'on-dark':         '#F5F5F7',
         'on-dark-mute':    'rgba(245,245,247,0.72)',
-        canvas:            '#F2F2F7',
-        'surface-bone':    '#E9E9ED',
+        canvas:            '#F5F5F7',
+        'surface-bone':    '#EDEDF0',
         'surface-card':    '#ffffff',
         'surface-dark':    '#2C2C2E',
         'surface-deep':    '#1C1C1E',
         // Opaque so opacity modifiers (border-hairline/50) lighten it as expected.
-        hairline:          '#E0E0E5',
+        hairline:          '#E5E5EA',
         'hairline-strong': '#1C1C1E',
         'divider-dark':    'rgba(245,245,247,0.14)',
         'badge-success':   '#146C45',
@@ -37,7 +40,13 @@ export default {
         sm:   '6px',
         md:   '10px',
         lg:   '16px',
+        xl:   '14px',
+        '2xl': '22px',
         full: '9999px',
+      },
+      boxShadow: {
+        card: '0 1px 2px rgb(0 0 0 / .04), 0 8px 24px rgb(29 29 31 / .06)',
+        thumb: '0 1px 2px rgb(0 0 0 / .08), 0 3px 8px rgb(0 0 0 / .1)',
       },
       // iOS text sizes: footnote 13, subheadline 15, body 17.
       fontSize: {

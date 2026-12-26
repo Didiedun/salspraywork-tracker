@@ -138,7 +138,7 @@ export function EODReport({ jobs, workshop, onClose }) {
               ) : (
                 <div>
                   <p className="text-xs font-bold text-charcoal uppercase tracking-wide mb-2">{t('eod_breakdown')}</p>
-                  <div className="bg-surface-card border border-hairline rounded-xl overflow-hidden">
+                  <div className="card overflow-hidden">
                     {transactions.map(({ job, method, amt, type }, i) => {
                       const { Icon, color } = METHOD_META[method]
                       return (

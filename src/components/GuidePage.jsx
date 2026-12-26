@@ -1,13 +1,14 @@
 import { useEffect } from 'react'
 import { Link } from 'react-router-dom'
-import { ChevronDown, ExternalLink, FileText, Images, Landmark, LayoutDashboard, MessageSquarePlus, Package, Play, Settings, ShieldCheck, Smartphone, Sparkles, Users, Wallet } from 'lucide-react'
+import { ChevronDown, ExternalLink, Images, Landmark, MessageSquarePlus, Play, ShieldCheck, Smartphone, Sparkles, Users } from 'lucide-react'
+import { PAGES } from '../lib/pages'
+import { AppIcon } from './ui'
 import { GUIDE, NEW_FEATURES, WHATS_NEW } from '../lib/guide'
 import { PageHeader } from './PageHeader'
 import { useApp } from '../context/AppContext'
 import { useLang } from '../context/LanguageContext'
 
-const PAGE_ICON = { dashboard: LayoutDashboard, quotations: FileText, inventory: Package, finance: Wallet, payroll: Users, settings: Settings }
-const NEW_ICON = { poster: Sparkles, bank: Landmark, phone: Smartphone, photos: Images, warranty: ShieldCheck, feedback: MessageSquarePlus }
+const NEW_ICON = { staff: [Users, 'teal'], poster: [Sparkles, 'purple'], bank: [Landmark, 'green'], phone: [Smartphone, 'blue'], photos: [Images, 'indigo'], warranty: [ShieldCheck, 'orange'], feedback: [MessageSquarePlus, 'gray'] }
 
 export function GuidePage() {
   const { workshop } = useApp()
@@ -21,11 +22,11 @@ export function GuidePage() {
       <section aria-labelledby="guide-pages" className="space-y-3">
         <h2 id="guide-pages" className="font-display text-xl font-bold text-ink">{t('guide_pages')}</h2>
         {GUIDE.map(({ page, to, title, steps }) => {
-          const Icon = PAGE_ICON[page]
+          const { icon, tone } = PAGES.find(p => p.to === to)
           return (
-            <details key={page} className="group rounded-2xl border border-hairline bg-surface-card">
+            <details key={page} className="card group">
               <summary className="flex cursor-pointer list-none items-center gap-4 rounded-2xl p-4 hover:bg-canvas/60 sm:p-5 [&::-webkit-details-marker]:hidden">
-                <span className="flex h-11 w-11 flex-shrink-0 items-center justify-center rounded-xl bg-primary/10 text-primary"><Icon className="h-5 w-5" aria-hidden="true" /></span>
+                <AppIcon icon={icon} tone={tone} />
                 <span className="min-w-0 flex-1">
                   <span className="block font-semibold text-ink">{t(title)}</span>
                   <span className="mt-0.5 block text-sm leading-snug text-charcoal">{t(`guide_${page}`)}</span>
@@ -52,8 +53,8 @@ export function GuidePage() {
           )
         })}
         {workshop?.slug && (
-          <a href={`/w/${workshop.slug}`} target="_blank" rel="noreferrer" className="flex items-center gap-4 rounded-2xl border border-hairline bg-surface-card p-4 hover:bg-canvas/60 sm:p-5">
-            <span className="flex h-11 w-11 flex-shrink-0 items-center justify-center rounded-xl bg-primary/10 text-primary"><ExternalLink className="h-5 w-5" aria-hidden="true" /></span>
+          <a href={`/w/${workshop.slug}`} target="_blank" rel="noreferrer" className="flex items-center gap-4 card p-4 hover:bg-canvas/60 sm:p-5">
+            <AppIcon icon={ExternalLink} />
             <span className="min-w-0 flex-1">
               <span className="block font-semibold text-ink">{t('nav_portal')}</span>
               <span className="mt-0.5 block text-sm leading-snug text-charcoal">{t('guide_portal')}</span>
@@ -64,12 +65,12 @@ export function GuidePage() {
 
       <section aria-labelledby="guide-new" className="space-y-3">
         <h2 id="guide-new" className="font-display text-xl font-bold text-ink">{t('tut_new_title')}</h2>
-        <ul className="divide-y divide-hairline rounded-2xl border border-hairline bg-surface-card">
+        <ul className="card divide-y divide-hairline">
           {NEW_FEATURES.map(key => {
-            const Icon = NEW_ICON[key]
+            const [icon, tone] = NEW_ICON[key]
             return (
               <li key={key} className="flex gap-4 p-4 sm:p-5">
-                <Icon className="mt-0.5 h-5 w-5 flex-shrink-0 text-primary" aria-hidden="true" />
+                <AppIcon icon={icon} tone={tone} />
                 <div className="min-w-0">
                   <p className="text-sm font-semibold text-ink">{t(`new_${key}`)}</p>
                   <p className="mt-0.5 text-sm leading-relaxed text-charcoal">{t(`new_${key}_d`)}</p>

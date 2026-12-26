@@ -70,19 +70,48 @@ body {
   /* Press feedback like iOS: dim at once, no colour change to wait for. */
   :where(button, a):not(:disabled):active { opacity: .6; }
   button:disabled { cursor: not-allowed; }
-  ::selection { background: #CDE2E9; color: theme('colors.ink'); }
+  ::selection { background: #CCE3FA; color: theme('colors.ink'); }
 }
 @layer components {
   .skip-link { @apply fixed left-4 top-4 z-[100] -translate-y-24 rounded-xl bg-surface-deep px-5 py-3 font-semibold text-white focus:translate-y-0; }
-  .app-page { @apply mx-auto w-full max-w-[1140px] space-y-6 px-4 py-6 sm:px-7 sm:py-8 lg:px-10; }
+  .app-page { @apply mx-auto w-full max-w-[1240px] space-y-4 px-4 py-4 sm:space-y-5 sm:px-6 sm:py-6 lg:px-8; }
+  /* The white surface everything sits on: no outline, a soft shadow instead. */
+  .card { @apply rounded-2xl bg-surface-card shadow-card; }
   .app-page-narrow { @apply max-w-[820px]; }
-  .page-heading { @apply flex flex-wrap items-center justify-between gap-4; }
-  .page-heading h1 { @apply font-display text-[2.125rem] font-bold leading-tight text-ink; }
-  .page-kicker { @apply mb-1 text-sm font-medium text-mute; }
+  .page-heading { @apply flex flex-wrap items-center justify-between gap-4 p-4 sm:px-6 sm:py-5; }
+  .page-heading h1 { @apply font-display text-2xl font-bold leading-tight text-ink sm:text-[1.75rem]; }
+  .page-kicker { @apply mb-0.5 text-xs font-medium text-mute; }
+  /* App-style icon: white symbol on a rounded square, one colour per page or subject. */
+  .app-icon { @apply flex flex-shrink-0 items-center justify-center text-white; border-radius: 27%; background-image: linear-gradient(180deg, var(--from), var(--to)); box-shadow: inset 0 1px 0 rgb(255 255 255 / .28), 0 1px 3px rgb(0 0 0 / .14); }
+  .tone-blue   { --from: #4AA6FF; --to: #0068D6; }
+  .tone-indigo { --from: #8583F2; --to: #4F4CC9; }
+  .tone-purple { --from: #C583F2; --to: #8E37C4; }
+  .tone-teal   { --from: #4FC8DC; --to: #14829A; }
+  .tone-green  { --from: #55CF76; --to: #1F8F3E; }
+  .tone-orange { --from: #FFB24A; --to: #E07700; }
+  .tone-red    { --from: #FF7B70; --to: #D42B22; }
+  .tone-gray   { --from: #A6A6AC; --to: #67676C; }
+  /* Status label: a dot and a word on a light tint */
+  .pill { @apply inline-flex items-center gap-1.5 whitespace-nowrap rounded-full px-2.5 py-1 text-xs font-semibold leading-none; }
+  .pill::before { content: ''; @apply h-1.5 w-1.5 flex-shrink-0 rounded-full; background: var(--dot, currentColor); }
+  .pill-blue   { @apply bg-primary/10 text-primary; }
+  .pill-green  { --dot: #30B357; @apply bg-emerald-50 text-badge-success; }
+  .pill-amber  { --dot: #F59300; @apply bg-amber-50 text-amber-700; }
+  .pill-red    { --dot: #FF3B30; @apply bg-red-50 text-red-700; }
+  .pill-purple { --dot: #AF52DE; background: #F6EDFC; color: #7A2FAB; }
+  .pill-gray   { --dot: #8E8E93; @apply bg-surface-bone text-charcoal; }
+  .pill-plain::before { display: none; }
+  /* A figure with its label: the row of cards at the top of a page */
+  .stat { @apply card flex min-w-0 flex-col items-start p-4 text-left sm:p-5; }
+  .stat-label { @apply min-h-8 text-xs font-medium text-mute sm:min-h-0 sm:text-sm; }
+  .stat-value { @apply mt-2 font-display text-[1.75rem] font-bold leading-none text-ink sm:text-[2.125rem]; }
+  .fin-stat .stat-value { @apply whitespace-nowrap text-lg sm:text-2xl; }
+  .stat-sub { @apply mt-1.5 max-w-full truncate text-xs text-mute; }
+  .search { @apply min-h-11 w-full rounded-xl border-0 bg-surface-bone pl-11 pr-11 text-sm text-ink placeholder-mute focus:outline-none focus:ring-2 focus:ring-primary/40; }
   .page-description { @apply mt-1 max-w-xl text-sm leading-relaxed text-mute; }
-  .ui-primary { @apply inline-flex min-h-11 items-center justify-center gap-2 rounded-xl bg-primary px-5 py-3 text-sm font-semibold text-white transition-colors hover:bg-primary-deep disabled:opacity-50; }
-  .ui-danger { @apply inline-flex min-h-11 items-center justify-center gap-2 rounded-xl bg-red-600 px-5 py-3 text-sm font-semibold text-white transition-colors hover:bg-red-700 disabled:opacity-50; }
-  .ui-secondary { @apply inline-flex min-h-11 items-center justify-center gap-2 rounded-xl border border-hairline bg-surface-card px-4 py-2.5 text-sm font-semibold text-primary transition-colors hover:bg-surface-bone; }
+  .ui-primary { @apply inline-flex min-h-11 items-center justify-center gap-2 rounded-full bg-primary px-5 py-2.5 text-sm font-semibold text-white transition-colors hover:bg-primary-deep disabled:opacity-50; }
+  .ui-danger { @apply inline-flex min-h-11 items-center justify-center gap-2 rounded-full bg-red-600 px-5 py-2.5 text-sm font-semibold text-white transition-colors hover:bg-red-700 disabled:opacity-50; }
+  .ui-secondary { @apply inline-flex min-h-11 items-center justify-center gap-2 rounded-full bg-surface-bone px-4 py-2.5 text-sm font-semibold text-ink transition-colors hover:bg-hairline disabled:opacity-50; }
   /* Number plate chip — Malaysian plates are white characters on black. Sized in em
      so it follows whatever text size the plate is set at. */
   .plate {
@@ -102,26 +131,25 @@ body {
   .tour-card-mid { top: 50%; transform: translateY(-50%); }
   .tour-card-top { top: calc(1rem + env(safe-area-inset-top)); }
   .tour-card-bottom { bottom: calc(1rem + env(safe-area-inset-bottom)); }
-  .notice { @apply flex items-center gap-3 rounded-2xl border px-4 py-3 text-sm; }
-  .notice-warn { @apply border-amber-200 bg-amber-50; }
-  /* Dashboard attention tiles: a number, what it means, and which cars */
-  .attention-tile { @apply flex min-w-0 flex-col items-start rounded-2xl border border-transparent bg-surface-card px-3.5 py-4 text-left transition-colors hover:border-stone sm:p-5; }
-  .attention-tile-active { @apply border-primary ring-2 ring-primary/20 hover:border-primary; }
+  .notice { @apply flex items-center gap-3 rounded-2xl px-4 py-3 text-sm; }
+  .notice-warn { @apply bg-amber-50; box-shadow: inset 0 0 0 1px rgb(253 230 138 / .7); }
+  /* A stat that is also a filter (dashboard) */
+  .stat-active { @apply ring-2 ring-primary; }
   /* Segmented control (one selected style app-wide) */
-  .segmented { @apply inline-flex rounded-full p-0.5; background: rgb(118 118 128 / .14); }
-  .segmented-item { @apply inline-flex min-h-9 flex-1 items-center justify-center gap-2 whitespace-nowrap rounded-full px-4 text-sm font-medium text-charcoal transition-colors; }
-  .segmented-item-on { @apply bg-white font-semibold text-ink; box-shadow: 0 2px 6px rgb(0 0 0 / .12); }
+  .segmented { @apply inline-flex rounded-xl p-1; background: rgb(118 118 128 / .12); }
+  .segmented-item { @apply inline-flex min-h-9 flex-1 items-center justify-center gap-2 whitespace-nowrap rounded-[10px] px-4 text-sm font-medium text-charcoal transition-colors; }
+  .segmented-item-on { @apply bg-white font-semibold text-ink shadow-thumb; }
   .segmented-count { @apply text-xs font-medium text-mute; }
-  /* Filter chips: scroll sideways on phones, wrap on larger screens */
-  .chip-row { @apply -mx-4 flex gap-2 overflow-x-auto px-4 pb-1 sm:mx-0 sm:flex-wrap sm:overflow-visible sm:px-0; scrollbar-width: none; }
-  .chip { @apply inline-flex min-h-9 flex-shrink-0 items-center gap-1.5 whitespace-nowrap rounded-full border border-transparent bg-surface-card px-3.5 text-sm font-medium text-charcoal transition-colors hover:border-stone; }
-  .chip-on { @apply border-primary bg-primary text-white hover:border-primary; }
-  .chip-count { @apply text-xs font-medium text-mute; }
-  .chip-on .chip-count { @apply text-white/90; }
+  /* Filters: one track that scrolls sideways when it doesn't fit, with a dot per status */
+  .chip-row { @apply flex w-fit max-w-full overflow-x-auto rounded-xl p-1; background: rgb(118 118 128 / .12); scrollbar-width: none; }
+  .chip { @apply inline-flex min-h-9 flex-shrink-0 items-center gap-1.5 whitespace-nowrap rounded-[10px] px-3 text-sm font-medium text-charcoal transition-colors hover:text-ink; }
+  .chip[data-dot]::before { content: ''; background: var(--to); @apply h-2 w-2 rounded-full; }
+  .chip-on { @apply bg-white font-semibold text-ink shadow-thumb; }
+  .chip-count { @apply text-xs font-medium text-charcoal; }
   /* Floating primary action on phones, above the tab bar */
   .fab { @apply fixed right-4 z-30 inline-flex min-h-12 items-center gap-2 rounded-full bg-primary pl-4 pr-5 text-sm font-semibold text-white shadow-lg transition-colors hover:bg-primary-deep; bottom: calc(4.75rem + env(safe-area-inset-bottom)); }
   /* content-visibility: cards off screen cost nothing until they are scrolled to. */
-  .job-card { @apply flex flex-col overflow-hidden rounded-2xl bg-surface-card; content-visibility: auto; contain-intrinsic-size: auto 26rem; }
+  .job-card { @apply card flex flex-col overflow-hidden; content-visibility: auto; contain-intrinsic-size: auto 26rem; }
   /* Body absorbs spare height so the action bar sits at the bottom in a card row */
   .job-card > .job-card-body { @apply flex-1 p-4 sm:p-5; }
   /* Key facts in fixed positions so cards can be scanned down a column */
@@ -134,15 +162,15 @@ body {
   .job-action-primary { @apply bg-primary text-white hover:bg-primary-deep; }
   /* No backdrop-filter anywhere: it is the slowest effect on cheap phones, and on Safari 26 a fixed/sticky box that blurs loses
      its viewport anchoring and drifts away from the screen edge. Near-solid (not opaque) fills paint correctly there. */
-  .app-topbar { @apply flex min-h-16 items-center justify-between gap-3 border-b border-hairline bg-canvas px-4 sm:px-7 lg:px-10; }
-  .app-nav-link { @apply min-h-12; }
+  .app-topbar { @apply flex min-h-14 items-center justify-between gap-3 bg-canvas px-4 sm:hidden; }
+  .app-nav-link { @apply min-h-11; }
   .app-tabbar { @apply fixed inset-x-0 bottom-0 z-30 border-t border-hairline bg-surface-card; padding-bottom: env(safe-area-inset-bottom); }
   .app-tab { @apply relative flex min-h-[3.375rem] flex-col items-center justify-center gap-0.5 text-[11px] font-medium text-ash transition-colors; }
   .app-tab-active { @apply text-primary; }
-  .app-sidebar { @apply border-r border-hairline; background: #F9F9FB; }
+  .app-sidebar { @apply border-r border-hairline; background: #FBFBFD; }
   .app-drawer { @apply fixed inset-y-0 left-0 m-0 h-dvh max-h-none w-72 max-w-[85vw] border-0 p-0 text-left; }
   .app-drawer::backdrop { background: rgb(17 24 27 / .5); }
-  .ui-empty { @apply rounded-2xl border border-dashed border-hairline bg-surface-card px-6 py-14 text-center; }
+  .ui-empty { @apply card px-6 py-14 text-center; }
   .ui-skeleton { @apply animate-pulse rounded-lg bg-surface-bone; }
   .landing-page section[id] { scroll-margin-top: 5rem; }
   .landing-hero { @apply grid items-center gap-12 pb-16 pt-12 lg:grid-cols-[1fr_1.05fr] lg:gap-10 lg:pb-20 lg:pt-20; }

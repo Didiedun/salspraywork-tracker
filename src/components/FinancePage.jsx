@@ -3,6 +3,7 @@ import { useApp } from '../context/AppContext'
 import { useLang } from '../context/LanguageContext'
 import { useNotify } from '../context/NotifyContext'
 import { PageHeader } from './PageHeader'
+import { Stat } from './ui'
 import { useExpenses } from '../hooks/useExpenses'
 import { useJobs } from '../hooks/useJobs'
 import { supabase } from '../lib/supabase'
@@ -194,7 +195,7 @@ CREATE POLICY "owners_manage_expenses" ON expenses
   return (
     <div className="app-page">
       <PageHeader title={t('nav_finance')} description={t('ui_finance_sub')} actions={
-        <div data-tour="finance-month" className="flex items-center gap-1 rounded-full border border-hairline bg-surface-card p-1" role="group" aria-label={t('fin_month')}>
+        <div data-tour="finance-month" className="flex items-center gap-1 rounded-full bg-surface-bone p-1" role="group" aria-label={t('fin_month')}>
           <button aria-label={t('ui_prev')} onClick={prevMonth} className="flex h-10 w-10 items-center justify-center rounded-full text-charcoal transition-colors hover:bg-canvas hover:text-ink">
             <ChevronLeft className="w-4 h-4" />
           </button>
@@ -221,19 +222,12 @@ CREATE POLICY "owners_manage_expenses" ON expenses
       )}
 
       {/* Profit & loss for the month: what came in, what went out, what's left */}
-      <dl data-tour="finance-totals" className="grid grid-cols-2 gap-3 sm:grid-cols-3">
-        {[
-          { label: t('fin_revenue'),        value: fmt(monthRevenue),  tone: 'text-badge-success', Icon: TrendingUp },
-          { label: t('fin_expenses_total'), value: fmt(totalExpenses), tone: 'text-red-700',       Icon: TrendingDown },
-          { label: isProfit ? t('fin_profit') : t('fin_loss'), value: `${isProfit ? '' : '−'}${fmt(profit)}`, tone: isProfit ? 'text-badge-success' : 'text-red-700', Icon: Wallet,
-            box: `col-span-2 sm:col-span-1 ${isProfit ? 'bg-emerald-50 border-emerald-200' : 'bg-red-50 border-red-200'}` },
-        ].map(({ label, value, tone, Icon, box }) => (
-          <div key={label} className={`rounded-2xl border p-4 sm:p-5 ${box || 'bg-surface-card border-hairline'}`}>
-            <dt className="flex items-center gap-1.5 text-xs font-medium text-charcoal"><Icon className={`w-3.5 h-3.5 flex-shrink-0 ${tone}`} aria-hidden="true" /> {label}</dt>
-            <dd className={`mt-1.5 whitespace-nowrap font-display text-lg font-bold leading-tight sm:text-2xl ${tone}`}>{value}</dd>
-          </div>
-        ))}
-      </dl>
+      <section data-tour="finance-totals" aria-label={t('nav_finance')} className="grid grid-cols-2 gap-3 sm:grid-cols-3 sm:gap-4">
+        <Stat icon={TrendingUp} tone="green" label={t('fin_revenue')} value={fmt(monthRevenue)} className="fin-stat" />
+        <Stat icon={TrendingDown} tone="red" label={t('fin_expenses_total')} value={fmt(totalExpenses)} className="fin-stat" />
+        <Stat icon={Wallet} tone={isProfit ? 'blue' : 'red'} label={isProfit ? t('fin_profit') : t('fin_loss')} className="fin-stat col-span-2 sm:col-span-1"
+          value={<span className={isProfit ? 'text-badge-success' : 'text-red-700'}>{isProfit ? '' : '−'}{fmt(profit)}</span>} />
+      </section>
 
       <div className="segmented" role="group" aria-label={t('nav_finance')}>
         {[
@@ -269,13 +263,13 @@ CREATE POLICY "owners_manage_expenses" ON expenses
           ) : error ? (
             <div className="bg-red-50 border border-red-200 rounded-lg p-4 text-xs text-red-700">{error}</div>
           ) : expenses.length === 0 ? (
-            <div className="text-center py-12 text-ash">
+            <div className="ui-empty text-ash">
               <Receipt className="w-8 h-8 mx-auto mb-2 opacity-30" />
               <p className="font-semibold text-charcoal">{t('fin_no_expenses')}</p>
               <p className="text-xs mt-1">{t('fin_no_expenses_sub')}</p>
             </div>
           ) : (
-            <div className="bg-surface-card border border-hairline rounded-xl overflow-hidden">
+            <div className="card overflow-hidden">
               {expenses.map((exp, i) => (
                 <div key={exp.id}
                   className={`flex items-center gap-3 px-4 py-3.5 ${i < expenses.length - 1 ? 'border-b border-hairline' : ''}`}>
@@ -307,12 +301,12 @@ CREATE POLICY "owners_manage_expenses" ON expenses
         <div className="space-y-3">
           <p className="text-xs text-mute font-medium">{t('fin_revenue')}: <span className="font-bold text-badge-success">{fmt(monthRevenue)}</span></p>
           {paidJobs.length === 0 ? (
-            <div className="text-center py-12 text-ash">
+            <div className="ui-empty text-ash">
               <TrendingUp className="w-8 h-8 mx-auto mb-2 opacity-30" />
               <p className="font-semibold text-charcoal">{t('fin_no_revenue')}</p>
             </div>
           ) : (
-            <div className="bg-surface-card border border-hairline rounded-xl overflow-hidden">
+            <div className="card overflow-hidden">
               {paidJobs.map((j, i) => (
                 <div key={j.id}
                   className={`flex items-center gap-3 px-4 py-3.5 ${i < paidJobs.length - 1 ? 'border-b border-hairline' : ''}`}>

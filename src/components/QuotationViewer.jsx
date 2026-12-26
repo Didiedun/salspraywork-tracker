@@ -32,7 +32,7 @@ function QuotationBody({ quote, workshop, t, locale }) {
     <div className="quote-doc" style={{ fontFamily: DISPLAY, color: '#141B1F', background: 'white', padding: '32px' }}>
       <div className="quote-doc-head" style={{ display: 'flex', alignItems: 'flex-start', justifyContent: 'space-between', gap: 16, marginBottom: 24 }}>
         <div style={{ display: 'flex', alignItems: 'center', gap: 12, minWidth: 0 }}>
-          <div style={{ width: 44, height: 44, borderRadius: 8, background: '#0B5E78', display: 'flex', alignItems: 'center', justifyContent: 'center', overflow: 'hidden', flexShrink: 0 }}>
+          <div style={{ width: 44, height: 44, borderRadius: 8, background: '#0068D6', display: 'flex', alignItems: 'center', justifyContent: 'center', overflow: 'hidden', flexShrink: 0 }}>
             {workshop?.logo_url
               ? <img src={workshop.logo_url} alt="logo" style={{ width: '100%', height: '100%', objectFit: 'cover' }} />
               : <span style={{ color: 'white', fontWeight: 700, fontSize: 18 }}>{workshop?.name?.[0]?.toUpperCase() || 'D'}</span>}
@@ -48,7 +48,7 @@ function QuotationBody({ quote, workshop, t, locale }) {
           <p style={{ fontFamily: 'monospace', fontSize: 12, color: '#56626A', marginTop: 3 }}>{quoteNumber(quote)}</p>
           <p style={{ fontSize: 12, color: '#2A3337', marginTop: 3 }}>{fmtDate(quote.created_at)}</p>
           {quote.valid_until && (
-            <p style={{ fontSize: 12, color: '#0B5E78', fontWeight: 600, marginTop: 2 }}>{t('qt_doc_valid', { date: fmtDate(quote.valid_until) })}</p>
+            <p style={{ fontSize: 12, color: '#0068D6', fontWeight: 600, marginTop: 2 }}>{t('qt_doc_valid', { date: fmtDate(quote.valid_until) })}</p>
           )}
         </div>
       </div>
@@ -101,7 +101,7 @@ function QuotationBody({ quote, workshop, t, locale }) {
           )}
           <div style={{ borderTop: '2px solid #D7DEE1', paddingTop: 8, display: 'flex', justifyContent: 'space-between', alignItems: 'center' }}>
             <span style={{ fontWeight: 700, fontSize: 14 }}>{t('rc_total')}</span>
-            <span style={{ fontFamily: DISPLAY, fontWeight: 700, fontSize: 26, color: '#0B5E78' }}>{formatRM(quoteTotal(quote))}</span>
+            <span style={{ fontFamily: DISPLAY, fontWeight: 700, fontSize: 26, color: '#0068D6' }}>{formatRM(quoteTotal(quote))}</span>
           </div>
         </div>
       </div>

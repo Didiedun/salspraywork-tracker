@@ -6,21 +6,9 @@ import { LegalBanner } from './LegalBanner'
 import { planStatus } from '../lib/plan'
 import { HelpButton, Walkthrough } from './Walkthrough'
 import { FeedbackWidget, openFeedback } from './FeedbackWidget'
-import {
-  LayoutDashboard, Package, Users, LogOut, ExternalLink, Settings, Wallet,
-  Menu, X, Globe, BookOpen, ChevronLeft, ChevronRight, MessageSquarePlus, FileText,
-} from 'lucide-react'
-
-// tab: false keeps a page out of the five-slot phone tab bar (it stays in the menu).
-const NAV = [
-  { to: '/dashboard', key: 'nav_dashboard', icon: LayoutDashboard },
-  { to: '/quotations', key: 'nav_quotations', icon: FileText, tab: false },
-  { to: '/inventory', key: 'nav_inventory', icon: Package },
-  { to: '/finance',   key: 'nav_finance',   icon: Wallet },
-  { to: '/payroll',   key: 'nav_payroll',   icon: Users },
-  { to: '/settings',  key: 'nav_settings',  icon: Settings },
-  { to: '/guide',     key: 'nav_guide',     icon: BookOpen, tab: false },
-]
+import { PAGES } from '../lib/pages'
+import { AppIcon } from './ui'
+import { LogOut, ExternalLink, Menu, X, Globe, ChevronLeft, ChevronRight, MessageSquarePlus } from 'lucide-react'
 
 function Sidebar({ workshop, signOut, onClose, collapsed, onToggleCollapsed }) {
   const { lang, setLang, t } = useLang()
@@ -32,7 +20,7 @@ function Sidebar({ workshop, signOut, onClose, collapsed, onToggleCollapsed }) {
   const navCls = ({ isActive }) =>
     `app-nav-link flex items-center rounded-xl text-sm font-semibold transition-colors ${
       isActive ? 'bg-primary/10 text-primary' : 'text-charcoal hover:bg-ink/5'
-    } ${collapsed ? 'justify-center p-2.5 gap-0' : 'gap-3 px-3 py-2.5'}`
+    } ${collapsed ? 'justify-center p-2 gap-0' : 'gap-3 px-2.5 py-2'}`
 
   const footerCls = `w-full flex items-center rounded-lg text-sm font-medium text-charcoal hover:bg-ink/5 transition-colors ${
     collapsed ? 'justify-center p-2.5 gap-0' : 'gap-3 px-3 py-2.5'
@@ -92,9 +80,9 @@ function Sidebar({ workshop, signOut, onClose, collapsed, onToggleCollapsed }) {
 
       {/* Nav */}
       <nav aria-label={t('ui_workspace')} className="flex-1 px-3 py-3 space-y-1 overflow-y-auto">
-        {NAV.map(({ to, key, icon: Icon }) => (
+        {PAGES.map(({ to, key, icon, tone }) => (
           <NavLink key={to} to={to} {...iconOnly(t(key))} onClick={onClose} className={navCls}>
-            <Icon className="w-4 h-4 flex-shrink-0" aria-hidden="true" />
+            <AppIcon icon={icon} tone={tone} size="sm" />
             {!collapsed && t(key)}
           </NavLink>
         ))}
@@ -119,7 +107,7 @@ function TabBar() {
   return (
     <nav aria-label={t('ui_workspace')} className="app-tabbar sm:hidden">
       <ul className="grid grid-cols-5">
-        {NAV.filter(n => n.tab !== false).map(({ to, key, icon: Icon }) => (
+        {PAGES.filter(n => n.tab !== false).map(({ to, key, icon: Icon }) => (
           <li key={to}>
             <NavLink to={to} className={({ isActive }) => `app-tab${isActive ? ' app-tab-active' : ''}`}>
               <Icon className="h-6 w-6" strokeWidth={1.75} aria-hidden="true" />
@@ -176,7 +164,7 @@ export function Layout({ children }) {
   const { t } = useLang()
   const { pathname } = useLocation()
   const drawer = useRef(null)
-  const currentPage = NAV.find(n => n.to === pathname)?.key || 'nav_dashboard'
+  const currentPage = PAGES.find(n => n.to === pathname)?.key || 'nav_dashboard'
 
   useEffect(() => {
     const dialog = drawer.current
@@ -210,20 +198,15 @@ export function Layout({ children }) {
       </dialog>
 
       <div className={`flex-1 flex flex-col min-w-0 ${contentMl} transition-[margin] duration-200`}>
-        <header className="app-topbar sticky top-0 z-20 sm:static">
+        <header className="app-topbar sticky top-0 z-20">
           <div className="flex items-center gap-3 min-w-0">
             <button onClick={() => setOpen(true)} aria-label={t('ui_menu')} aria-expanded={open}
               className="sm:hidden min-h-11 min-w-11 flex items-center justify-center -ml-3 rounded-full text-primary">
               <Menu className="w-6 h-6" />
             </button>
-            <span className="hidden sm:inline text-xs text-mute">Digital Depot</span>
-            <span className="hidden sm:inline text-stone" aria-hidden="true">/</span>
             <span className="text-sm font-semibold text-ink truncate">{t(currentPage)}</span>
           </div>
-          <div className="flex min-w-0 items-center gap-2">
-            <span className="hidden truncate text-xs font-medium text-mute sm:inline">{workshop?.name}</span>
-            {pathname !== '/guide' && <HelpButton className="-mr-3" />}
-          </div>
+          {pathname !== '/guide' && <HelpButton className="-mr-3 bg-transparent" />}
         </header>
         <LegalBanner />
         <PlanBanner workshop={workshop} />

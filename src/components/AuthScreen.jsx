@@ -87,7 +87,7 @@ export function AuthScreen() {
               <p className="text-mute text-base leading-relaxed mt-3">{t('auth_subtitle')}</p>
             </div>
 
-            <div className="bg-surface-card rounded-2xl border border-hairline p-6 sm:p-8 space-y-4">
+            <div className="card p-6 sm:p-8 space-y-4">
               <button
                 onClick={handleGoogle}
                 disabled={loading}

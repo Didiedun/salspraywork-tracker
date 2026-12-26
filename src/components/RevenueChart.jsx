@@ -25,7 +25,7 @@ export function RevenueChart({ jobs }) {
   const total = months.reduce((s, m) => s + m.revenue, 0)
 
   return (
-    <div className="bg-surface-card rounded-lg border border-hairline p-5">
+    <div className="card p-5">
       <div className="flex items-start justify-between mb-5">
         <div>
           <p className="font-semibold text-ink">Pendapatan Bulanan</p>

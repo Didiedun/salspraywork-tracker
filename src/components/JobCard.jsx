@@ -151,9 +151,7 @@ export function JobCard({ job, visitCount = 1, onUpdate, onRefresh, onDelete, on
       {showPoster && <PosterModal job={job} photos={photos} workshop={workshop} onClose={() => setShowPoster(false)} />}
       {lightbox && <Lightbox src={lightbox.url} alt={lightbox.stage || job.plate} onClose={() => setLightbox(null)} />}
 
-      <article aria-labelledby={`job-${job.id}`} className={`job-card border ${
-        overdue ? 'border-red-200' : stale ? 'border-amber-200' : 'border-hairline'
-      }`}>
+      <article aria-labelledby={`job-${job.id}`} className="job-card">
         {(overdue || stale) && (
           <p className={`flex items-center gap-2 border-b px-5 py-2 text-xs font-semibold ${
             overdue ? 'bg-red-50 border-red-100 text-red-700' : 'bg-amber-50 border-amber-100 text-amber-800'

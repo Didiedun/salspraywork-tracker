@@ -32,6 +32,8 @@ export const GUIDE = [
   { page: 'payroll', to: '/payroll', title: 'nav_payroll', steps: [
     { key: 'invite', at: tour('staff-invite') },
     { key: 'add',    at: tour('staff-add') },
+    { key: 'stats',  at: tour('staff-stats') },
+    { key: 'row',    at: tour('staff-row') },
     { key: 'tabs',   at: tour('staff-tabs') },
   ] },
   { page: 'settings', to: '/settings', title: 'nav_settings', steps: [
@@ -52,4 +54,4 @@ export const WORKER_GUIDE = { page: 'worker', title: 'wv_title', steps: [
 // Shown at the top of the Guide page. For the next batch: replace the list and raise the
 // date; the dashboard then points everyone to the guide once.
 export const WHATS_NEW = '2026-12c'
-export const NEW_FEATURES = ['poster', 'bank', 'phone', 'photos', 'warranty', 'feedback']
+export const NEW_FEATURES = ['staff', 'poster', 'bank', 'phone', 'photos', 'warranty', 'feedback']

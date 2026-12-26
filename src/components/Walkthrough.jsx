@@ -16,7 +16,7 @@ export function HelpButton({ className = '' }) {
   const { pathname, search } = useLocation()
   return (
     <button type="button" onClick={() => navigate(pathname + search, { replace: true, state: { tour: true } })}
-      className={`inline-flex min-h-11 flex-shrink-0 items-center gap-1.5 rounded-full px-3 text-sm font-semibold text-primary transition-colors hover:bg-primary/10 ${className}`}>
+      className={`inline-flex min-h-11 flex-shrink-0 items-center gap-1.5 rounded-full px-3 text-sm font-semibold text-primary transition-colors ${className.includes('bg-') ? '' : 'bg-primary/10 px-4'} hover:text-primary-deep ${className}`}>
       <HelpCircle className="h-4 w-4" aria-hidden="true" /> {t('guide_how')}
     </button>
   )

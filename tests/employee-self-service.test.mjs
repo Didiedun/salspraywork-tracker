@@ -67,6 +67,9 @@ test('before the fix: a worker could raise their own salary through the API', as
   assert.equal(Number((await row()).basic_salary), 9999)
   await db.query(`UPDATE public.employees SET basic_salary = 2200 WHERE id = '${E}'`)   // put it back (as postgres)
   await db.exec(await migration('20261002120000_employee_self_service_limits.sql'))
+  // Twice: it must be safe to run again.
+  await db.exec(await migration('20261226150000_staff_records.sql'))
+  await db.exec(await migration('20261226150000_staff_records.sql'))
 })
 
 test('a worker can still fill in their IC, EPF/SOCSO numbers and bank details', async () => {
@@ -138,4 +141,50 @@ test('the guard runs as the caller (so it sees the real role) with a fixed searc
   const { rows: [fn] } = await db.query(`SELECT prosecdef, proconfig FROM pg_proc WHERE proname = 'employees_owner_fields'`)
   assert.equal(fn.prosecdef, false)
   assert.deepEqual(fn.proconfig, ['search_path=""'])
+})
+
+// ── Staff records (20261226150000) ──
+const S = '40000000-0000-4000-8000-0000000000e2'
+test('a worker cannot change their contract, last day, staff number or photo', async () => {
+  await as('postgres')
+  await db.query(`INSERT INTO public.employees (id, workshop_id, user_id, name, basic_salary, start_date, employment_status, contract_end)
+    VALUES ('${S}', '${wsA}', '${W}', 'Siti', 2000, '2026-06-02', 'contract', '2027-02-23')`)
+  await as('authenticated', W)
+  for (const set of ["contract_end = '2030-01-01'", "employment_status = 'permanent'", "last_date = '2026-12-01'", "staff_no = 'X'", "photo = 'data:image/jpeg;base64,AA'"])
+    await rejects(`UPDATE public.employees SET ${set} WHERE id = '${S}'`, /Only the workshop owner/, set)
+  assert.equal((await db.query(`UPDATE public.employees SET phone = '0100000000', ic_number = '900101-01-0000' WHERE id = '${S}' RETURNING id`)).rows.length, 1)
+})
+test('a new worker cannot give themselves a contract or staff number', async () => {
+  await as('authenticated', V)
+  const { rows: [r] } = await db.query(`INSERT INTO public.employees (workshop_id, user_id, name, employment_status, contract_end, staff_no)
+    VALUES ('${wsA}', '${V}', 'Vinod 2', 'contract', '2030-01-01', 'BOSS') RETURNING employment_status, contract_end, staff_no`)
+  assert.deepEqual(r, { employment_status: 'permanent', contract_end: null, staff_no: null })
+})
+test('the owner changes pay and contract; the log keeps old and new, but never IC or bank numbers', async () => {
+  await as('authenticated', A)
+  await db.query(`UPDATE public.employees SET basic_salary = 2300, bank_account = '556677' WHERE id = '${S}'`)
+  await db.query(`UPDATE public.employees SET basic_salary = 2300 WHERE id = '${S}'`) // nothing changed, nothing logged
+  const { rows } = await db.query(`SELECT changed_by, action, changes FROM public.employee_changes WHERE employee_id = '${S}' ORDER BY created_at`)
+  assert.deepEqual(rows.map(r => r.action), ['added', 'changed', 'changed'])
+  assert.equal(rows[1].changed_by, W); assert.deepEqual(rows[1].changes.ic_number, {})
+  assert.equal(rows[2].changed_by, A)
+  assert.deepEqual(rows[2].changes, { basic_salary: { from: 2000, to: 2300 }, bank_account: {} })
+  assert.ok(!JSON.stringify(rows).match(/556677|900101/))
+})
+test('only the workshop\'s owner reads the log, and nobody can write or erase it', async () => {
+  for (const uid of [W, V, B]) {
+    await as('authenticated', uid)
+    assert.equal((await db.query('SELECT id FROM public.employee_changes')).rows.length, 0, uid)
+  }
+  await as('anon'); await rejects('SELECT id FROM public.employee_changes', /permission denied/)
+  await as('authenticated', A)
+  await rejects('DELETE FROM public.employee_changes', /permission denied/)
+  await rejects(`UPDATE public.employee_changes SET changes = '{}'`, /permission denied/)
+  await rejects(`INSERT INTO public.employee_changes (workshop_id, employee_id, action) VALUES ('${wsA}', '${S}', 'added')`, /permission denied/)
+})
+test('another workshop\'s owner and other workers cannot see a staff record; bad values are refused', async () => {
+  for (const uid of [V, B]) { await as('authenticated', uid); assert.equal((await db.query(`SELECT id FROM public.employees WHERE id = '${S}'`)).rows.length, 0) }
+  await as('authenticated', A)
+  await rejects(`UPDATE public.employees SET employment_status = 'boss' WHERE id = '${S}'`, /employment_status_check/)
+  await rejects(`UPDATE public.employees SET photo = 'https://example.test/a.jpg' WHERE id = '${S}'`, /photo_check/)
 })

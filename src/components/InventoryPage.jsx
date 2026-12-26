@@ -284,7 +284,7 @@ function CatalogTab({ workshopId }) {
       </button>
 
       {categories.length === 0 ? (
-        <div className="text-center py-16 text-ash">
+        <div className="ui-empty text-ash">
           <Layers className="w-10 h-10 mx-auto mb-3 opacity-30" />
           <p className="font-semibold text-charcoal">{t('cat_empty')}</p>
           <p className="text-xs mt-1 text-mute">{t('cat_empty_sub')}</p>
@@ -292,7 +292,7 @@ function CatalogTab({ workshopId }) {
       ) : (
         <div className="space-y-2">
           {categories.map(cat => (
-            <div key={cat.id} className="bg-surface-card rounded-lg border border-hairline overflow-hidden">
+            <div key={cat.id} className="card overflow-hidden">
 
               {/* Category row */}
               <div className="flex items-center gap-1 px-3 py-3">
@@ -649,7 +649,7 @@ function StockTab({ workshopId }) {
   return (
     <div className="space-y-4">
       <div className="grid grid-cols-2 sm:grid-cols-3 gap-3">
-        <div className="bg-surface-card rounded-md border border-hairline p-4">
+        <div className="card p-4">
           <p className="text-2xl font-bold font-display text-primary">{items.length}</p>
           <p className="text-charcoal text-xs mt-0.5 font-medium">{t('inv_types')}</p>
         </div>
@@ -657,7 +657,7 @@ function StockTab({ workshopId }) {
           <p className={`text-2xl font-bold font-display ${lowStock.length > 0 ? 'text-amber-700' : 'text-charcoal'}`}>{lowStock.length}</p>
           <p className={`text-xs mt-0.5 font-medium ${lowStock.length > 0 ? 'text-amber-700' : 'text-charcoal'}`}>{t('inv_low')}</p>
         </div>
-        <div className="bg-surface-card rounded-md border border-hairline p-4 col-span-2 sm:col-span-1">
+        <div className="card p-4 col-span-2 sm:col-span-1">
           <p className="text-2xl font-bold font-display text-ink">
             RM {totalValue.toLocaleString('ms-MY', { minimumFractionDigits: 2 })}
           </p>
@@ -671,7 +671,7 @@ function StockTab({ workshopId }) {
           <input value={search} onChange={e => setSearch(e.target.value)}
             type="search" aria-label={t('inv_search_ph')}
             placeholder={t('inv_search_ph')}
-            className="w-full bg-surface-card border border-hairline rounded-xl pl-11 pr-5 py-2.5 text-ink placeholder-ash focus:outline-none focus:ring-2 focus:ring-primary/20 focus:border-primary text-sm" />
+            className="search" />
         </div>
         <select value={filter} onChange={e => setFilter(e.target.value)}
           aria-label={t('inv_filter_label')}
@@ -688,7 +688,7 @@ function StockTab({ workshopId }) {
       {loading ? (
         <div className="text-center py-16 text-mute text-sm">{t('inv_loading')}</div>
       ) : filtered.length === 0 ? (
-        <div className="text-center py-16 text-ash">
+        <div className="ui-empty text-ash">
           <Package className="w-10 h-10 mx-auto mb-3 opacity-30" />
           <p className="font-semibold text-charcoal">{items.length === 0 ? t('inv_empty') : t('inv_no_match')}</p>
           {items.length === 0 && (
@@ -698,7 +698,7 @@ function StockTab({ workshopId }) {
           )}
         </div>
       ) : (
-        <div className="bg-surface-card rounded-lg border border-hairline overflow-hidden">
+        <div className="card overflow-hidden">
           {filtered.map((item, i) => {
             const isLow = item.reorder_level > 0 && item.quantity <= item.reorder_level
             return (

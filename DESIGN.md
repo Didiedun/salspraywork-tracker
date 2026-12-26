@@ -6,28 +6,29 @@ description: |
   It is used on phones in bright workshop light by owners, workers and customers,
   so it follows Apple's iOS conventions people already know: grouped grey
   background, white cards, large titles, bottom sheets and the phone's own font.
-  One petrol tint for actions and progress; status colours only ever mean money
-  or time. Nothing decorative may cost speed on a cheap phone.
+  Apple blue for actions and progress; floating white cards; one coloured app-style
+  icon per page. Status colours in text only ever mean money or time.
+  Nothing decorative may cost speed on a cheap phone.
   Tokens live in tailwind.config.js; shared component classes live in src/index.css.
 
 colors:
-  primary: "#0B5E78"
-  primary-deep: "#084A5F"
+  primary: "#0068D6"
+  primary-deep: "#0055B3"
   on-primary: "#ffffff"
-  ink: "#1C1C1E"
+  ink: "#1D1D1F"
   body: "#2C2C2E"
-  charcoal: "#3A3A3C"
-  mute: "#636368"
-  ash: "#6C6C70"
+  charcoal: "#424245"
+  mute: "#67676C"
+  ash: "#6A6A6F"
   stone: "#AEAEB2"
-  canvas: "#F2F2F7"
-  surface-bone: "#E9E9ED"
+  canvas: "#F5F5F7"
+  surface-bone: "#EDEDF0"
   surface-card: "#ffffff"
   surface-dark: "#2C2C2E"
   surface-deep: "#1C1C1E"
   on-dark: "#F5F5F7"
   on-dark-mute: "rgba(245,245,247,0.72)"
-  hairline: "#E0E0E5"
+  hairline: "#E5E5EA"
   hairline-strong: "#1C1C1E"
   divider-dark: "rgba(245,245,247,0.14)"
   success: "#146C45"
@@ -87,8 +88,8 @@ rounded:
   sm: 6px
   md: 10px
   lg: 16px
-  xl: 12px
-  2xl: 16px
+  xl: 14px
+  2xl: 22px
   full: 9999px
 
 components:
@@ -96,23 +97,31 @@ components:
     backgroundColor: "{colors.primary}"
     textColor: "{colors.on-primary}"
     hover: "{colors.primary-deep}"
-    rounded: "{rounded.full} in forms and cards, {rounded.xl} for .ui-primary"
+    rounded: "{rounded.full}"
     minHeight: 44px
   button-on-dark:
     backgroundColor: "#ffffff"
     textColor: "{colors.ink}"
     use: primary action on surface-deep bands (landing close, footer)
   button-secondary:
-    backgroundColor: "{colors.surface-card}"
-    textColor: "{colors.primary}"
-    border: 1px solid {colors.hairline}
+    backgroundColor: "{colors.surface-bone}"
+    textColor: "{colors.ink}"
+    border: none
   button-advance:
     backgroundColor: primary at 10%
     textColor: "{colors.primary}"
     border: 1px solid primary at 25%
   segmented-control:
-    track: rgb(118 118 128 / .14)
-    selected: white thumb, {colors.ink} text, soft shadow
+    track: rgb(118 118 128 / .12), {rounded.xl}
+    selected: white thumb, {colors.ink} text, shadow-thumb
+  card:
+    className: .card
+    backgroundColor: "{colors.surface-card}"
+    rounded: "{rounded.2xl}"
+    shadow: shadow-card (soft, two layers); no border
+  app-icon:
+    className: .app-icon + .tone-*
+    note: white lucide icon on a rounded square with a soft top-to-bottom gradient; one tone per page (src/lib/pages.js)
   text-input:
     backgroundColor: "{colors.canvas}"
     border: 1px solid {colors.hairline}
@@ -124,14 +133,13 @@ components:
     typography: "{typography.plate}"
     note: sized in em, so `plate text-2xl` / `plate text-[13px]` scale the whole chip
   status-badge:
-    unpaid: red-50 / red-700 / red-200
-    deposit: amber-50 / amber-700 / amber-200
-    paid: emerald-50 / {colors.success} / emerald-200
+    className: .pill + .pill-red | .pill-amber | .pill-green | .pill-blue | .pill-purple | .pill-gray
+    note: a dot and a word on a light tint, no border; unpaid red, deposit amber, paid green
   info-callout:
     backgroundColor: primary at 5%
     border: 1px solid primary at 20%
   sidebar:
-    backgroundColor: "#F9F9FB"
+    backgroundColor: "#FBFBFD"
     item: "{colors.charcoal}"
     item-active: primary at 10%, {colors.primary} text
 ---
@@ -145,16 +153,19 @@ the apps that came with the phone.
 
 ## Colour
 
-- **Petrol (`primary`)** is the only brand colour. Use it for primary actions,
+- **Blue (`primary`)** is the only action colour. Use it for primary actions,
   progress (stage bar), links, selected-but-not-final states and informational
   callouts. It is deliberately not red, amber or green.
 - **Status colours carry meaning, never decoration.** Red = unpaid, overdue,
   destructive, error. Amber = deposit / partly paid, stale, warning. Green = paid,
-  ready, success. Do not use them for icons, categories or emphasis.
+  ready, success. Do not use them for text emphasis or categories.
+- **Icon tones** (`.tone-*`) belong to the white-on-colour app icons and the dots in
+  filters. Each page owns one tone, listed once in `src/lib/pages.js`; it helps people
+  recognise a page and never replaces its name.
 - **Neutrals** are Apple's system greys. `canvas` is the page,
   `surface-card` (white) holds content, `surface-bone` is for insets and tracks.
 - **Dark bands** (`surface-deep`: footer, closing CTA, auth panel) use
-  light buttons and light focus rings; petrol on near-black is only 2.5:1.
+  light buttons and light focus rings; blue on near-black is too dark to read.
 - Categories (expense types, EPF/SOCSO/EIS) are told apart by their label, not
   by colour — use the neutral chip (`bg-surface-bone text-charcoal`).
 
@@ -189,9 +200,9 @@ worker to match a card to a car, so keep them prominent on job cards.
 
 ## Shape and depth
 
-Cards are white on the grey canvas with at most a 1px `hairline` border.
-Controls are pills, inputs 12px, cards 16px. Dialogs are bottom sheets on phones
-(`.sheet` inside `.sheet-backdrop`) and centred from `sm` up. There are no gradients, glows or dotted textures.
+Cards (`.card`) are white with a soft shadow and no border; `hairline` only separates
+rows inside a card. Buttons are pills, inputs and tracks 14px, cards 22px. Dialogs are bottom sheets on phones
+(`.sheet` inside `.sheet-backdrop`) and centred from `sm` up. Gradients are for `.app-icon` only; no glows or textures.
 
 ## Patterns
 
@@ -200,10 +211,11 @@ rare path is one level down.
 
 - **Navigation.** Sidebar on desktop; on phones a bottom tab bar (`.app-tabbar`)
   with the same five pages. Portal, tutorial, feedback, language and logout
-  live in the menu drawer. Every page opens with `PageHeader`.
+  live in the menu drawer. Every page opens with `PageHeader`: a card
+  with the page's icon, where you are, title, one line of help and the actions.
 - **Primary action.** One per screen. On phones the dashboard's "Kerja Baru" is
   a floating `.fab` above the tab bar.
-- **Filtering.** Tap-to-filter summary tiles (`.attention-tile`) feed a single
+- **Filtering.** Tap-to-filter summary cards (`Stat` in `ui.jsx`) feed a single
   filter state shared with the chip row (`.chip`, `.chip-on`). A two-way
   choice (Aktif/Selesai, Walk-in/Booking, page tabs) is a `.segmented` control.
 - **Job card.** Facts in fixed positions (`.job-facts`), one advance button,
@@ -241,10 +253,10 @@ then points everyone to the guide once. `tests/guide.test.mjs` catches a missing
 
 ## Do and don't
 
-- Do keep one accent. If two petrol elements compete, make one secondary.
+- Do keep one accent. If two blue elements compete, make one secondary.
 - Do reserve red/amber/green for money and time states — not payment methods,
   categories or icons.
 - Do use `.plate` for plates, `.ui-primary` / `.ui-secondary` for buttons.
-- Don't add tinted icon wells in several colours ("rainbow" features, tutorials).
+- Don't invent a new tone or put an app icon on every row; use them for pages and headline figures.
 - Don't use emoji as UI icons — use lucide-react icons.
 - Don't add web fonts; the system font is instant and already looks native.
