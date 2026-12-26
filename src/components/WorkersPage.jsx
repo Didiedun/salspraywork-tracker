@@ -117,13 +117,13 @@ export function WorkersPage() {
         {loading ? (
           <div className="text-center py-8 text-mute"><RefreshCw className="w-5 h-5 animate-spin mx-auto" /></div>
         ) : workers.length === 0 ? (
-          <div className="bg-surface-card border border-hairline rounded-lg p-8 text-center">
+          <div className="card p-8 text-center">
             <Users className="w-10 h-10 text-ash opacity-40 mx-auto mb-3" />
             <p className="text-charcoal font-semibold">{t('wk_no_workers')}</p>
             <p className="text-mute text-sm mt-1">{t('wk_no_workers_sub')}</p>
           </div>
         ) : (
-          <div className="bg-surface-card rounded-lg border border-hairline overflow-hidden">
+          <div className="card overflow-hidden">
             {workers.map((w, i) => (
               <div key={w.id}
                 className={`flex items-center gap-3 px-5 py-4 ${i < workers.length - 1 ? 'border-b border-hairline' : ''}`}>
@@ -190,7 +190,7 @@ export function WorkersPage() {
         </div>
 
         {invites.length === 0 ? (
-          <div className="bg-surface-card border border-hairline rounded-lg p-6 text-center">
+          <div className="card p-6 text-center">
             <p className="text-charcoal text-sm">{t('wk_no_invites')}</p>
             <p className="text-mute text-xs mt-1">{t('wk_no_invites_sub')}</p>
           </div>
@@ -198,7 +198,7 @@ export function WorkersPage() {
           <div className="space-y-2">
             {invites.map(invite => (
               <div key={invite.id}
-                className="bg-surface-card border border-hairline rounded-md px-4 py-3 flex items-center gap-3">
+                className="card px-4 py-3 flex items-center gap-3">
                 <div className="flex-1 min-w-0">
                   <div className="flex items-center gap-2">
                     <span className="font-mono font-bold text-ink text-lg tracking-widest">{invite.code}</span>

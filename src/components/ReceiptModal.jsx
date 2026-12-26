@@ -44,7 +44,7 @@ function InvoiceBody({ job, workshop, t }) {
       {/* Header */}
       <div style={{ display: 'flex', alignItems: 'flex-start', justifyContent: 'space-between', marginBottom: 24 }}>
         <div style={{ display: 'flex', alignItems: 'center', gap: 12 }}>
-          <div style={{ width: 44, height: 44, borderRadius: 8, background: '#0B5E78', display: 'flex', alignItems: 'center', justifyContent: 'center', overflow: 'hidden', flexShrink: 0 }}>
+          <div style={{ width: 44, height: 44, borderRadius: 8, background: '#0068D6', display: 'flex', alignItems: 'center', justifyContent: 'center', overflow: 'hidden', flexShrink: 0 }}>
             {workshop?.logo_url
               ? <img src={workshop.logo_url} alt="logo" style={{ width: '100%', height: '100%', objectFit: 'cover' }} />
               : <span style={{ color: 'white', fontWeight: 700, fontSize: 18 }}>{workshop?.name?.[0]?.toUpperCase() || 'D'}</span>
@@ -63,7 +63,7 @@ function InvoiceBody({ job, workshop, t }) {
           <p style={{ fontFamily: 'monospace', fontSize: 12, color: '#56626A', marginTop: 3 }}>{invNo}</p>
           <p style={{ fontSize: 12, color: '#2A3337', marginTop: 3 }}>{fmtDate(job.date_in || job.created_at)}</p>
           {job.est_completion && (
-            <p style={{ fontSize: 12, color: '#0B5E78', fontWeight: 600, marginTop: 2 }}>Est: {fmtDate(job.est_completion)}</p>
+            <p style={{ fontSize: 12, color: '#0068D6', fontWeight: 600, marginTop: 2 }}>Est: {fmtDate(job.est_completion)}</p>
           )}
         </div>
       </div>
@@ -151,7 +151,7 @@ function InvoiceBody({ job, workshop, t }) {
           )}
           <div style={{ borderTop: '2px solid #D7DEE1', paddingTop: 8, display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: 8 }}>
             <span style={{ fontWeight: 700, fontSize: 14 }}>{overpaid ? t('rc_overpaid') : t('rc_balance')}</span>
-            <span style={{ fontFamily: DISPLAY, fontWeight: 700, fontSize: 26, color: overpaid ? '#146C45' : '#0B5E78' }}>
+            <span style={{ fontFamily: DISPLAY, fontWeight: 700, fontSize: 26, color: overpaid ? '#146C45' : '#0068D6' }}>
               {fmt(overpaid ? -balance : Math.max(balance, 0))}
             </span>
           </div>

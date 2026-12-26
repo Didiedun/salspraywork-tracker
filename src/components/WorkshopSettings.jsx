@@ -53,7 +53,7 @@ function DataPrivacyCard() {
   }
 
   return (
-    <div className="bg-surface-card border border-hairline rounded-lg p-5 space-y-5">
+    <div className="card p-5 space-y-5">
       <div className="flex items-start gap-3">
         <ShieldCheck className="w-5 h-5 text-primary flex-shrink-0 mt-0.5" aria-hidden="true" />
         <div>
@@ -127,7 +127,7 @@ function BillingCard() {
   }
 
   return (
-    <div className="bg-surface-card border border-hairline rounded-lg p-5 space-y-4">
+    <div className="card p-5 space-y-4">
       <div className="flex items-center justify-between">
         <div className="flex items-center gap-2.5">
           <div className="w-7 h-7 rounded-lg bg-primary/10 flex items-center justify-center">
@@ -212,7 +212,7 @@ function PaymentGatewayCard() {
   const inputCls = 'w-full bg-canvas border border-hairline rounded-lg px-4 py-3 text-ink placeholder-ash focus:outline-none focus:ring-2 focus:ring-primary/20 focus:border-primary text-sm transition-colors'
 
   return (
-    <div className="bg-surface-card border border-hairline rounded-lg p-5 space-y-4">
+    <div className="card p-5 space-y-4">
       <div className="flex items-center justify-between">
         <div className="flex items-center gap-2.5">
           <div className="w-7 h-7 rounded-lg bg-primary/10 flex items-center justify-center">
@@ -485,7 +485,7 @@ export function WorkshopSettings() {
 
       <div id="bengkel" className="space-y-6">
       {/* Logo */}
-      <div className="bg-surface-card border border-hairline rounded-lg p-5">
+      <div className="card p-5">
         <h2 className="font-semibold text-ink text-sm mb-4">{t('st_logo')}</h2>
         <div className="flex items-center gap-4">
           <div className="w-16 h-16 rounded-full bg-primary flex items-center justify-center flex-shrink-0 overflow-hidden border border-hairline">
@@ -513,7 +513,7 @@ export function WorkshopSettings() {
       </div>
 
       {/* Details */}
-      <form onSubmit={handleSave} className="bg-surface-card border border-hairline rounded-lg p-5 space-y-4">
+      <form onSubmit={handleSave} className="card p-5 space-y-4">
         <h2 className="font-semibold text-ink text-sm">{t('st_details')}</h2>
 
         <div>
@@ -573,7 +573,7 @@ export function WorkshopSettings() {
       </div>
 
       {/* Stage editor */}
-      <div id="peringkat" className="bg-surface-card border border-hairline rounded-lg p-5">
+      <div id="peringkat" className="card p-5">
         <div className="mb-4">
           <h2 className="font-semibold text-ink text-sm">{t('st_stages')}</h2>
           <p className="text-xs text-mute mt-0.5">{t('st_stages_sub')}</p>

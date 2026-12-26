@@ -20,6 +20,7 @@ import {
 } from '../lib/quotations'
 
 const CHIPS = ['all', ...QUOTE_STATUSES]
+const DOT = { draft: 'tone-gray', sent: 'tone-blue', accepted: 'tone-green', rejected: 'tone-red' }
 
 // Asks for the plate and model when the quotation has none (a job needs both).
 function ConvertDialog({ quote, busy, onConfirm, onClose }) {
@@ -91,7 +92,7 @@ function QuoteCard({ quote, locale, waHref, onWhatsApp, onView, onConvert, onReo
     : ''
 
   return (
-    <article aria-labelledby={`qt-${quote.id}`} className="job-card border border-hairline">
+    <article data-tour="quote-card" aria-labelledby={`qt-${quote.id}`} className="job-card">
       <div className="job-card-body">
         <div className="flex items-start justify-between gap-3">
           <div className="min-w-0">
@@ -267,7 +268,7 @@ export function QuotationsPage() {
   return (
     <div className="app-page">
       <PageHeader title={t('nav_quotations')} description={t('qt_sub')}
-        actions={<button onClick={openNew} className="ui-primary hidden sm:inline-flex"><Plus className="w-4 h-4" /> {t('qt_new')}</button>} />
+        actions={<button data-tour="new-quote" onClick={openNew} className="ui-primary hidden sm:inline-flex"><Plus className="w-4 h-4" /> {t('qt_new')}</button>} />
 
       {error ? (
         <div className="bg-red-50 border border-red-200 rounded-2xl p-6 text-center">
@@ -275,20 +276,21 @@ export function QuotationsPage() {
           <button onClick={fetchQuotes} className="mt-3 text-sm text-red-700 font-semibold underline">{t('retry')}</button>
         </div>
       ) : !loading && quotes.length === 0 ? (
-        <section className="rounded-2xl border border-hairline bg-surface-card p-6 sm:p-8">
+        <section className="card p-6 sm:p-8">
           <div className="flex h-11 w-11 items-center justify-center rounded-xl bg-primary/10 text-primary"><FileText className="h-5 w-5" aria-hidden="true" /></div>
           <h2 className="mt-4 font-display text-2xl font-bold text-ink">{t('qt_empty_title')}</h2>
           <p className="mt-1.5 max-w-lg text-sm leading-relaxed text-charcoal">{t('qt_empty_sub')}</p>
           <button onClick={openNew} className="ui-primary mt-5"><Plus className="w-4 h-4" /> {t('qt_new')}</button>
         </section>
       ) : (
-        <section aria-labelledby="quotes-heading" className="space-y-3">
+        <section aria-labelledby="quotes-heading" className="space-y-4">
           <h2 id="quotes-heading" className="sr-only">{t('nav_quotations')}</h2>
+          <div className="card space-y-3 p-4 sm:p-5">
           <div className="relative">
             <Search className="pointer-events-none absolute left-4 top-1/2 -translate-y-1/2 text-ash w-4 h-4" aria-hidden="true" />
             <input type="search" aria-label={t('qt_search_ph')} value={search} onChange={e => setSearch(e.target.value)}
               placeholder={t('qt_search_ph')} enterKeyHint="search"
-              className="w-full min-h-11 bg-surface-card border border-hairline rounded-xl pl-11 pr-11 text-ink placeholder-ash focus:outline-none focus:ring-2 focus:ring-primary/20 focus:border-primary text-sm transition-colors" />
+              className="search" />
             {search && (
               <button type="button" onClick={() => setSearch('')} aria-label={t('dash_search_clear')}
                 className="absolute right-1.5 top-1/2 -translate-y-1/2 flex h-8 w-8 items-center justify-center rounded-full text-mute hover:bg-canvas hover:text-ink">
@@ -297,19 +299,20 @@ export function QuotationsPage() {
             )}
           </div>
 
-          <div ref={chipRowRef} className="chip-row" role="group" aria-label={t('qt_filter_label')}>
+          <div ref={chipRowRef} data-tour="quote-filter" className="chip-row" role="group" aria-label={t('qt_filter_label')}>
             {CHIPS.map(key => (
               <button key={key} type="button" aria-pressed={filter === key} onClick={() => setFilter(key)}
-                className={`chip ${filter === key ? 'chip-on' : ''}`}>
+                data-dot={DOT[key] && ''} className={`chip ${DOT[key] || ''} ${filter === key ? 'chip-on' : ''}`}>
                 {chipLabel(key)} <span className="chip-count">{count(key)}</span>
               </button>
             ))}
           </div>
           <p className="text-xs text-mute" role="status">{loading ? t('loading') : `${filtered.length} ${t('qt_results')}`}</p>
+          </div>
 
           {loading ? (
             <div aria-hidden="true" className="grid gap-4 lg:grid-cols-2">
-              {[0, 1].map(item => <div key={item} className="rounded-2xl border border-hairline bg-surface-card p-5 space-y-4">
+              {[0, 1].map(item => <div key={item} className="card p-5 space-y-4">
                 <div className="ui-skeleton h-4 w-1/4" /><div className="ui-skeleton h-6 w-1/2" /><div className="ui-skeleton h-10 w-full" />
               </div>)}
             </div>
@@ -334,7 +337,7 @@ export function QuotationsPage() {
         </section>
       )}
 
-      <button onClick={openNew} className="fab sm:hidden">
+      <button data-tour="new-quote" onClick={openNew} className="fab sm:hidden">
         <Plus className="w-5 h-5" aria-hidden="true" /> {t('qt_new')}
       </button>
 

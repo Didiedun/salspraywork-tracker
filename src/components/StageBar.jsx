@@ -1,11 +1,10 @@
 import { SPRAY_STAGES } from '../constants'
 import { useLang } from '../context/LanguageContext'
 
-export function StageBar({ current, compact = false, stages = SPRAY_STAGES, useLabel = false }) {
+export function StageBar({ current, compact = false, stages = SPRAY_STAGES }) {
   const { t } = useLang()
   const idx = stages.findIndex(s => s.value === current)
   const safeIdx = idx === -1 ? 0 : idx
-  const displayName = (s) => useLabel ? (s.label || s.short) : (s.short || s.label)
 
   if (compact) {
     return (
@@ -30,11 +29,10 @@ export function StageBar({ current, compact = false, stages = SPRAY_STAGES, useL
   if (stages.length > 6) {
     return (
       <div className="w-full">
-        {/* The customer page (useLabel) already names the stage in its heading. */}
-        {!useLabel && <div className="mb-2 flex items-baseline justify-between gap-3">
+        <div className="mb-2 flex items-baseline justify-between gap-3">
           <p className="truncate text-sm font-semibold text-primary">{stages[safeIdx].label || stages[safeIdx].short}</p>
           <p className="flex-shrink-0 text-xs text-mute">{t('cv_step_of', { n: safeIdx + 1, total: stages.length })}</p>
-        </div>}
+        </div>
         <div className="flex gap-1" aria-hidden="true">
           {stages.map((s, i) => (
             <div key={s.value} className={`h-1.5 flex-1 rounded-full ${i <= safeIdx ? 'bg-primary' : 'bg-ink/10'}`} />
@@ -65,7 +63,7 @@ export function StageBar({ current, compact = false, stages = SPRAY_STAGES, useL
               i === safeIdx ? 'text-primary font-semibold' :
               i < safeIdx   ? 'text-charcoal font-medium' :
               'text-mute'
-            }`}>{displayName(s)}</p>
+            }`}>{s.short || s.label}</p>
           </div>
         ))}
       </div>

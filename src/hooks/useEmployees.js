@@ -1,26 +1,37 @@
 import { useState, useEffect, useCallback } from 'react'
 import { supabase } from '../lib/supabase'
 
+// `everyone` includes people who have left; `employees` is who is still working (and paid).
+// `changes` is the change log, or null until 20261226150000_staff_records.sql has been run.
+// The contract, last-day, staff-number and photo columns come in the same update, so the
+// page hides those too while it is null.
 export function useEmployees(workshopId) {
-  const [employees,      setEmployees]      = useState([])
+  const [everyone,       setEveryone]       = useState([])
+  const [changes,        setChanges]        = useState(null)
   const [loading,        setLoading]        = useState(true)
+  const [error,          setError]          = useState('')
   const [needsMigration, setNeedsMigration] = useState(false)
+
+  const fetchChanges = useCallback(async () => {
+    const { data, error } = await supabase.from('employee_changes').select('*')
+      .eq('workshop_id', workshopId).order('created_at', { ascending: false }).limit(200)
+    setChanges(error ? null : data || [])
+  }, [workshopId])
 
   const fetch = useCallback(async () => {
     if (!workshopId) return
-    setLoading(true)
-    const { data, error } = await supabase
-      .from('employees')
-      .select('*')
-      .eq('workshop_id', workshopId)
-      .eq('status', 'active')
-      .order('name')
+    setLoading(true); setError('')
+    const [{ data, error }] = await Promise.all([
+      supabase.from('employees').select('*').eq('workshop_id', workshopId).order('name'),
+      fetchChanges(),
+    ])
     // 42P01 = Postgres "relation does not exist"; PGRST205 = PostgREST "table not
     // found in schema cache" (what Supabase actually returns for a missing table).
-    if (error?.code === '42P01' || error?.code === 'PGRST205') { setNeedsMigration(true); setLoading(false); return }
-    setEmployees(data || [])
+    if (error?.code === '42P01' || error?.code === 'PGRST205') setNeedsMigration(true)
+    else if (error) setError(error.message)
+    else setEveryone(data || [])
     setLoading(false)
-  }, [workshopId])
+  }, [workshopId, fetchChanges])
 
   useEffect(() => { fetch() }, [fetch])
 
@@ -30,7 +41,8 @@ export function useEmployees(workshopId) {
       .insert({ ...emp, workshop_id: workshopId })
       .select().single()
     if (error) throw error
-    setEmployees(prev => [...prev, data].sort((a, b) => a.name.localeCompare(b.name)))
+    setEveryone(prev => [...prev, data].sort((a, b) => a.name.localeCompare(b.name)))
+    fetchChanges()
     return data
   }
 
@@ -38,16 +50,10 @@ export function useEmployees(workshopId) {
     const { data, error } = await supabase
       .from('employees').update(updates).eq('id', id).select().single()
     if (error) throw error
-    setEmployees(prev => prev.map(e => e.id === id ? data : e))
+    setEveryone(prev => prev.map(e => e.id === id ? data : e))
+    fetchChanges()
     return data
   }
 
-  const deactivateEmployee = async (id) => {
-    const { error } = await supabase
-      .from('employees').update({ status: 'inactive' }).eq('id', id)
-    if (error) throw error
-    setEmployees(prev => prev.filter(e => e.id !== id))
-  }
-
-  return { employees, loading, needsMigration, addEmployee, updateEmployee, deactivateEmployee, refetch: fetch }
+  return { everyone, employees: everyone.filter(e => e.status !== 'inactive'), changes, loading, error, needsMigration, addEmployee, updateEmployee, refetch: fetch }
 }

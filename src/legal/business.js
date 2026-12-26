@@ -15,4 +15,4 @@ export const BUSINESS = {
 // Version of the Privacy Notice and Terms of Service (the date they take effect).
 // Change it when either document changes materially: signed-in users are then asked to
 // accept again, and each acceptance is recorded with this version.
-export const LEGAL_VERSION = '2026-10-02'
+export const LEGAL_VERSION = '2026-12-26'

@@ -1,5 +1,5 @@
 import { useState, useMemo, useRef, useEffect, useDeferredValue } from 'react'
-import { Link } from 'react-router-dom'
+import { Link, useNavigate } from 'react-router-dom'
 import { useApp } from '../context/AppContext'
 import { useLang } from '../context/LanguageContext'
 import { useJobs } from '../hooks/useJobs'
@@ -11,14 +11,13 @@ import { JobCard } from './JobCard'
 import { JobForm } from './JobForm'
 import { RevenueChart } from './RevenueChart'
 import { EODReport } from './EODReport'
-import { TutorialModal, WHATS_NEW } from './TutorialModal'
+import { WHATS_NEW } from '../lib/guide'
 import { PageHeader } from './PageHeader'
+import { AppIcon, Stat } from './ui'
 import { paymentStatus, isStale, OVERDUE_DAYS } from '../constants'
 import { planStatus, isLimitedTrial, TRIAL_LIMITS } from '../lib/plan'
-import {
-  Plus, Search, X, Archive, BarChart2, Copy, Check, AlertTriangle, Bell, Download,
-  ClipboardList, Package, ExternalLink, Car, FileText,
-} from 'lucide-react'
+import { Plus, Search, X, Archive, BarChart2, Copy, Check, AlertTriangle, Bell, Download,
+  ClipboardList, Package, ExternalLink, Car, FileText, Sparkles, CircleCheckBig, Clock, BellRing, Wallet } from 'lucide-react'
 
 const parseLocalDate = (s) => { const [y, m, d] = s.split('-').map(Number); return new Date(y, m - 1, d) }
 const balanceOf = (j) => (Number(j.total_amount) || 0) - (Number(j.discount) || 0) - (Number(j.downpayment) || 0)
@@ -36,19 +35,7 @@ const FILTERS = {
 }
 const ACTIVE_CHIPS   = ['all', 'overdue', 'stale', 'ready', 'owing', 'paid']
 const ARCHIVED_CHIPS = ['all', 'owing', 'paid']
-
-function AttentionTile({ tone, value, label, sub, active, onClick }) {
-  const colour = { ok: 'text-badge-success', danger: 'text-red-700', warn: 'text-amber-700', ink: 'text-ink' }[tone]
-  const empty = value === 0
-  return (
-    <button type="button" onClick={onClick} aria-pressed={active}
-      className={`attention-tile ${active ? 'attention-tile-active' : ''}`}>
-      <span className={`font-display text-3xl font-bold leading-none ${empty ? 'text-ash' : colour}`}>{value}</span>
-      <span className="mt-2 text-[0.875rem] font-semibold leading-snug text-ink sm:text-sm">{label}</span>
-      <span className="mt-0.5 min-h-4 max-w-full truncate text-xs text-mute">{sub}</span>
-    </button>
-  )
-}
+const DOT = { overdue: 'tone-red', stale: 'tone-orange', ready: 'tone-green', owing: 'tone-blue', paid: 'tone-green' }
 
 export function Dashboard() {
   const { workshop } = useApp()
@@ -66,9 +53,15 @@ export function Dashboard() {
   const [showChart, setShowChart] = useState(false)
   const [showEOD,   setShowEOD]   = useState(false)
   const [copied,    setCopied]    = useState(false)
-  // null, 'tour' (first visit) or 'new' (features added since they did the tour)
-  const [guide, setGuide] = useState(() => !localStorage.getItem('onboarding_done') ? 'tour'
-    : localStorage.getItem('whats_new') !== WHATS_NEW ? 'new' : null)
+  const [hasNews, setHasNews] = useState(() => !!localStorage.getItem('onboarding_done') && localStorage.getItem('whats_new') !== WHATS_NEW)
+  const navigate = useNavigate()
+  // First visit ever: walk them through this page.
+  useEffect(() => {
+    if (localStorage.getItem('onboarding_done')) return
+    localStorage.setItem('onboarding_done', 'true')
+    localStorage.setItem('whats_new', WHATS_NEW)
+    navigate('/dashboard', { replace: true, state: { tour: true } })
+  }, [navigate])
   const listRef = useRef(null)
   const chipRowRef = useRef(null)
   // On phones the chip row scrolls sideways; keep the active filter in view.
@@ -80,11 +73,7 @@ export function Dashboard() {
     row.scrollTo({ left: x - (row.clientWidth - chip.offsetWidth) / 2 })
   }, [filter, tab])
 
-  const closeGuide = () => {
-    localStorage.setItem('onboarding_done', 'true')
-    localStorage.setItem('whats_new', WHATS_NEW)
-    setGuide(null)
-  }
+  const hideNews = () => { localStorage.setItem('whats_new', WHATS_NEW); setHasNews(false) }
 
   const activeJobs = jobs.filter(j => !j.archived)
   const openAddJob = () => {
@@ -215,11 +204,22 @@ export function Dashboard() {
         description={loading ? t('ui_overview_sub') : t('dash_summary', { active: activeJobs.length, today: newToday })}
         actions={<>
           <Link to="/quotations" className="ui-secondary"><FileText className="w-4 h-4" aria-hidden="true" /> {t('dash_quotes')}</Link>
-          <button onClick={openAddJob} className="ui-primary hidden sm:inline-flex"><Plus className="w-4 h-4" /> {t('dash_new_job')}</button>
+          <button data-tour="new-job" onClick={openAddJob} className="ui-primary hidden sm:inline-flex"><Plus className="w-4 h-4" /> {t('dash_new_job')}</button>
         </>}
       />
 
-      {guide && <TutorialModal onClose={closeGuide} onlyNew={guide === 'new'} />}
+      {hasNews && (
+        <div className="card flex items-center gap-3 px-4 py-3 text-sm">
+          <AppIcon icon={Sparkles} tone="orange" />
+          <Link to="/guide" className="min-w-0 flex-1 text-ink">
+            <span className="block font-semibold">{t('guide_news')}</span>
+            <span className="text-xs font-semibold text-primary underline underline-offset-2">{t('guide_open')}</span>
+          </Link>
+          <button type="button" onClick={hideNews} aria-label={t('ui_close')} className="-mr-2 flex h-11 w-11 flex-shrink-0 items-center justify-center rounded-full text-mute hover:bg-surface-card">
+            <X className="h-4 w-4" />
+          </button>
+        </div>
+      )}
       {showEOD && <EODReport jobs={jobs} workshop={workshop} onClose={() => setShowEOD(false)} />}
 
       {offline && (
@@ -234,7 +234,7 @@ export function Dashboard() {
       )}
 
       {firstRun ? (
-        <section className="rounded-2xl border border-hairline bg-surface-card p-6 sm:p-8">
+        <section className="card p-6 sm:p-8">
           <div className="flex h-11 w-11 items-center justify-center rounded-xl bg-primary/10 text-primary"><Car className="h-5 w-5" aria-hidden="true" /></div>
           <h2 className="mt-4 font-display text-2xl font-bold text-ink">{t('dash_welcome_title')}</h2>
           <p className="mt-1.5 max-w-lg text-sm leading-relaxed text-charcoal">{t('dash_welcome_sub')}</p>
@@ -244,14 +244,14 @@ export function Dashboard() {
           </div>
         </section>
       ) : (
-        <section aria-label={t('dash_attention')} className="grid grid-cols-2 gap-3 lg:grid-cols-4">
-          <AttentionTile tone="ok" value={attention.ready.length} label={t('ui_ready')} sub={plates(attention.ready)}
+        <section data-tour="attention" aria-label={t('dash_attention')} className="grid grid-cols-2 gap-3 sm:gap-4 lg:grid-cols-4">
+          <Stat icon={CircleCheckBig} tone="green" value={attention.ready.length} label={t('ui_ready')} sub={plates(attention.ready)}
             active={tab === 'active' && filter === 'ready'} onClick={() => showFilter('ready')} />
-          <AttentionTile tone="danger" value={attention.overdue.length} label={t('dash_tile_overdue', { days: OVERDUE_DAYS })} sub={plates(attention.overdue)}
+          <Stat icon={Clock} tone="red" value={attention.overdue.length} label={t('dash_tile_overdue', { days: OVERDUE_DAYS })} sub={plates(attention.overdue)}
             active={tab === 'active' && filter === 'overdue'} onClick={() => showFilter('overdue')} />
-          <AttentionTile tone="warn" value={attention.stale.length} label={t('stale_label')} sub={plates(attention.stale)}
+          <Stat icon={BellRing} tone="orange" value={attention.stale.length} label={t('stale_label')} sub={plates(attention.stale)}
             active={tab === 'active' && filter === 'stale'} onClick={() => showFilter('stale')} />
-          <AttentionTile tone="ink" value={attention.owing.length} label={t('dash_tile_owing')}
+          <Stat icon={Wallet} tone="blue" value={attention.owing.length} label={t('dash_tile_owing')}
             sub={attention.owing.length ? money(attention.owingTotal) : t('dash_tile_none')}
             active={tab === 'active' && filter === 'owing'} onClick={() => showFilter('owing')} />
         </section>
@@ -269,7 +269,7 @@ export function Dashboard() {
       )}
 
       {serviceReminders.length > 0 && (
-        <div className="bg-surface-card border border-hairline rounded-2xl overflow-hidden">
+        <div className="card overflow-hidden">
           <div className="px-4 py-3 border-b border-hairline flex items-center gap-2">
             <Bell className="w-4 h-4 text-primary" aria-hidden="true" />
             <h2 className="text-sm font-semibold text-ink">{t('remind_title')} ({serviceReminders.length})</h2>
@@ -291,7 +291,7 @@ export function Dashboard() {
                   </div>
                   {waUrl && (
                     <a href={waUrl} target="_blank" rel="noreferrer"
-                      className="min-h-11 flex-shrink-0 text-xs font-semibold text-badge-success hover:text-emerald-800 bg-emerald-50 hover:bg-emerald-100 px-3 py-2 rounded-full transition-colors whitespace-nowrap">
+                      className="inline-flex min-h-11 flex-shrink-0 items-center text-xs font-semibold text-badge-success hover:text-emerald-800 bg-emerald-50 hover:bg-emerald-100 px-3 py-2 rounded-full transition-colors whitespace-nowrap">
                       {t('remind_wa')}
                     </a>
                   )}
@@ -303,18 +303,19 @@ export function Dashboard() {
       )}
 
       {!firstRun && (
-        <section ref={listRef} aria-labelledby="jobs-heading" className="space-y-3">
-          <div className="flex items-end justify-between gap-3 pt-2">
+        <section ref={listRef} aria-labelledby="jobs-heading" className="space-y-4">
+          <div className="card space-y-3 p-4 sm:p-5">
+          <div className="flex items-end justify-between gap-3">
             <h2 id="jobs-heading" className="font-display text-xl font-bold text-ink">{t('ui_jobs')}</h2>
             <p className="text-xs text-mute" role="status">{filtered.length} {t('ui_results')}</p>
           </div>
 
-          <div className="flex flex-col gap-2 sm:flex-row sm:items-center">
+          <div data-tour="job-search" className="flex flex-col gap-2 sm:flex-row sm:items-center">
             <div className="relative min-w-0 flex-1">
               <Search className="pointer-events-none absolute left-4 top-1/2 -translate-y-1/2 text-ash w-4 h-4" aria-hidden="true" />
               <input type="search" aria-label={t('dash_search_ph')} value={search} onChange={e => setSearch(e.target.value)}
                 placeholder={t('dash_search_ph')} enterKeyHint="search"
-                className="w-full min-h-11 bg-surface-card border border-hairline rounded-xl pl-11 pr-11 text-ink placeholder-ash focus:outline-none focus:ring-2 focus:ring-primary/20 focus:border-primary text-sm transition-colors" />
+                className="search" />
               {search && (
                 <button type="button" onClick={() => setSearch('')} aria-label={t('dash_search_clear')}
                   className="absolute right-1.5 top-1/2 -translate-y-1/2 flex h-8 w-8 items-center justify-center rounded-full text-mute hover:bg-canvas hover:text-ink">
@@ -343,15 +344,16 @@ export function Dashboard() {
           <div ref={chipRowRef} className="chip-row" role="group" aria-label={t('dash_filter_label')}>
             {chipKeys.map(key => (
               <button key={key} type="button" aria-pressed={filter === key} onClick={() => setFilter(key)}
-                className={`chip ${filter === key ? 'chip-on' : ''}`}>
+                data-dot={DOT[key] && ''} className={`chip ${DOT[key] || ''} ${filter === key ? 'chip-on' : ''}`}>
                 {chipLabel[key]} <span className="chip-count">{count(key)}</span>
               </button>
             ))}
           </div>
+          </div>
 
           {loading ? (
             <div role="status" aria-label={t('dash_loading')} className="grid gap-4 lg:grid-cols-2">
-              {[0, 1, 2, 3].map(item => <div key={item} aria-hidden="true" className="rounded-2xl border border-hairline bg-surface-card p-5 space-y-5">
+              {[0, 1, 2, 3].map(item => <div key={item} aria-hidden="true" className="card p-5 space-y-5">
                 <div className="ui-skeleton h-6 w-1/3" /><div className="ui-skeleton h-4 w-2/3" />
                 <div className="ui-skeleton h-12 w-full" /><div className="ui-skeleton h-10 w-full" />
               </div>)}
@@ -387,11 +389,11 @@ export function Dashboard() {
       )}
 
       {(totalRevenue > 0 || monthlyStats.lastRev > 0) && (
-        <section aria-labelledby="revenue-heading" className="rounded-2xl border border-hairline bg-surface-card">
+        <section aria-labelledby="revenue-heading" className="card">
           <div className="flex flex-wrap items-center justify-between gap-3 border-b border-hairline px-5 py-4">
             <h2 id="revenue-heading" className="font-display text-lg font-bold text-ink">{t('dash_money_section')}</h2>
             <div className="flex gap-2">
-              <button onClick={() => setShowEOD(true)} className="ui-secondary min-h-10 px-3.5 py-2 text-xs">
+              <button data-tour="daily-report" onClick={() => setShowEOD(true)} className="ui-secondary min-h-10 px-3.5 py-2 text-xs">
                 <ClipboardList className="w-4 h-4" /> {t('eod_title')}
               </button>
               <button onClick={() => setShowChart(x => !x)} aria-expanded={showChart} className="ui-secondary min-h-10 px-3.5 py-2 text-xs">
@@ -417,7 +419,7 @@ export function Dashboard() {
       )}
 
       {customerUrl && !firstRun && (
-        <div className="bg-surface-card border border-hairline rounded-2xl px-4 py-3.5 flex flex-wrap items-center gap-3 sm:flex-nowrap">
+        <div data-tour="customer-link" className="card px-4 py-3.5 flex flex-wrap items-center gap-3 sm:flex-nowrap">
           <div className="flex-1 min-w-0">
             <p className="text-xs font-semibold text-charcoal">{t('dash_link_label')}</p>
             <p className="text-sm text-ink truncate font-mono mt-0.5">{customerUrl}</p>
@@ -435,7 +437,7 @@ export function Dashboard() {
       )}
 
       {/* Phones: the day's main action stays under the thumb. */}
-      <button onClick={openAddJob} className="fab sm:hidden">
+      <button data-tour="new-job" onClick={openAddJob} className="fab sm:hidden">
         <Plus className="w-5 h-5" aria-hidden="true" /> {t('dash_new_job')}
       </button>
 

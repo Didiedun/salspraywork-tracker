@@ -5,9 +5,9 @@ export function PaymentBadge({ job }) {
   const { t } = useLang()
   const status = paymentStatus(job)
   const styles = {
-    unpaid:  'bg-red-50 text-red-700 border border-red-200',
-    deposit: 'bg-amber-50 text-amber-700 border border-amber-200',
-    paid:    'bg-emerald-50 text-badge-success border border-emerald-200',
+    unpaid:  'pill-red',
+    deposit: 'pill-amber',
+    paid:    'pill-green',
   }
   const labels = {
     unpaid:  t('pay_unpaid'),
@@ -15,7 +15,7 @@ export function PaymentBadge({ job }) {
     paid:    t('pay_paid'),
   }
   return (
-    <span className={`inline-block whitespace-nowrap px-3 py-0.5 rounded-full text-xs font-semibold ${styles[status]}`}>
+    <span className={`pill ${styles[status]}`}>
       {labels[status]}
     </span>
   )
@@ -25,11 +25,7 @@ export function TypeBadge({ type }) {
   const { t } = useLang()
   const isBooking = type === 'booking'
   return (
-    <span className={`inline-block whitespace-nowrap px-3 py-0.5 rounded-full text-xs font-semibold border ${
-      isBooking
-        ? 'bg-primary/10 text-primary border-primary/25'
-        : 'bg-canvas text-charcoal border-hairline'
-    }`}>
+    <span className={`pill ${isBooking ? 'pill-blue' : 'pill-gray'}`}>
       {isBooking ? t('type_booking') : t('type_walkin')}
     </span>
   )

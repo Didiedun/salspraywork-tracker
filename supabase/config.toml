@@ -16,3 +16,7 @@ verify_jwt = false
 # ToyyibPay uses its callback hash, not a Supabase JWT.
 [functions.payment-callback]
 verify_jwt = false
+
+# Called by a database trigger with only a job id; it trusts nothing else (see its handler).
+[functions.notify-customer]
+verify_jwt = false

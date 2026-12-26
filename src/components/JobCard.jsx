@@ -19,30 +19,8 @@ import { useLang } from '../context/LanguageContext'
 import { useApp } from '../context/AppContext'
 import { useNotify } from '../context/NotifyContext'
 import {
-  Edit2, Camera, Printer, ChevronDown, X, ChevronRight, ChevronLeft, Clock, UserCheck, Mail,
+  Edit2, Camera, Printer, ChevronDown, X, ChevronRight, ChevronLeft, Clock, UserCheck,
   Loader, Banknote, CheckCircle2, History, Sparkles, Star } from 'lucide-react'
-
-function EmailToast({ job, workshop, t, onClose }) {
-  const statusUrl = workshop?.slug ? `${window.location.origin}/w/${workshop.slug}` : ''
-  const body = `Hi ${job.owner},\n\n${t('email_body_stage')}: ${job.stage.toUpperCase()}\n\n${statusUrl ? `Semak status: ${statusUrl}\n\n` : ''}${workshop?.name || 'Workshop'}`
-  const href = `mailto:${job.customer_email}?subject=${encodeURIComponent(t('email_subject') + ' — ' + job.plate)}&body=${encodeURIComponent(body)}`
-  return (
-    <div role="status" className="fixed bottom-[calc(5rem+env(safe-area-inset-bottom))] left-1/2 -translate-x-1/2 z-50 bg-surface-dark text-on-dark rounded-2xl shadow-2xl px-4 py-3 flex items-center gap-3 text-sm w-[calc(100vw-2rem)] max-w-sm sm:bottom-6">
-      <Mail className="w-4 h-4 flex-shrink-0 opacity-70" aria-hidden="true" />
-      <div className="flex-1 min-w-0">
-        <p className="font-semibold text-xs">{t('email_prompt')}</p>
-        <p className="text-on-dark/70 text-xs truncate">{job.customer_email}</p>
-      </div>
-      <a href={href} onClick={onClose} target="_blank" rel="noreferrer"
-        className="flex-shrink-0 text-xs font-semibold bg-white text-ink hover:bg-canvas px-3 py-2 rounded-full transition-colors whitespace-nowrap">
-        {t('email_send')}
-      </a>
-      <button onClick={onClose} aria-label={t('ui_close')} className="flex h-8 w-8 items-center justify-center rounded-full text-on-dark/70 hover:text-on-dark transition-colors flex-shrink-0">
-        <X className="w-4 h-4" />
-      </button>
-    </div>
-  )
-}
 
 function timeAgo(dateStr, lang) {
   if (!dateStr) return null
@@ -64,7 +42,6 @@ export function JobCard({ job, visitCount = 1, onUpdate, onRefresh, onDelete, on
   const [showHistory, setShowHistory] = useState(false)
   const [showPayment, setShowPayment] = useState(false)
   const [showRefund, setShowRefund]   = useState(false)
-  const [emailPrompt, setEmailPrompt] = useState(false)
   const [showPoster, setShowPoster]   = useState(false)
   const photoRef = useRef()
 
@@ -115,7 +92,6 @@ export function JobCard({ job, visitCount = 1, onUpdate, onRefresh, onDelete, on
     try {
       const newStage = dir === 'next' ? nextStage(job.stage) : prevStage(job.stage)
       await onUpdate(job.id, { stage: newStage, updated_at: new Date().toISOString() })
-      if (dir === 'next' && job.customer_email) setEmailPrompt(true)
     } catch (e) {
       toast.error(e.message)
     } finally { setAdvancing(false) }
@@ -147,13 +123,10 @@ export function JobCard({ job, visitCount = 1, onUpdate, onRefresh, onDelete, on
       {showHistory && <CustomerHistoryModal plate={job.plate} onClose={() => setShowHistory(false)} />}
       {showPayment && <PaymentModal job={job} onSave={onUpdate} onRefresh={() => onRefresh?.(job.id)} onClose={() => setShowPayment(false)} />}
       {showRefund && <RefundModal job={job} onSave={onUpdate} onClose={() => setShowRefund(false)} />}
-      {emailPrompt && <EmailToast job={job} workshop={workshop} t={t} onClose={() => setEmailPrompt(false)} />}
       {showPoster && <PosterModal job={job} photos={photos} workshop={workshop} onClose={() => setShowPoster(false)} />}
       {lightbox && <Lightbox src={lightbox.url} alt={lightbox.stage || job.plate} onClose={() => setLightbox(null)} />}
 
-      <article aria-labelledby={`job-${job.id}`} className={`job-card border ${
-        overdue ? 'border-red-200' : stale ? 'border-amber-200' : 'border-hairline'
-      }`}>
+      <article aria-labelledby={`job-${job.id}`} className="job-card">
         {(overdue || stale) && (
           <p className={`flex items-center gap-2 border-b px-5 py-2 text-xs font-semibold ${
             overdue ? 'bg-red-50 border-red-100 text-red-700' : 'bg-amber-50 border-amber-100 text-amber-800'

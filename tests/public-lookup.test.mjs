@@ -93,6 +93,34 @@ test('workshop_public: the pay button only with live ToyyibPay keys', async () =
   assert.equal((await lookup('bengkel-c')).online_payments, false)   // no keys
 })
 
+test('a phone number typed for two customers shows neither of them', async () => {
+  const byPhone = async (slug, phone) => (await one('SELECT public.track_jobs($1, NULL, $2) AS r', [slug, phone])).r.map(j => j.plate)
+  const add = (n, ws, plate, owner, phone, archived = false) => db.query(
+    `INSERT INTO public.jobs (id, workshop_id, plate, owner, car, phone, archived) VALUES ($1, $2, $3, $4, 'Myvi', $5, $6)`,
+    [`90000000-0000-4000-8000-00000000000${n}`, ws, plate, owner, phone, archived])
+  const sql = await migration('20261226170000_shared_phone_lookup.sql')
+  await as('postgres')
+  await add(1, wsA, 'ONE1', 'Siti Aminah', '011-1111 2222')
+  await add(2, wsA, 'ONE2', ' siti  aminah ', '+60 11-1111 2222')   // the same person, typed differently
+  await add(3, wsA, 'TWO1', 'Tan', '013-333 4444')
+  await add(4, wsA, 'TWO2', 'Kumar', '0133334444')
+  await add(5, wsA, 'OLD1', 'Lim', '014-444 5555', true)            // someone else's finished job
+  await add(6, wsA, 'NEW1', 'Wong', '0144445555')
+  await add(7, wsB, 'OTH1', 'Devi', '0111111 2222')                 // another workshop does not matter
+  await as('anon')
+  assert.equal((await byPhone('bengkel-a', '0133334444')).length, 2)  // the gap being closed
+  await as('postgres')
+  await db.exec(sql); await db.exec(sql)
+  await as('anon')
+  assert.deepEqual((await byPhone('bengkel-a', '01111112222')).sort(), ['ONE1', 'ONE2'])
+  assert.deepEqual(await byPhone('bengkel-b', '01111112222'), ['OTH1'])
+  assert.deepEqual(await byPhone('bengkel-a', '0133334444'), [])
+  assert.deepEqual(await byPhone('bengkel-a', '0144445555'), [])
+  assert.equal((await one('SELECT public.track_jobs($1, $2) AS r', ['bengkel-a', 'TWO1'])).r[0].plate, 'TWO1')
+  await as('postgres')
+  await db.query(`DELETE FROM public.jobs WHERE id::text LIKE '90000000%'`)
+})
+
 test('customer names on the tracking page: first name and an initial', async () => {
   await as('anon')
   const [job] = (await one('SELECT public.track_jobs($1, $2) AS r', ['bengkel-a', 'WXY1234'])).r

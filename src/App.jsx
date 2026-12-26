@@ -21,6 +21,7 @@ const WorkshopSettings = lazy(() => import('./components/WorkshopSettings').then
 const FinancePage      = lazy(() => import('./components/FinancePage').then(m => ({ default: m.FinancePage })))
 const PayrollPage      = lazy(() => import('./components/PayrollPage').then(m => ({ default: m.PayrollPage })))
 const QuotationsPage   = lazy(() => import('./components/QuotationsPage').then(m => ({ default: m.QuotationsPage })))
+const GuidePage        = lazy(() => import('./components/GuidePage').then(m => ({ default: m.GuidePage })))
 const LegalPage        = lazy(() => import('./components/LegalPage').then(m => ({ default: m.LegalPage })))
 
 const MAINTENANCE = import.meta.env.VITE_MAINTENANCE === 'true'
@@ -82,6 +83,7 @@ function AppRoutes() {
           <Route path="/workers"   element={<Layout><WorkersPage /></Layout>} />
           <Route path="/payroll"   element={<Layout><PayrollPage /></Layout>} />
           <Route path="/settings"  element={<Layout><WorkshopSettings /></Layout>} />
+          <Route path="/guide"     element={<Layout><GuidePage /></Layout>} />
           <Route path="*"          element={<Navigate to="/dashboard" replace />} />
         </>
       )}

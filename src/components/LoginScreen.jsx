@@ -38,7 +38,7 @@ export function LoginScreen({ onLogin }) {
           <p className="text-mute text-sm mt-1.5">Portal Pengurusan Staf</p>
         </div>
 
-        <form onSubmit={handleSubmit} className="bg-surface-card rounded-lg border border-hairline p-6 space-y-4">
+        <form onSubmit={handleSubmit} className="card p-6 space-y-4">
           <div>
             <label className="flex items-center gap-2 text-charcoal text-sm font-semibold mb-2">
               <Lock className="w-3.5 h-3.5" /> Kata Laluan

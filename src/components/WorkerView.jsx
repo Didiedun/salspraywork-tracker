@@ -16,6 +16,7 @@ import {
   RefreshCw, ChevronRight, ChevronLeft, Search, LogOut, Wrench, Clock, Camera, Images, DoorOpen, UserCheck,
   Pencil, Check, X, AlertTriangle, Save, FileText, CheckCircle2, Loader, MessageSquarePlus, ShieldCheck,
 } from 'lucide-react'
+import { HelpButton, Walkthrough } from './Walkthrough'
 import { FeedbackWidget, openFeedback } from './FeedbackWidget'
 import { PayslipModal } from './PayslipModal'
 
@@ -287,6 +288,7 @@ export function WorkerView() {
             </div>
           )}
           <p className="text-sm text-mute mt-1">{t('wv_hello_sub')}</p>
+          <HelpButton className=" mt-1" />
         </section>
 
         <div className="grid grid-cols-3 gap-3">
@@ -295,7 +297,7 @@ export function WorkerView() {
             { label: t('wv_in_progress'), value: inProgress, color: 'text-amber-700' },
             { label: t('wv_done_today'),  value: doneToday,  color: 'text-badge-success' },
           ].map(({ label, value, color }) => (
-            <div key={label} className="bg-surface-card rounded-2xl border border-hairline p-3 sm:p-4">
+            <div key={label} className="card p-3 sm:p-4">
               <p className={`text-2xl font-bold font-display leading-none ${color}`}>{value}</p>
               <p className="text-charcoal text-xs mt-1.5 font-medium leading-tight">{label}</p>
             </div>
@@ -326,7 +328,7 @@ export function WorkerView() {
           </div>
         )}
         {myProfile && (
-          <div className="bg-surface-card border border-hairline rounded-2xl">
+          <div className="card">
             <div className="px-4 py-3 flex items-center justify-between gap-2">
               <div className="flex items-center gap-2">
                 <CheckCircle2 className="w-4 h-4 text-badge-success" aria-hidden="true" />
@@ -344,7 +346,7 @@ export function WorkerView() {
         )}
 
         {payslips.length > 0 && (
-          <section aria-labelledby="wv-payslips" className="bg-surface-card border border-hairline rounded-2xl overflow-hidden">
+          <section aria-labelledby="wv-payslips" className="card overflow-hidden">
             <div className="px-4 py-3 border-b border-hairline flex items-center gap-2">
               <FileText className="w-4 h-4 text-primary" aria-hidden="true" />
               <h2 id="wv-payslips" className="text-sm font-semibold text-ink">{t('wv_payslips')}</h2>
@@ -367,16 +369,16 @@ export function WorkerView() {
             <h2 id="wv-jobs" className="font-display font-bold text-ink text-xl">{t('wv_jobs_heading')}</h2>
             <p className="text-xs text-mute" role="status">{activeJobs.length} {t('ui_results')}</p>
           </div>
-          <div className="relative">
+          <div data-tour="worker-search" className="relative">
             <Search className="pointer-events-none absolute left-4 top-1/2 -translate-y-1/2 text-ash w-4 h-4" aria-hidden="true" />
             <input type="search" value={search} onChange={e => setSearch(e.target.value)} aria-label={t('wv_search_ph')}
               placeholder={t('wv_search_ph')} enterKeyHint="search"
-              className="w-full min-h-11 bg-surface-card border border-hairline rounded-xl pl-11 pr-5 text-ink placeholder-ash focus:outline-none focus:ring-2 focus:ring-primary/20 focus:border-primary text-sm" />
+              className="search" />
           </div>
 
           {loading ? (
             <div role="status" className="space-y-3">
-              {[0, 1].map(i => <div key={i} aria-hidden="true" className="rounded-2xl border border-hairline bg-surface-card p-5 space-y-4">
+              {[0, 1].map(i => <div key={i} aria-hidden="true" className="card p-5 space-y-4">
                 <div className="ui-skeleton h-6 w-1/3" /><div className="ui-skeleton h-4 w-2/3" /><div className="ui-skeleton h-11 w-full" />
               </div>)}
               <span className="sr-only">{t('loading')}</span>
@@ -402,7 +404,7 @@ export function WorkerView() {
 
                 return (
                   <article key={job.id} aria-labelledby={`wv-job-${job.id}`}
-                    className={`job-card border ${overdue ? 'border-red-200' : stale ? 'border-amber-200' : 'border-hairline'}`}>
+                    className="job-card">
                     {(overdue || stale) && (
                       <p className={`flex items-center gap-2 border-b px-4 py-2 text-xs font-semibold ${
                         overdue ? 'bg-red-50 border-red-100 text-red-700' : 'bg-amber-50 border-amber-100 text-amber-800'
@@ -429,7 +431,7 @@ export function WorkerView() {
                         </p>
                       )}
 
-                      <div className="mt-4 flex gap-2">
+                      <div data-tour="worker-stage" className="mt-4 flex gap-2">
                         <button onClick={() => advanceStage(job, 'prev')} disabled={isFirst || isBusy}
                           aria-label={t('card_retreat_to', { stage: prevLabel })} title={t('card_retreat_to', { stage: prevLabel })}
                           className="flex min-h-12 w-12 flex-shrink-0 items-center justify-center rounded-xl border border-hairline bg-canvas text-charcoal transition-colors hover:bg-surface-bone disabled:opacity-40">
@@ -493,7 +495,7 @@ export function WorkerView() {
         </section>
 
         {/* Account: rare actions live here, out of the way of daily work */}
-        <section aria-labelledby="wv-account" className="rounded-2xl border border-hairline bg-surface-card divide-y divide-hairline">
+        <section aria-labelledby="wv-account" className="card divide-y divide-hairline">
           <h2 id="wv-account" className="px-4 py-3 text-xs font-bold uppercase tracking-[.12em] text-mute">{t('wv_account')}</h2>
           <button onClick={openFeedback} className="flex w-full min-h-12 items-center gap-3 px-4 text-sm font-semibold text-charcoal hover:bg-canvas transition-colors">
             <MessageSquarePlus className="w-4 h-4" aria-hidden="true" /> {t('nav_feedback')}
@@ -512,6 +514,7 @@ export function WorkerView() {
       </main>
 
       <FeedbackWidget />
+      <Walkthrough worker />
 
       {selectedPayslip && (
         <PayslipModal

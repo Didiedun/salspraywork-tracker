@@ -103,7 +103,7 @@ export function Onboarding() {
             <p className="text-mute text-sm mt-1 max-w-xs mx-auto">{t('ob_wname_sub')}</p>
           </div>
 
-          <div className="bg-surface-card rounded-lg border border-hairline p-6">
+          <div className="card p-6">
             <form onSubmit={handleSaveName} className="space-y-4">
               <div>
                 <label htmlFor="ob-your-name" className="text-charcoal text-xs font-semibold mb-1.5 block">{t('wv_your_name')}</label>
@@ -147,7 +147,7 @@ export function Onboarding() {
           ))}
         </div>
 
-        <div className="bg-surface-card rounded-lg border border-hairline p-6">
+        <div className="card p-6">
           {tab === 'create' ? (
             <form onSubmit={handleCreate} className="space-y-4">
               <div>
