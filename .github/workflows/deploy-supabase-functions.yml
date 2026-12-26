@@ -63,6 +63,6 @@ jobs:
       # (the _shared folder is not a function). Per-function JWT settings come
       # from supabase/config.toml; payment-callback must stay unauthenticated.
       - name: Deploy
-        run: supabase functions deploy --project-ref "$SUPABASE_PROJECT_REF"
+        run: supabase functions deploy --yes --project-ref "$SUPABASE_PROJECT_REF"
       - name: List deployed functions
         run: supabase functions list --project-ref "$SUPABASE_PROJECT_REF"
