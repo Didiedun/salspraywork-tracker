@@ -171,15 +171,11 @@ export function CustomerView() {
 
       <div className="flex-1 max-w-xl mx-auto w-full px-5 py-8 sm:py-12 space-y-6">
         {/* Mode toggle */}
-        <div className="flex gap-2 bg-surface-card border border-hairline rounded-full p-1 w-fit">
+        <div className="segmented">
           {[['plate', t('cv_plate_tab')], ['phone', t('cv_phone_tab')]].map(([m, label]) => (
             <button key={m} aria-pressed={mode === m}
               onClick={() => { setMode(m); setQuery(''); setSearched(false); setActiveJob(null); setJobs([]) }}
-              className={`px-4 py-2 rounded-full text-sm font-semibold transition-all ${
-                mode === m
-                  ? 'bg-surface-dark text-on-dark'
-                  : 'text-mute hover:text-charcoal'
-              }`}>{label}</button>
+              className={`segmented-item ${mode === m ? 'segmented-item-on' : ''}`}>{label}</button>
           ))}
         </div>
 
@@ -193,7 +189,7 @@ export function CustomerView() {
             <input aria-label={mode === 'plate' ? t('cv_plate_ph') : t('cv_phone_ph')} value={query}
               onChange={e => setQuery(mode === 'plate' ? e.target.value.toUpperCase() : e.target.value)}
               placeholder={mode === 'plate' ? t('cv_plate_ph') : t('cv_phone_ph')}
-              className="w-full bg-surface-card border border-hairline rounded-full pl-11 pr-5 py-3 text-ink placeholder-ash focus:outline-none focus:ring-2 focus:ring-primary/20 focus:border-primary text-sm transition-colors" />
+              className="w-full bg-surface-card border border-hairline rounded-xl pl-11 pr-5 py-3 text-ink placeholder-ash focus:outline-none focus:ring-2 focus:ring-primary/20 focus:border-primary text-sm transition-colors" />
           </div>
           <button type="submit" disabled={loading}
             className="bg-primary hover:bg-primary-deep disabled:opacity-50 text-white rounded-full px-5 py-3 flex items-center gap-2 font-semibold text-sm transition-colors">
@@ -407,9 +403,9 @@ export function CustomerView() {
                   <div className="grid grid-cols-3 gap-2">
                     {photos.map(img => (
                       <div key={img.id} className="relative">
-                        <img src={img.url} alt={img.stage} className="w-full aspect-square object-cover rounded-md cursor-pointer hover:opacity-80 transition-opacity"
+                        <img src={img.url} alt={img.stage} loading="lazy" decoding="async" className="w-full aspect-square object-cover rounded-md cursor-pointer hover:opacity-80 transition-opacity"
                           onClick={() => setLightbox(img.url)} />
-                        {img.stage && <span className="absolute bottom-1 left-1 bg-ink/60 text-white text-xs px-1 rounded">{img.stage}</span>}
+                        {img.stage && <span className="absolute bottom-1 left-1 bg-ink/60 text-white text-xs px-1 rounded">{stageList.find(s => s.value === img.stage)?.label || img.stage}</span>}
                       </div>
                     ))}
                   </div>

@@ -1,6 +1,7 @@
 import { useState, useRef } from 'react'
 import { supabase } from '../lib/supabase'
-import { uploadJobFile } from '../lib/storage'
+import { uploadJobFile, uploadEach } from '../lib/storage'
+import { underWarranty } from '../lib/warranty'
 import { PaymentBadge, TypeBadge } from './StatusBadge'
 import { StageBar } from './StageBar'
 import { JobForm } from './JobForm'
@@ -65,7 +66,7 @@ export function JobCard({ job, visitCount = 1, onUpdate, onRefresh, onDelete, on
   const [emailPrompt, setEmailPrompt] = useState(false)
   const photoRef = useRef()
 
-  const { stages, stageMap, lastValue, nextStage, prevStage, isOverdue: checkOverdue } = useStages()
+  const { stages, stageMap, lastValue, nextStage, prevStage, isOverdue: checkOverdue, labelOf } = useStages()
   const { t, lang } = useLang()
   const { workshop } = useApp()
   const { toast, confirm } = useNotify()
@@ -114,16 +115,13 @@ export function JobCard({ job, visitCount = 1, onUpdate, onRefresh, onDelete, on
     } finally { setAdvancing(false) }
   }
 
-  const uploadFile = async (file, type) => {
-    setUploading(type)
-    try {
-      await uploadJobFile(supabase.storage.from('attachments'), job, file, type, onAddAttachment)
-    } catch (e) { toast.error(`${t('upload_failed')}: ${e.message}`) }
-    finally { setUploading(null) }
-  }
-
-  const handleFileChange = (type) => (e) => {
-    const file = e.target.files?.[0]; if (file) uploadFile(file, type); e.target.value = ''
+  const addPhotos = async (e) => {
+    const files = [...e.target.files]; e.target.value = ''
+    const errors = await uploadEach(files,
+      file => uploadJobFile(supabase.storage.from('attachments'), job, file, 'photo', onAddAttachment),
+      (n, total) => setUploading(t('upload_progress', { n, total })))
+    setUploading(null)
+    if (errors.length) toast.error(`${t('upload_failed')} (${errors.length}): ${errors[0].message}`)
   }
 
   const deletePhoto = async (img) => {
@@ -171,10 +169,10 @@ export function JobCard({ job, visitCount = 1, onUpdate, onRefresh, onDelete, on
                   </button>
                 )}
               </div>
-              <p className="text-charcoal text-sm mt-2 truncate">{job.car} · {job.owner}</p>
             </div>
             <PaymentBadge job={job} />
           </div>
+          <p className="text-charcoal text-sm mt-2 truncate">{job.car} · {job.owner}</p>
 
           <div className="mt-4">
             <StageBar current={job.stage} stages={stages} />
@@ -187,6 +185,9 @@ export function JobCard({ job, visitCount = 1, onUpdate, onRefresh, onDelete, on
             </div>
             {job.est_completion && (
               <div><dt>{t('card_fact_est')}</dt><dd className="text-primary">{formatDate(job.est_completion)}</dd></div>
+            )}
+            {job.warranty_until && (
+              <div><dt>{t('form_warranty')}</dt><dd className={underWarranty(job) ? 'text-badge-success' : 'text-mute'}>{job.warranty_until.split('-').reverse().join('/')}</dd></div>
             )}
             {job.total_amount != null && (
               <div><dt>{t('card_fact_total')}</dt><dd>{formatMoney(job.total_amount)}</dd></div>
@@ -264,21 +265,21 @@ export function JobCard({ job, visitCount = 1, onUpdate, onRefresh, onDelete, on
                 <div className="flex items-center justify-between mb-2">
                   <p className="text-xs font-semibold text-charcoal">{t('card_photos_lbl')} ({photos.length})</p>
                   <button onClick={() => photoRef.current?.click()} disabled={!!uploading}
-                    className="flex min-h-9 items-center gap-1.5 text-xs bg-canvas border border-hairline text-charcoal px-3 rounded-full hover:bg-surface-bone disabled:opacity-50 transition-colors font-semibold">
-                    {uploading === 'photo' ? <Loader className="w-3.5 h-3.5 animate-spin" /> : <Camera className="w-3.5 h-3.5" />}
-                    {uploading === 'photo' ? t('uploading') : t('card_add_photo')}
+                    className="flex min-h-11 items-center gap-1.5 text-xs bg-canvas border border-hairline text-charcoal px-3 rounded-full hover:bg-surface-bone disabled:opacity-50 transition-colors font-semibold">
+                    {uploading ? <Loader className="w-3.5 h-3.5 animate-spin" /> : <Camera className="w-3.5 h-3.5" />}
+                    {uploading || t('card_add_photo')}
                   </button>
-                  <input ref={photoRef} type="file" accept="image/*" className="hidden" onChange={handleFileChange('photo')} />
+                  <input ref={photoRef} type="file" accept="image/*" multiple className="hidden" onChange={addPhotos} />
                 </div>
                 {photos.length > 0 ? (
                   <div className="grid grid-cols-4 gap-2">
                     {photos.map(img => (
                       <div key={img.id} className="relative">
-                        <button type="button" onClick={() => setLightbox(img)} className="block w-full" aria-label={`${t('card_photos_lbl')}: ${img.stage || job.plate}`}>
-                          <img src={img.url} alt="" className="w-full aspect-square object-cover rounded-lg" />
+                        <button type="button" onClick={() => setLightbox(img)} className="block w-full" aria-label={`${t('card_photos_lbl')}: ${labelOf(img.stage) || job.plate}`}>
+                          <img src={img.url} alt="" loading="lazy" decoding="async" className="w-full aspect-square object-cover rounded-lg" />
                         </button>
                         {img.stage && (
-                          <span className="pointer-events-none absolute bottom-1 left-1 bg-ink/70 text-white text-[10px] px-1 rounded truncate max-w-[90%]">{img.stage}</span>
+                          <span className="pointer-events-none absolute bottom-1 left-1 bg-ink/70 text-white text-[10px] px-1 rounded truncate max-w-[90%]">{labelOf(img.stage)}</span>
                         )}
                         <button onClick={() => deletePhoto(img)} aria-label={t('photo_delete_title')}
                           className="absolute top-1 right-1 bg-ink/70 hover:bg-red-600 text-white rounded-full w-6 h-6 flex items-center justify-center transition-colors">

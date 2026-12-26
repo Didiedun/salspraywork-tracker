@@ -30,7 +30,7 @@ function ConvertDialog({ quote, busy, onConfirm, onClose }) {
   const [err, setErr]     = useState('')
   const needsVehicle = !quote.plate || !quote.car
   const hasStock = (quote.items || []).some(item => item.inventory_item_id)
-  const inputCls = 'w-full bg-canvas border border-hairline rounded-full px-5 py-3 text-ink placeholder-ash focus:outline-none focus:ring-2 focus:ring-primary/20 focus:border-primary text-sm transition-colors'
+  const inputCls = 'w-full bg-canvas border border-hairline rounded-xl px-5 py-3 text-ink placeholder-ash focus:outline-none focus:ring-2 focus:ring-primary/20 focus:border-primary text-sm transition-colors'
 
   const submit = (e) => {
     e.preventDefault()
@@ -39,7 +39,7 @@ function ConvertDialog({ quote, busy, onConfirm, onClose }) {
   }
 
   return (
-    <div className="fixed inset-0 z-[80] flex items-end justify-center bg-ink/40 p-4 backdrop-blur-sm sm:items-center"
+    <div className="sheet-backdrop fixed inset-0 z-[80] flex items-end justify-center bg-ink/40 p-4 sm:items-center"
       onMouseDown={e => { if (e.target === e.currentTarget && !busy) onClose() }}>
       <form ref={ref} tabIndex={-1} role="dialog" aria-modal="true" aria-labelledby="qt-convert-title" aria-describedby="qt-convert-msg"
         onSubmit={submit} noValidate className="w-full max-w-sm rounded-2xl bg-surface-card p-5 shadow-xl animate-slideUp">
@@ -288,7 +288,7 @@ export function QuotationsPage() {
             <Search className="pointer-events-none absolute left-4 top-1/2 -translate-y-1/2 text-ash w-4 h-4" aria-hidden="true" />
             <input type="search" aria-label={t('qt_search_ph')} value={search} onChange={e => setSearch(e.target.value)}
               placeholder={t('qt_search_ph')} enterKeyHint="search"
-              className="w-full min-h-11 bg-surface-card border border-hairline rounded-full pl-11 pr-11 text-ink placeholder-ash focus:outline-none focus:ring-2 focus:ring-primary/20 focus:border-primary text-sm transition-colors" />
+              className="w-full min-h-11 bg-surface-card border border-hairline rounded-xl pl-11 pr-11 text-ink placeholder-ash focus:outline-none focus:ring-2 focus:ring-primary/20 focus:border-primary text-sm transition-colors" />
             {search && (
               <button type="button" onClick={() => setSearch('')} aria-label={t('dash_search_clear')}
                 className="absolute right-1.5 top-1/2 -translate-y-1/2 flex h-8 w-8 items-center justify-center rounded-full text-mute hover:bg-canvas hover:text-ink">

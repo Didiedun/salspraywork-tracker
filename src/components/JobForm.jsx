@@ -1,6 +1,7 @@
 import { useDialogFocus } from '../hooks/useDialogFocus'
 import { useState, useEffect, useRef } from 'react'
-import { X, Save, Plus, Trash2, UserCheck, Package } from 'lucide-react'
+import { X, Save, Plus, Trash2, UserCheck, Package, ChevronRight } from 'lucide-react'
+import { underWarranty, warrantyEnd } from '../lib/warranty'
 import { useStages } from '../hooks/useStages'
 import { useLang } from '../context/LanguageContext'
 import { useApp } from '../context/AppContext'
@@ -25,7 +26,7 @@ const EMPTY = {
   customer_email: '',
   total_amount: '', discount: '', downpayment: '', type: 'walk-in',
   stage: 'ready', paid: false, archived: false,
-  date_in: '', est_completion: '', next_service_date: '',
+  date_in: '', est_completion: '', next_service_date: '', warranty_until: '',
   assigned_to: '',
   services: [],
 }
@@ -47,6 +48,7 @@ export function JobForm({ initial, onSave, onDelete, onClose, title, jobs = [] }
     date_in:           initial.date_in           ? initial.date_in.slice(0, 10)           : '',
     est_completion:    initial.est_completion    ? initial.est_completion.slice(0, 10)    : '',
     next_service_date: initial.next_service_date ? initial.next_service_date.slice(0, 10) : '',
+    warranty_until:    initial.warranty_until    ?? '',
     assigned_to:       initial.assigned_to       ?? '',
     services: (initial.services || []).map(s => ({
       ...s,
@@ -55,6 +57,8 @@ export function JobForm({ initial, onSave, onDelete, onClose, title, jobs = [] }
       qty_deducted: s.qty_deducted ?? null,
     })),
   } : { ...EMPTY, stage: stages[0]?.value || 'ready' })
+  // The column arrives with migration 20261226120000; hide the field until it is there.
+  const hasWarranty = [initial, ...jobs].some(j => j && 'warranty_until' in j)
   const [saving, setSaving]         = useState(false)
   const [deleting, setDeleting]     = useState(false)
   const [err, setErr]               = useState('')
@@ -104,6 +108,8 @@ export function JobForm({ initial, onSave, onDelete, onClose, title, jobs = [] }
     lastFilledPlate.current = ''
     lastFilledPhone.current = ''
   }, [form.plate, form.phone, jobs, initial])
+
+  const covered = returnInfo?.by === 'plate' && jobs.find(j => j.plate === returnInfo.job.plate && underWarranty(j))
 
   const set = (k) => (e) => setForm(f => ({ ...f, [k]: e.target.value }))
 
@@ -167,6 +173,7 @@ export function JobForm({ initial, onSave, onDelete, onClose, title, jobs = [] }
         est_completion:    form.est_completion    || null,
         next_service_date: form.next_service_date || null,
         assigned_to:       form.assigned_to       || null,
+        ...(hasWarranty && { warranty_until: form.warranty_until || null }),
         services:          cleanServices,
       })
       onClose()
@@ -185,8 +192,8 @@ export function JobForm({ initial, onSave, onDelete, onClose, title, jobs = [] }
   }
 
   /* input class variants */
-  const inputCls  = 'w-full bg-canvas border border-hairline rounded-full px-5 py-3 text-ink placeholder-ash focus:outline-none focus:ring-2 focus:ring-primary/20 focus:border-primary text-sm transition-colors'
-  const moneyCls  = 'w-full bg-canvas border border-hairline rounded-full pl-11 pr-4 py-3 text-ink placeholder-ash focus:outline-none focus:ring-2 focus:ring-primary/20 focus:border-primary text-sm transition-colors'
+  const inputCls  = 'w-full bg-canvas border border-hairline rounded-xl px-5 py-3 text-ink placeholder-ash focus:outline-none focus:ring-2 focus:ring-primary/20 focus:border-primary text-sm transition-colors'
+  const moneyCls  = 'w-full bg-canvas border border-hairline rounded-xl pl-11 pr-4 py-3 text-ink placeholder-ash focus:outline-none focus:ring-2 focus:ring-primary/20 focus:border-primary text-sm transition-colors'
   const dateCls   = 'w-full bg-canvas border border-hairline rounded-xl px-4 py-3 text-ink focus:outline-none focus:ring-2 focus:ring-primary/20 focus:border-primary text-sm transition-colors'
   const selectCls = 'w-full bg-canvas border border-hairline rounded-xl px-4 py-3 text-ink focus:outline-none focus:ring-2 focus:ring-primary/20 focus:border-primary text-sm transition-colors'
   const labelCls  = 'block text-charcoal text-xs font-semibold mb-1.5'
@@ -217,8 +224,8 @@ export function JobForm({ initial, onSave, onDelete, onClose, title, jobs = [] }
 
   return (
     <>
-    <div className="fixed inset-0 bg-ink/40 backdrop-blur-sm z-[60] flex items-end sm:items-center justify-center pt-16 px-0 pb-0 sm:p-4">
-      <div ref={dialogRef} tabIndex={-1} role="dialog" aria-modal="true" aria-labelledby="job-form-title" className="bg-surface-card rounded-t-2xl sm:rounded-2xl border border-hairline w-full sm:max-w-xl max-h-[calc(100dvh-4rem)] sm:max-h-[90vh] flex flex-col">
+    <div className="sheet-backdrop fixed inset-0 bg-ink/40 z-[60] flex items-end sm:items-center justify-center pt-16 px-0 pb-0 sm:p-4">
+      <div ref={dialogRef} tabIndex={-1} role="dialog" aria-modal="true" aria-labelledby="job-form-title" className="sheet bg-surface-card rounded-t-2xl sm:rounded-2xl border border-hairline w-full sm:max-w-xl max-h-[calc(100dvh-4rem)] sm:max-h-[90vh] flex flex-col">
         <div className="flex items-center justify-between px-5 py-4 border-b border-hairline flex-shrink-0">
           <div className="min-w-0">
             <h2 id="job-form-title" className="font-display font-bold text-ink text-xl">{title || (initial ? t('form_edit_title') : t('form_new_title'))}</h2>
@@ -251,6 +258,7 @@ export function JobForm({ initial, onSave, onDelete, onClose, title, jobs = [] }
                     <div className="flex-1 min-w-0">
                       <p className="text-xs font-semibold text-primary">{t('form_returning')}</p>
                       <p className="text-xs text-body truncate">{returnInfo.job.owner} · {returnInfo.job.car}</p>
+                      {covered && <p className="mt-0.5 text-xs font-semibold text-badge-success">{t('form_warranty')} {covered.warranty_until.split('-').reverse().join('/')}</p>}
                     </div>
                     <button type="button" onClick={() => setReturnInfo(null)} aria-label={t('ui_close')} className="flex h-8 w-8 items-center justify-center rounded-full text-mute hover:text-ink transition-colors">
                       <X className="w-4 h-4" />
@@ -259,7 +267,6 @@ export function JobForm({ initial, onSave, onDelete, onClose, title, jobs = [] }
                 )}
                 {textField('owner', t('form_owner'), { required: true, placeholder: t('form_owner_ph'), autoCapitalize: 'words' })}
                 {textField('car', t('form_car'), { required: true, placeholder: t('form_car_ph'), autoCapitalize: 'words' })}
-                {textField('customer_email', t('form_email'), { type: 'email', inputMode: 'email', placeholder: t('form_email_ph'), wide: true })}
               </div>
             </section>
 
@@ -284,7 +291,7 @@ export function JobForm({ initial, onSave, onDelete, onClose, title, jobs = [] }
                           <input type="text" value={svc.description}
                             onChange={e => updateService(i, 'description', e.target.value)}
                             placeholder={t('form_svc_desc_ph')} aria-label={t('form_services')}
-                            className="flex-1 min-w-0 bg-canvas border border-hairline rounded-full px-4 py-2.5 text-ink placeholder-ash focus:outline-none focus:ring-2 focus:ring-primary/20 focus:border-primary text-sm transition-colors" />
+                            className="flex-1 min-w-0 bg-canvas border border-hairline rounded-xl px-4 py-2.5 text-ink placeholder-ash focus:outline-none focus:ring-2 focus:ring-primary/20 focus:border-primary text-sm transition-colors" />
                           <div className="flex items-center bg-canvas border border-hairline rounded-full px-2.5 py-2.5 gap-1 flex-shrink-0">
                             <span className="text-xs text-mute select-none" aria-hidden="true">×</span>
                             <input type="text" inputMode="decimal" value={svc.qty ?? 1} aria-label={t('form_qty')}
@@ -293,7 +300,7 @@ export function JobForm({ initial, onSave, onDelete, onClose, title, jobs = [] }
                           </div>
                           <input type="text" inputMode="decimal" value={svc.unit_price ?? svc.amount ?? ''} aria-label={t('form_unit_price')}
                             onChange={e => updateService(i, 'unit_price', e.target.value)} placeholder="0.00"
-                            className="w-20 bg-canvas border border-hairline rounded-full px-3 py-2.5 text-ink placeholder-ash focus:outline-none focus:ring-2 focus:ring-primary/20 focus:border-primary text-sm transition-colors text-right" />
+                            className="w-20 bg-canvas border border-hairline rounded-xl px-3 py-2.5 text-ink placeholder-ash focus:outline-none focus:ring-2 focus:ring-primary/20 focus:border-primary text-sm transition-colors text-right" />
                           <button type="button" onClick={() => removeService(i)} aria-label={t('delete')}
                             className="w-9 h-9 flex items-center justify-center rounded-full text-mute hover:text-red-700 hover:bg-red-50 transition-colors flex-shrink-0">
                             <Trash2 className="w-4 h-4" />
@@ -394,11 +401,38 @@ export function JobForm({ initial, onSave, onDelete, onClose, title, jobs = [] }
                 <textarea id="job-notes" value={form.notes} onChange={set('notes')} rows={3} placeholder={t('form_notes_ph')}
                   className="w-full bg-canvas border border-hairline rounded-xl px-4 py-3 text-ink placeholder-ash focus:outline-none focus:ring-2 focus:ring-primary/20 focus:border-primary text-sm transition-colors resize-none" />
               </div>
-              <div>
-                <label htmlFor="job-next" className={labelCls}>{t('form_next_service')}</label>
-                <input id="job-next" type="date" value={form.next_service_date || ''} onChange={set('next_service_date')} className={dateCls} />
-                <p className="text-xs text-mute mt-1 px-1">{t('form_next_svc_hint')}</p>
-              </div>
+              {hasWarranty && (
+                <div>
+                  <label htmlFor="job-warranty" className={labelCls}>{t('form_warranty')}</label>
+                  <input id="job-warranty" type="date" value={form.warranty_until || ''} onChange={set('warranty_until')} className={dateCls} />
+                  <div className="mt-2 flex gap-2">
+                    {[6, 12, 24].map(n => {
+                      const end = warrantyEnd(n, form.est_completion)
+                      return (
+                        <button key={n} type="button" aria-pressed={form.warranty_until === end}
+                          onClick={() => setForm(f => ({ ...f, warranty_until: f.warranty_until === end ? '' : end }))}
+                          className={`min-h-11 flex-1 rounded-xl text-sm font-medium transition-colors ${form.warranty_until === end ? 'bg-primary text-white' : 'bg-canvas text-charcoal hover:bg-surface-bone'}`}>
+                          {t('form_months', { n })}
+                        </button>
+                      )
+                    })}
+                  </div>
+                  <p className="text-xs text-mute mt-1.5 px-1">{t('form_warranty_hint')}</p>
+                </div>
+              )}
+              <details className="group" open={!!(initial?.customer_email || initial?.next_service_date)}>
+                <summary className="flex min-h-11 cursor-pointer list-none items-center gap-1 text-sm font-semibold text-primary [&::-webkit-details-marker]:hidden">
+                  <ChevronRight className="h-4 w-4 transition-transform group-open:rotate-90" aria-hidden="true" /> {t('form_more_options')}
+                </summary>
+                <div className="mt-2 space-y-4">
+                  {textField('customer_email', t('form_email'), { type: 'email', inputMode: 'email', placeholder: t('form_email_ph') })}
+                  <div>
+                    <label htmlFor="job-next" className={labelCls}>{t('form_next_service')}</label>
+                    <input id="job-next" type="date" value={form.next_service_date || ''} onChange={set('next_service_date')} className={dateCls} />
+                    <p className="text-xs text-mute mt-1 px-1">{t('form_next_svc_hint')}</p>
+                  </div>
+                </div>
+              </details>
               {initial && (
                 <Toggle checked={form.archived} onToggle={(val) => setForm(f => ({ ...f, archived: val }))} label={t('form_archive')} />
               )}

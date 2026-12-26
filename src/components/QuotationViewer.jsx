@@ -7,7 +7,7 @@ import { WhatsAppIcon } from './icons'
 import { QuoteStatus } from './QuoteStatus'
 import { cleanItems, quoteSubtotal, quoteTotal, quoteNumber, formatRM } from '../lib/quotations'
 
-const DISPLAY = '"Barlow Semi Condensed", "Arial Narrow", sans-serif'
+const DISPLAY = '-apple-system, BlinkMacSystemFont, system-ui, "Segoe UI", Roboto, sans-serif'
 
 // The customer-facing document. Inline styles, like the invoice, so the printout
 // does not depend on the app's stylesheet.
@@ -29,7 +29,7 @@ function QuotationBody({ quote, workshop, t, locale }) {
   }
 
   return (
-    <div className="quote-doc" style={{ fontFamily: 'Archivo, system-ui, -apple-system, sans-serif', color: '#141B1F', background: 'white', padding: '32px' }}>
+    <div className="quote-doc" style={{ fontFamily: DISPLAY, color: '#141B1F', background: 'white', padding: '32px' }}>
       <div className="quote-doc-head" style={{ display: 'flex', alignItems: 'flex-start', justifyContent: 'space-between', gap: 16, marginBottom: 24 }}>
         <div style={{ display: 'flex', alignItems: 'center', gap: 12, minWidth: 0 }}>
           <div style={{ width: 44, height: 44, borderRadius: 8, background: '#0B5E78', display: 'flex', alignItems: 'center', justifyContent: 'center', overflow: 'hidden', flexShrink: 0 }}>
@@ -155,9 +155,9 @@ export function QuotationViewer({ quote, workshop, waHref, busy, onClose, onEdit
         }
       `}</style>
 
-      <div className="quote-screen-overlay fixed inset-0 bg-ink/40 backdrop-blur-sm z-[60] flex items-end sm:items-center justify-center pt-16 px-0 pb-0 sm:p-4">
+      <div className="quote-screen-overlay sheet-backdrop fixed inset-0 bg-ink/40 z-[60] flex items-end sm:items-center justify-center pt-16 px-0 pb-0 sm:p-4">
         <div ref={dialogRef} tabIndex={-1} role="dialog" aria-modal="true" aria-labelledby="quote-view-title"
-          className="bg-surface-card rounded-t-2xl sm:rounded-2xl w-full sm:max-w-xl max-h-[calc(100dvh-4rem)] sm:max-h-[90vh] flex flex-col border border-hairline">
+          className="sheet bg-surface-card rounded-t-2xl sm:rounded-2xl w-full sm:max-w-xl max-h-[calc(100dvh-4rem)] sm:max-h-[90vh] flex flex-col border border-hairline">
 
           <div className="flex items-center justify-between gap-2 px-5 py-3.5 border-b border-hairline flex-shrink-0">
             <div className="flex min-w-0 items-center gap-2">

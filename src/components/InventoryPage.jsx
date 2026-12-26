@@ -142,13 +142,13 @@ function CatalogModal({ modal, onClose, onSave, stockItems = [], addStockItem })
     finally { setSaving(false) }
   }
 
-  const inp = 'w-full bg-canvas border border-hairline rounded-full px-5 py-2.5 text-ink placeholder-ash focus:outline-none focus:ring-2 focus:ring-primary/20 focus:border-primary text-sm'
+  const inp = 'w-full bg-canvas border border-hairline rounded-xl px-5 py-2.5 text-ink placeholder-ash focus:outline-none focus:ring-2 focus:ring-primary/20 focus:border-primary text-sm'
   const lbl = 'text-xs font-semibold text-charcoal mb-1.5 block'
   const selCls = 'w-full bg-canvas border border-hairline rounded-lg px-4 py-2.5 text-ink text-sm focus:outline-none focus:ring-2 focus:ring-primary/20 focus:border-primary'
 
   return (
-    <div className="fixed inset-0 bg-ink/40 backdrop-blur-sm z-[60] flex items-end sm:items-center justify-center pt-16 px-0 pb-0 sm:p-6">
-      <div className="bg-surface-card rounded-t-2xl sm:rounded-2xl border border-hairline w-full sm:max-w-sm max-h-[calc(100dvh-4rem)] sm:max-h-[90vh] flex flex-col shadow-xl">
+    <div className="sheet-backdrop fixed inset-0 bg-ink/40 z-[60] flex items-end sm:items-center justify-center pt-16 px-0 pb-0 sm:p-6">
+      <div className="sheet bg-surface-card rounded-t-2xl sm:rounded-2xl border border-hairline w-full sm:max-w-sm max-h-[calc(100dvh-4rem)] sm:max-h-[90vh] flex flex-col shadow-xl">
         <div className="flex items-center justify-between p-5 border-b border-hairline flex-shrink-0">
           <div>
             <h3 className="font-display font-bold text-ink">{titles[`${modal.type}-${modal.mode}`]}</h3>
@@ -471,12 +471,12 @@ function ItemForm({ initial, onSave, onClose }) {
     finally { setSaving(false) }
   }
 
-  const inputCls = 'w-full bg-canvas border border-hairline rounded-full px-5 py-2.5 text-ink placeholder-ash focus:outline-none focus:ring-2 focus:ring-primary/20 focus:border-primary text-sm transition-colors'
+  const inputCls = 'w-full bg-canvas border border-hairline rounded-xl px-5 py-2.5 text-ink placeholder-ash focus:outline-none focus:ring-2 focus:ring-primary/20 focus:border-primary text-sm transition-colors'
   const labelCls = 'text-charcoal text-xs font-semibold mb-1.5 block'
 
   return (
-    <div className="fixed inset-0 bg-ink/40 backdrop-blur-sm z-[60] flex items-end sm:items-center justify-center pt-16 px-0 pb-0 sm:p-4">
-      <div className="bg-surface-card rounded-t-2xl sm:rounded-2xl border border-hairline w-full sm:max-w-md max-h-[calc(100dvh-4rem)] sm:max-h-[90vh] flex flex-col">
+    <div className="sheet-backdrop fixed inset-0 bg-ink/40 z-[60] flex items-end sm:items-center justify-center pt-16 px-0 pb-0 sm:p-4">
+      <div className="sheet bg-surface-card rounded-t-2xl sm:rounded-2xl border border-hairline w-full sm:max-w-md max-h-[calc(100dvh-4rem)] sm:max-h-[90vh] flex flex-col">
         <div className="flex items-center justify-between p-5 border-b border-hairline flex-shrink-0">
           <h2 className="font-display font-bold text-ink">{initial ? t('inv_edit') : t('inv_new')}</h2>
           <button aria-label={t('ui_close')} onClick={onClose} className="w-10 h-10 flex items-center justify-center rounded-full hover:bg-canvas transition-colors">
@@ -554,11 +554,11 @@ function RestockForm({ item, onSave, onClose }) {
     finally { setSaving(false) }
   }
 
-  const inp = 'w-full bg-canvas border border-hairline rounded-full px-4 py-2.5 text-ink placeholder-ash focus:outline-none focus:ring-2 focus:ring-primary/20 focus:border-primary text-sm transition-colors'
+  const inp = 'w-full bg-canvas border border-hairline rounded-xl px-4 py-2.5 text-ink placeholder-ash focus:outline-none focus:ring-2 focus:ring-primary/20 focus:border-primary text-sm transition-colors'
 
   return (
-    <div className="fixed inset-0 bg-ink/40 backdrop-blur-sm z-[60] flex items-end sm:items-center justify-center pt-16 px-0 pb-0 sm:p-4">
-      <div className="bg-surface-card rounded-t-2xl sm:rounded-2xl border border-hairline w-full sm:max-w-sm flex flex-col">
+    <div className="sheet-backdrop fixed inset-0 bg-ink/40 z-[60] flex items-end sm:items-center justify-center pt-16 px-0 pb-0 sm:p-4">
+      <div className="sheet bg-surface-card rounded-t-2xl sm:rounded-2xl border border-hairline w-full sm:max-w-sm flex flex-col">
         <div className="flex items-center justify-between p-5 border-b border-hairline">
           <div>
             <h3 className="font-display font-bold text-ink">{t('inv_restock')}</h3>
@@ -671,7 +671,7 @@ function StockTab({ workshopId }) {
           <input value={search} onChange={e => setSearch(e.target.value)}
             type="search" aria-label={t('inv_search_ph')}
             placeholder={t('inv_search_ph')}
-            className="w-full bg-surface-card border border-hairline rounded-full pl-11 pr-5 py-2.5 text-ink placeholder-ash focus:outline-none focus:ring-2 focus:ring-primary/20 focus:border-primary text-sm" />
+            className="w-full bg-surface-card border border-hairline rounded-xl pl-11 pr-5 py-2.5 text-ink placeholder-ash focus:outline-none focus:ring-2 focus:ring-primary/20 focus:border-primary text-sm" />
         </div>
         <select value={filter} onChange={e => setFilter(e.target.value)}
           aria-label={t('inv_filter_label')}

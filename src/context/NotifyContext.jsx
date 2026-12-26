@@ -20,7 +20,7 @@ function ConfirmDialog({ request, onResolve }) {
   const danger = request.tone === 'danger'
   const Icon = request.icon || (danger ? AlertTriangle : Info)
   return (
-    <div className="fixed inset-0 z-[90] flex items-end justify-center bg-ink/40 p-4 backdrop-blur-sm sm:items-center"
+    <div className="sheet-backdrop fixed inset-0 z-[90] flex items-end justify-center bg-ink/40 p-4 sm:items-center"
       onMouseDown={e => { if (e.target === e.currentTarget) onResolve(false) }}>
       <div ref={ref} tabIndex={-1} role="alertdialog" aria-modal="true"
         aria-labelledby="notify-confirm-title" aria-describedby={request.message ? 'notify-confirm-message' : undefined}

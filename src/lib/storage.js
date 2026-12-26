@@ -69,3 +69,14 @@ export async function uploadJobFile(bucket, job, original, type, addAttachment, 
     throw e
   }
 }
+
+// Uploads one after another (a phone on workshop Wi-Fi copes better than with ten at once).
+// One bad photo does not stop the rest; returns the errors.
+export async function uploadEach(files, upload, onProgress = () => {}) {
+  const errors = []
+  for (const [i, file] of files.entries()) {
+    onProgress(i + 1, files.length)
+    try { await upload(file) } catch (e) { errors.push(e) }
+  }
+  return errors
+}

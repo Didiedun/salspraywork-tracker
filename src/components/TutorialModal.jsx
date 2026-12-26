@@ -1,6 +1,6 @@
 import { useState } from 'react'
 import { createPortal } from 'react-dom'
-import { X, ChevronLeft, ChevronRight, LayoutDashboard, PlusCircle, ArrowRightLeft, Printer, ExternalLink, Settings } from 'lucide-react'
+import { X, ChevronLeft, ChevronRight, LayoutDashboard, PlusCircle, ArrowRightLeft, Printer, ExternalLink, Settings, Images, ShieldCheck, MessageSquarePlus } from 'lucide-react'
 import { useLang } from '../context/LanguageContext'
 
 const STEPS = [
@@ -10,21 +10,29 @@ const STEPS = [
   { icon: Printer,         color: 'bg-primary/10 text-primary', titleKey: 'tut_s4_title', descKey: 'tut_s4_desc' },
   { icon: ExternalLink,    color: 'bg-primary/10 text-primary', titleKey: 'tut_s5_title', descKey: 'tut_s5_desc' },
   { icon: Settings,        color: 'bg-primary/10 text-primary', titleKey: 'tut_s6_title', descKey: 'tut_s6_desc' },
+  { icon: Images,            color: 'bg-primary/10 text-primary', titleKey: 'tut_s7_title', descKey: 'tut_s7_desc' },
+  { icon: ShieldCheck,       color: 'bg-primary/10 text-primary', titleKey: 'tut_s8_title', descKey: 'tut_s8_desc' },
+  { icon: MessageSquarePlus, color: 'bg-primary/10 text-primary', titleKey: 'tut_s9_title', descKey: 'tut_s9_desc' },
 ]
+// People who already did the tour see only what was added since, once.
+// For the next batch of features: add the steps above, then change both lines here.
+const NEW_FROM = 6
+export const WHATS_NEW = '2026-12'
 
-export function TutorialModal({ onClose }) {
+export function TutorialModal({ onClose, onlyNew = false }) {
   const { t } = useLang()
   const [step, setStep] = useState(0)
-  const s    = STEPS[step]
+  const steps = onlyNew ? STEPS.slice(NEW_FROM) : STEPS
+  const s    = steps[step]
   const Icon = s.icon
-  const isLast = step === STEPS.length - 1
+  const isLast = step === steps.length - 1
 
   return createPortal(
-    <div className="fixed inset-0 bg-ink/50 backdrop-blur-sm z-50 flex items-center justify-center p-4">
-      <div className="bg-white rounded-2xl w-full max-w-sm shadow-2xl border border-hairline flex flex-col">
+    <div className="sheet-backdrop fixed inset-0 bg-ink/50 z-50 flex items-center justify-center p-4">
+      <div className="sheet bg-white rounded-2xl w-full max-w-sm shadow-2xl border border-hairline flex flex-col">
 
         <div className="flex items-center justify-between px-5 py-4 border-b border-hairline flex-shrink-0">
-          <p className="font-semibold text-ink text-sm">{t('tut_title')} · {step + 1}/{STEPS.length}</p>
+          <p className="font-semibold text-ink text-sm">{t(onlyNew ? 'tut_new_title' : 'tut_title')} · {step + 1}/{steps.length}</p>
           <button aria-label={t('ui_close')} onClick={onClose} className="w-8 h-8 flex items-center justify-center rounded-full hover:bg-canvas transition-colors">
             <X className="w-4 h-4 text-ash" />
           </button>
@@ -39,9 +47,9 @@ export function TutorialModal({ onClose }) {
         </div>
 
         <div className="flex justify-center gap-1 pb-2">
-          {STEPS.map((_, i) => (
+          {steps.map((_, i) => (
             <button key={i} type="button" onClick={() => setStep(i)}
-              aria-label={t('cv_step_of', { n: i + 1, total: STEPS.length })} aria-current={i === step ? 'step' : undefined}
+              aria-label={t('cv_step_of', { n: i + 1, total: steps.length })} aria-current={i === step ? 'step' : undefined}
               className="w-7 h-7 flex items-center justify-center">
               <div className={`h-2 rounded-full transition-all ${i === step ? 'w-5 bg-primary' : 'w-2 bg-hairline hover:bg-ash'}`} />
             </button>

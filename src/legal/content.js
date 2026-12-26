@@ -29,7 +29,7 @@ export const LEGAL = {
             '**Pekerja bengkel** (dimasukkan oleh bengkel atau pekerja sendiri): nama, No. Kad Pengenalan, telefon, jawatan, gaji, No. KWSP dan PERKESO, nama bank dan nombor akaun, dan slip gaji.',
             '**Bayaran dalam talian:** jumlah, status dan kod bil ToyyibPay. Kami tidak menerima atau menyimpan butiran kad atau akaun bank pembayar; itu diurus oleh ToyyibPay.',
             '**Teknikal:** sesi log masuk dan pilihan anda (bahasa, susun atur menu) disimpan dalam pelayar anda. Penyedia hosting kami menyimpan log pelayan seperti alamat IP dan masa permintaan untuk keselamatan.',
-            '**Maklum balas:** apa yang anda tulis dalam laporan masalah yang anda hantar melalui emel kepada kami.',
+            '**Maklum balas:** apa yang anda tulis dalam laporan masalah yang anda hantar kepada kami.',
           ],
         ] },
         { id: 'tujuan', title: 'Sebab kami menggunakannya', blocks: [
@@ -48,7 +48,7 @@ export const LEGAL = {
         { id: 'penerima', title: 'Siapa yang menerima data', blocks: [
           [
             '**Supabase** menyediakan pangkalan data, storan fail dan log masuk kami. Data disimpan di pusat data di Singapura.',
-            '**Google** menguruskan log masuk dengan Google. Fon laman web juga dimuatkan dari Google Fonts, jadi pelayar anda menghantar alamat IP kepada Google.',
+            '**Google** menguruskan log masuk dengan Google.',
             '**ToyyibPay** menerima jumlah dan keterangan setiap bil bayaran. Bayaran pelanggan sesebuah bengkel pergi terus ke akaun ToyyibPay bengkel itu.',
             '**WhatsApp:** apabila anda menekan butang WhatsApp, mesej dibuka dalam WhatsApp anda sendiri. Kami tidak menghantarnya.',
             '**Halaman status pelanggan:** sesiapa yang ada pautan bengkel dan nombor plat atau nombor telefon penuh boleh melihat status kenderaan itu: nama pertama dan huruf awal pemilik, kenderaan, peringkat kerja, harga, nota kerja dan gambar. Nombor telefon disembunyikan kecuali 4 digit terakhir.',
@@ -118,7 +118,7 @@ export const LEGAL = {
             '**Workshop employees** (entered by the workshop or the employee): name, IC number, phone, position, salary, EPF and SOCSO numbers, bank name and account number, and payslips.',
             '**Online payments:** amount, status and ToyyibPay bill code. We never receive or store the payer\'s card or bank account details; ToyyibPay handles those.',
             '**Technical:** your sign-in session and preferences (language, menu layout) are kept in your browser. Our hosting provider keeps server logs such as IP addresses and request times for security.',
-            '**Feedback:** whatever you write in a problem report you email to us.',
+            '**Feedback:** whatever you write in a problem report you send us.',
           ],
         ] },
         { id: 'tujuan', title: 'Why we use it', blocks: [
@@ -137,7 +137,7 @@ export const LEGAL = {
         { id: 'penerima', title: 'Who receives data', blocks: [
           [
             '**Supabase** provides our database, file storage and sign-in. Data is stored in data centres in Singapore.',
-            '**Google** handles Sign in with Google. The website\'s fonts are also loaded from Google Fonts, so your browser sends its IP address to Google.',
+            '**Google** handles Sign in with Google.',
             '**ToyyibPay** receives the amount and description of each payment bill. A workshop\'s customer payments go straight to that workshop\'s own ToyyibPay account.',
             '**WhatsApp:** when you press a WhatsApp button, the message opens in your own WhatsApp. We do not send it.',
             '**Customer status page:** anyone with a workshop\'s link and a full plate number or phone number can see that vehicle\'s status: the owner\'s first name and initial, vehicle, job stage, prices, job notes and photos. Phone numbers are hidden except the last 4 digits.',

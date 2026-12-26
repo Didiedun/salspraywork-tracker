@@ -31,10 +31,10 @@ function Sidebar({ workshop, signOut, onClose, collapsed, onToggleCollapsed }) {
 
   const navCls = ({ isActive }) =>
     `app-nav-link flex items-center rounded-xl text-sm font-semibold transition-colors ${
-      isActive ? 'bg-on-dark text-ink' : 'text-on-dark/70 hover:text-on-dark hover:bg-white/5'
+      isActive ? 'bg-primary/10 text-primary' : 'text-charcoal hover:bg-ink/5'
     } ${collapsed ? 'justify-center p-2.5 gap-0' : 'gap-3 px-3 py-2.5'}`
 
-  const footerCls = `w-full flex items-center rounded-lg text-sm font-semibold text-on-dark/70 hover:text-on-dark hover:bg-white/5 transition-colors ${
+  const footerCls = `w-full flex items-center rounded-lg text-sm font-medium text-charcoal hover:bg-ink/5 transition-colors ${
     collapsed ? 'justify-center p-2.5 gap-0' : 'gap-3 px-3 py-2.5'
   }`
   // Icon-only when collapsed: the label moves to aria-label/title.
@@ -52,7 +52,7 @@ function Sidebar({ workshop, signOut, onClose, collapsed, onToggleCollapsed }) {
     <div className="app-sidebar h-full flex flex-col w-full overflow-hidden">
 
       {/* Brand */}
-      <div className={`py-6 border-b border-white/10 flex items-center flex-shrink-0 ${
+      <div className={`py-6 border-b border-hairline flex items-center flex-shrink-0 ${
         collapsed ? 'justify-center px-2' : 'px-4 justify-between gap-2'
       }`}>
         {collapsed ? (
@@ -65,14 +65,14 @@ function Sidebar({ workshop, signOut, onClose, collapsed, onToggleCollapsed }) {
               {logoEl}
             </div>
             <div className="min-w-0">
-              <p className="text-on-dark font-display font-bold text-base leading-tight truncate">{workshop?.name || 'Digital Depot'}</p>
-              <p className="text-on-dark/60 text-xs leading-tight">Digital Depot</p>
+              <p className="text-ink font-display font-bold text-base leading-tight truncate">{workshop?.name || 'Digital Depot'}</p>
+              <p className="text-mute text-xs leading-tight">Digital Depot</p>
             </div>
           </div>
         )}
         {/* Mobile close */}
         {onClose && (
-          <button onClick={onClose} aria-label={t('ui_close')} className="sm:hidden min-h-11 min-w-11 flex items-center justify-center text-on-dark/60 hover:text-on-dark transition-colors">
+          <button onClick={onClose} aria-label={t('ui_close')} className="sm:hidden min-h-11 min-w-11 flex items-center justify-center text-mute hover:text-ink transition-colors">
             <X className="w-4 h-4" />
           </button>
         )}
@@ -81,7 +81,7 @@ function Sidebar({ workshop, signOut, onClose, collapsed, onToggleCollapsed }) {
       {/* Desktop collapse toggle */}
       {!onClose && (
         <button onClick={onToggleCollapsed} aria-label={collapsed ? t('ui_expand') : t('ui_collapse')} title={collapsed ? t('ui_expand') : t('ui_collapse')} aria-expanded={!collapsed}
-          className={`hidden sm:flex items-center min-h-11 py-2 text-on-dark/60 hover:text-on-dark transition-colors ${
+          className={`hidden sm:flex items-center min-h-11 py-2 text-mute hover:text-ink transition-colors ${
             collapsed ? 'justify-center px-2' : 'justify-end px-3'
           }`}>
           {collapsed
@@ -102,7 +102,7 @@ function Sidebar({ workshop, signOut, onClose, collapsed, onToggleCollapsed }) {
       </nav>
 
       {/* Footer */}
-      <div className="px-2 py-3 border-t border-white/10 space-y-0.5 flex-shrink-0">
+      <div className="px-2 py-3 border-t border-hairline space-y-0.5 flex-shrink-0">
         {footerItems.map(({ key, label, icon: Icon, href, onClick }) => {
           const body = <><Icon className="w-4 h-4 flex-shrink-0" aria-hidden="true" />{!collapsed && label}</>
           return href
@@ -125,7 +125,7 @@ function TabBar() {
         {NAV.filter(n => n.tab !== false).map(({ to, key, icon: Icon }) => (
           <li key={to}>
             <NavLink to={to} className={({ isActive }) => `app-tab${isActive ? ' app-tab-active' : ''}`}>
-              <Icon className="h-5 w-5" aria-hidden="true" />
+              <Icon className="h-6 w-6" strokeWidth={1.75} aria-hidden="true" />
               <span>{t(key)}</span>
             </NavLink>
           </li>
@@ -214,8 +214,8 @@ export function Layout({ children }) {
         <header className="app-topbar sticky top-0 z-20 sm:static">
           <div className="flex items-center gap-3 min-w-0">
             <button onClick={() => setOpen(true)} aria-label={t('ui_menu')} aria-expanded={open}
-              className="sm:hidden min-h-11 min-w-11 flex items-center justify-center rounded-xl border border-hairline bg-surface-card">
-              <Menu className="w-5 h-5 text-charcoal" />
+              className="sm:hidden min-h-11 min-w-11 flex items-center justify-center -ml-3 rounded-full text-primary">
+              <Menu className="w-6 h-6" />
             </button>
             <span className="hidden sm:inline text-xs text-mute">Digital Depot</span>
             <span className="hidden sm:inline text-stone" aria-hidden="true">/</span>

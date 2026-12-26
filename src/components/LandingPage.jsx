@@ -381,7 +381,7 @@ export function LandingPage() {
     <div className="landing-page min-h-dvh bg-canvas">
 
       {/* ── NAV ── */}
-      <nav className="sticky top-0 z-40 bg-canvas/95 backdrop-blur border-b border-hairline">
+      <nav className="sticky top-0 z-40 bg-canvas border-b border-hairline">
         <div className="max-w-6xl mx-auto px-5 sm:px-8 py-3 flex items-center justify-between gap-2 sm:gap-4">
           <div className="flex items-center gap-2.5">
             <div className="w-8 h-8 rounded-lg bg-primary flex items-center justify-center flex-shrink-0">

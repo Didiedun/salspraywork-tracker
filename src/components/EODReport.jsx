@@ -74,9 +74,9 @@ export function EODReport({ jobs, workshop, onClose }) {
       `}</style>
 
       {/* Screen modal — hidden in print; the printer gets #eod-print-portal instead */}
-      <div className="eod-screen-overlay fixed inset-0 bg-ink/40 backdrop-blur-sm z-[70] flex items-end sm:items-center justify-center pt-16 px-0 pb-0 sm:p-4">
+      <div className="eod-screen-overlay sheet-backdrop fixed inset-0 bg-ink/40 z-[70] flex items-end sm:items-center justify-center pt-16 px-0 pb-0 sm:p-4">
         <div ref={dialogRef} tabIndex={-1} role="dialog" aria-modal="true" aria-labelledby="eod-title"
-          className="bg-surface-card rounded-t-2xl sm:rounded-2xl w-full sm:max-w-lg max-h-[calc(100dvh-4rem)] sm:max-h-[90vh] flex flex-col">
+          className="sheet bg-surface-card rounded-t-2xl sm:rounded-2xl w-full sm:max-w-lg max-h-[calc(100dvh-4rem)] sm:max-h-[90vh] flex flex-col">
 
           <div className="flex items-center justify-between px-5 pt-5 pb-4 border-b border-hairline flex-shrink-0">
             <div className="flex items-center gap-2 min-w-0">

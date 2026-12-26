@@ -74,6 +74,12 @@ export function useJobs(workshopId) {
   const [error, setError]     = useState(null)
   const [offline, setOffline] = useState(false)
 
+  // Always start from the latest list. Two saves can overlap (photos still uploading while
+  // the stage is moved), and starting from an older copy made one of them vanish on screen.
+  const patchJobs = (change) => setJobs(current => {
+    const next = change(current); lsSave(workshopId, next); return next
+  })
+
   const fetchJobs = useCallback(async () => {
     if (!workshopId) { setLoading(false); return }
     setLoading(true); setError(null)
@@ -100,7 +106,7 @@ export function useJobs(workshopId) {
       const next = [j, ...lsLoad(workshopId)]; lsSave(workshopId, next); setJobs(next); return j
     }
     const data = await safeInsert(payload)
-    const next = [data, ...jobs]; setJobs(next); lsSave(workshopId, next); return data
+    patchJobs(list => [data, ...list]); return data
   }
 
   const updateJob = async (id, updates) => {
@@ -113,14 +119,14 @@ export function useJobs(workshopId) {
       lsSave(workshopId, next); setJobs(next); return next.find(j => j.id === id)
     }
     const data = await safeUpdate(id, payload)
-    const next = jobs.map(j => j.id === id ? data : j); setJobs(next); lsSave(workshopId, next); return data
+    patchJobs(list => list.map(j => j.id === id ? data : j)); return data
   }
 
   // Re-read one job the server changed, e.g. after an online payment was confirmed.
   const refreshJob = async (id) => {
     const { data, error: err } = await supabase.from('jobs').select('*, job_attachments(*)').eq('id', id).single()
     if (err) throw err
-    const next = jobs.map(j => j.id === id ? data : j); setJobs(next); lsSave(workshopId, next); return data
+    patchJobs(list => list.map(j => j.id === id ? data : j)); return data
   }
 
   const deleteJob = async (id) => {
@@ -138,7 +144,7 @@ export function useJobs(workshopId) {
     // Then remove its files (photos and payment receipts): the bucket is public, so a
     // file stays reachable by its link until it is gone. Best effort, never blocks the delete.
     await removeAttachmentFiles(supabase.storage.from('attachments'), (job?.job_attachments || []).map(a => a.url))
-    const next = jobs.filter(j => j.id !== id); setJobs(next); lsSave(workshopId, next)
+    patchJobs(list => list.filter(j => j.id !== id))
   }
 
   const addAttachment = async (jobId, url, type, caption = '', stage = '') => {
@@ -151,9 +157,9 @@ export function useJobs(workshopId) {
     const { data, error: err } = await supabase
       .from('job_attachments').insert([{ job_id: jobId, url, type, caption, stage }]).select().single()
     if (err) throw err
-    const next = jobs.map(j =>
-      j.id === jobId ? { ...j, job_attachments: [...(j.job_attachments || []), data] } : j)
-    setJobs(next); lsSave(workshopId, next); return data
+    patchJobs(list => list.map(j =>
+      j.id === jobId ? { ...j, job_attachments: [...(j.job_attachments || []), data] } : j))
+    return data
   }
 
   const deleteAttachment = async (jobId, attachmentId) => {
@@ -169,9 +175,8 @@ export function useJobs(workshopId) {
     if (err) throw err
     if (!deleted || deleted.length === 0) throw new Error('tiada kebenaran memadam (RLS) atau rekod tidak wujud')
     if (url) await removeAttachmentFiles(supabase.storage.from('attachments'), [url])
-    const next = jobs.map(j =>
-      j.id === jobId ? { ...j, job_attachments: j.job_attachments.filter(a => a.id !== attachmentId) } : j)
-    setJobs(next); lsSave(workshopId, next)
+    patchJobs(list => list.map(j =>
+      j.id === jobId ? { ...j, job_attachments: j.job_attachments.filter(a => a.id !== attachmentId) } : j))
   }
 
   return { jobs, loading, error, offline, fetchJobs, addJob, updateJob, refreshJob, deleteJob, addAttachment, deleteAttachment }

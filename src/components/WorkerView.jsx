@@ -3,7 +3,7 @@ import { Link } from 'react-router-dom'
 import { useApp } from '../context/AppContext'
 import { useJobs } from '../hooks/useJobs'
 import { supabase } from '../lib/supabase'
-import { uploadJobFile } from '../lib/storage'
+import { uploadJobFile, uploadEach } from '../lib/storage'
 import { StageBar } from './StageBar'
 import { PaymentBadge } from './StatusBadge'
 import { Lightbox } from './Lightbox'
@@ -13,7 +13,7 @@ import { useLang } from '../context/LanguageContext'
 import { LegalBanner } from './LegalBanner'
 import { useNotify } from '../context/NotifyContext'
 import {
-  RefreshCw, ChevronRight, ChevronLeft, Search, LogOut, Wrench, Clock, Camera, DoorOpen, UserCheck,
+  RefreshCw, ChevronRight, ChevronLeft, Search, LogOut, Wrench, Clock, Camera, Images, DoorOpen, UserCheck,
   Pencil, Check, X, AlertTriangle, Save, FileText, CheckCircle2, Loader, MessageSquarePlus, ShieldCheck,
 } from 'lucide-react'
 import { FeedbackWidget, openFeedback } from './FeedbackWidget'
@@ -44,7 +44,7 @@ export function WorkerView() {
   const [editingName, setEditingName] = useState(false)
   const [nameInput, setNameInput]     = useState('')
   const [savingName, setSavingName]   = useState(false)
-  const { stages, stageMap, lastValue, nextStage, prevStage, isOverdue: checkOverdue } = useStages()
+  const { stages, stageMap, lastValue, nextStage, prevStage, isOverdue: checkOverdue, labelOf } = useStages()
   const { t, lang } = useLang()
   const { toast, confirm } = useNotify()
 
@@ -167,12 +167,13 @@ export function WorkerView() {
     }
   }
 
-  const uploadPhoto = async (job, file) => {
-    setUploading(u => ({ ...u, [job.id]: true }))
-    try {
-      await uploadJobFile(supabase.storage.from('attachments'), job, file, 'photo', addAttachment)
-    } catch (e) { toast.error(`${t('upload_failed')}: ${e.message}`) }
-    finally { setUploading(u => ({ ...u, [job.id]: false })) }
+  const addPhotos = async (job, e) => {
+    const files = [...e.target.files]; e.target.value = ''
+    const errors = await uploadEach(files,
+      file => uploadJobFile(supabase.storage.from('attachments'), job, file, 'photo', addAttachment),
+      (n, total) => setUploading(u => ({ ...u, [job.id]: t('upload_progress', { n, total }) })))
+    setUploading(u => ({ ...u, [job.id]: null }))
+    if (errors.length) toast.error(`${t('upload_failed')} (${errors.length}): ${errors[0].message}`)
   }
 
   const formatDate = (d) => d
@@ -231,7 +232,7 @@ export function WorkerView() {
 
   return (
     <div className="min-h-dvh bg-canvas">
-      <header className="bg-canvas/95 backdrop-blur-sm border-b border-hairline sticky top-0 z-30">
+      <header className="bg-canvas border-b border-hairline sticky top-0 z-30">
         <div className="max-w-3xl mx-auto px-4 py-3 flex items-center justify-between gap-3">
           <div className="flex items-center gap-3 min-w-0">
             <div className="w-9 h-9 rounded-full bg-primary flex items-center justify-center flex-shrink-0 overflow-hidden">
@@ -264,7 +265,7 @@ export function WorkerView() {
               <label htmlFor="wv-name" className="sr-only">{t('wv_your_name')}</label>
               <input id="wv-name" autoFocus type="text" value={nameInput} onChange={e => setNameInput(e.target.value)}
                 onKeyDown={e => { if (e.key === 'Escape') setEditingName(false) }} placeholder={t('wv_name_ph')} autoComplete="name"
-                className="min-w-0 flex-1 bg-surface-card border border-hairline rounded-full px-4 py-2.5 text-sm text-ink focus:outline-none focus:ring-2 focus:ring-primary/20 focus:border-primary" />
+                className="min-w-0 flex-1 bg-surface-card border border-hairline rounded-xl px-4 py-2.5 text-sm text-ink focus:outline-none focus:ring-2 focus:ring-primary/20 focus:border-primary" />
               <button type="submit" disabled={savingName} aria-label={t('save')}
                 className="w-11 h-11 rounded-full bg-primary text-white flex items-center justify-center flex-shrink-0 disabled:opacity-50">
                 {savingName ? <Loader className="w-4 h-4 animate-spin" /> : <Check className="w-4 h-4" />}
@@ -370,7 +371,7 @@ export function WorkerView() {
             <Search className="pointer-events-none absolute left-4 top-1/2 -translate-y-1/2 text-ash w-4 h-4" aria-hidden="true" />
             <input type="search" value={search} onChange={e => setSearch(e.target.value)} aria-label={t('wv_search_ph')}
               placeholder={t('wv_search_ph')} enterKeyHint="search"
-              className="w-full min-h-11 bg-surface-card border border-hairline rounded-full pl-11 pr-5 text-ink placeholder-ash focus:outline-none focus:ring-2 focus:ring-primary/20 focus:border-primary text-sm" />
+              className="w-full min-h-11 bg-surface-card border border-hairline rounded-xl pl-11 pr-5 text-ink placeholder-ash focus:outline-none focus:ring-2 focus:ring-primary/20 focus:border-primary text-sm" />
           </div>
 
           {loading ? (
@@ -414,11 +415,11 @@ export function WorkerView() {
                       <div className="flex items-start justify-between gap-3">
                         <div className="min-w-0">
                           <h3 id={`wv-job-${job.id}`} className="plate text-xl">{job.plate}</h3>
-                          <p className="text-charcoal text-sm mt-2 truncate">{job.car} · {job.owner}</p>
-                          <p className="text-mute text-xs mt-0.5">{t('wv_date_in')} {formatDate(job.date_in || job.created_at)}{days > 0 && ` · ${t('card_days', { n: days })}`}</p>
+                          <p className="text-mute text-xs mt-2">{t('wv_date_in')} {formatDate(job.date_in || job.created_at)}{days > 0 && ` · ${t('card_days', { n: days })}`}</p>
                         </div>
                         <PaymentBadge job={job} />
                       </div>
+                      <p className="mt-1.5 truncate text-sm text-charcoal">{job.car} · {job.owner}</p>
 
                       <div className="mt-4"><StageBar current={job.stage} stages={stages} /></div>
                       {job.updated_by && (
@@ -458,10 +459,10 @@ export function WorkerView() {
                         <div className="mt-3 grid grid-cols-4 gap-1.5">
                           {photos.map(img => (
                             <button key={img.id} type="button" onClick={() => setLightbox(img)} className="relative block"
-                              aria-label={`${t('card_photos_lbl')}: ${img.stage || job.plate}`}>
-                              <img src={img.url} alt="" className="w-full aspect-square object-cover rounded-lg" />
+                              aria-label={`${t('card_photos_lbl')}: ${labelOf(img.stage) || job.plate}`}>
+                              <img src={img.url} alt="" loading="lazy" decoding="async" className="w-full aspect-square object-cover rounded-lg" />
                               {img.stage && (
-                                <span className="absolute bottom-0.5 left-0.5 bg-ink/70 text-white px-1 rounded truncate max-w-[90%] text-[10px]">{img.stage}</span>
+                                <span className="absolute bottom-0.5 left-0.5 bg-ink/70 text-white px-1 rounded truncate max-w-[90%] text-[10px]">{labelOf(img.stage)}</span>
                               )}
                             </button>
                           ))}
@@ -472,11 +473,16 @@ export function WorkerView() {
                     <div className="job-card-actions flex border-t border-hairline">
                       <label className={`job-action cursor-pointer ${uploading[job.id] ? 'opacity-60' : ''}`}>
                         {uploading[job.id] ? <Loader className="w-4 h-4 animate-spin" aria-hidden="true" /> : <Camera className="w-4 h-4" aria-hidden="true" />}
-                        {uploading[job.id] ? t('uploading') : t('wv_take_photo')}
+                        {uploading[job.id] || t('wv_take_photo')}
                         <span className="font-normal text-mute">({photos.length})</span>
                         <input type="file" accept="image/*" capture="environment" className="sr-only"
                           disabled={!!uploading[job.id]}
-                          onChange={e => { const f = e.target.files?.[0]; if (f) uploadPhoto(job, f); e.target.value = '' }} />
+                          onChange={e => addPhotos(job, e)} />
+                      </label>
+                      <label className={`job-action cursor-pointer ${uploading[job.id] ? 'opacity-60' : ''}`}>
+                        <Images className="w-4 h-4" aria-hidden="true" /> {t('wv_from_gallery')}
+                        <input type="file" accept="image/*" multiple className="sr-only"
+                          disabled={!!uploading[job.id]} onChange={e => addPhotos(job, e)} />
                       </label>
                     </div>
                   </article>

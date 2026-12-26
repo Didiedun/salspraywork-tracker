@@ -53,8 +53,8 @@ export function CatalogPicker({ workshopId, onSelect, onClose }) {
   }
 
   return (
-    <div className="fixed inset-0 bg-ink/40 backdrop-blur-sm z-[70] flex items-end sm:items-center justify-center pt-16 px-0 pb-0 sm:p-4">
-      <div ref={dialogRef} tabIndex={-1} role="dialog" aria-modal="true" aria-label={t('cat_tab_catalog')} className="bg-surface-card rounded-t-2xl sm:rounded-2xl w-full sm:max-w-lg max-h-[calc(100dvh-4rem)] sm:max-h-[90vh] flex flex-col">
+    <div className="sheet-backdrop fixed inset-0 bg-ink/40 z-[70] flex items-end sm:items-center justify-center pt-16 px-0 pb-0 sm:p-4">
+      <div ref={dialogRef} tabIndex={-1} role="dialog" aria-modal="true" aria-label={t('cat_tab_catalog')} className="sheet bg-surface-card rounded-t-2xl sm:rounded-2xl w-full sm:max-w-lg max-h-[calc(100dvh-4rem)] sm:max-h-[90vh] flex flex-col">
 
         <div className="flex items-center justify-between px-4 pt-4 pb-3 border-b border-hairline flex-shrink-0">
           <div className="flex items-center gap-2">
@@ -73,7 +73,7 @@ export function CatalogPicker({ workshopId, onSelect, onClose }) {
               aria-label={t('cat_pick_search')}
               autoFocus
               placeholder={t('cat_pick_search')}
-              className="w-full bg-canvas border border-hairline rounded-full pl-9 pr-4 py-2 text-sm text-ink placeholder-ash focus:outline-none focus:ring-2 focus:ring-primary/20 focus:border-primary" />
+              className="w-full bg-canvas border border-hairline rounded-xl pl-9 pr-4 py-2 text-sm text-ink placeholder-ash focus:outline-none focus:ring-2 focus:ring-primary/20 focus:border-primary" />
           </div>
         </div>
 
@@ -180,14 +180,14 @@ export function CatalogPicker({ workshopId, onSelect, onClose }) {
                     aria-label={t('cat_pick_desc_lbl')}
                     autoFocus
                     placeholder={t('form_svc_desc_ph')}
-                    className="w-full bg-canvas border border-hairline rounded-full px-4 py-2.5 text-sm text-ink placeholder-ash focus:outline-none focus:ring-2 focus:ring-primary/20 focus:border-primary" />
+                    className="w-full bg-canvas border border-hairline rounded-xl px-4 py-2.5 text-sm text-ink placeholder-ash focus:outline-none focus:ring-2 focus:ring-primary/20 focus:border-primary" />
                   <div className="flex gap-2">
                     <div className="relative flex-1">
                       <span className="absolute left-4 top-1/2 -translate-y-1/2 text-sm text-mute font-medium pointer-events-none">RM</span>
                       <input value={manualAmt} onChange={e => setManualAmt(e.target.value)}
                         aria-label={t('cat_pick_amount_lbl')}
                         placeholder="0.00" type="text" inputMode="decimal"
-                        className="w-full bg-canvas border border-hairline rounded-full pl-11 pr-4 py-2.5 text-sm text-ink placeholder-ash focus:outline-none focus:ring-2 focus:ring-primary/20 focus:border-primary" />
+                        className="w-full bg-canvas border border-hairline rounded-xl pl-11 pr-4 py-2.5 text-sm text-ink placeholder-ash focus:outline-none focus:ring-2 focus:ring-primary/20 focus:border-primary" />
                     </div>
                     <button
                       onClick={() => {
