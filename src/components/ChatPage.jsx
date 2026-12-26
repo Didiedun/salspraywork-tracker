@@ -1,8 +1,8 @@
 import { useEffect, useMemo, useRef, useState } from 'react'
 import { Link, useSearchParams } from 'react-router-dom'
-import { AlertCircle, Check, CheckCheck, ChevronLeft, ChevronRight, Clock, EyeOff, FileText, Image, Loader, MapPin, Mic, Plus, Search, Send, Video } from 'lucide-react'
+import { AlertCircle, Check, CheckCheck, ChevronLeft, ChevronRight, Clock, FileText, Image, Loader, MapPin, Mic, Plus, Search, Send, User, Video } from 'lucide-react'
 import { supabase } from '../lib/supabase'
-import { FREE_REPLIES, prettyPhone, replyBlock, sortChats } from '../lib/whatsapp'
+import { FREE_REPLIES, listChats, prettyPhone, replyBlock } from '../lib/whatsapp'
 import { isLimitedTrial, planStatus, TRIAL_LIMITS } from '../lib/plan'
 import { formatRM } from '../lib/quotations'
 import { jobBalance } from '../lib/money'
@@ -33,11 +33,23 @@ function useTimes() {
   return { clock, day, short: (d) => sameDay(d, Date.now()) ? clock(d) : day(d) }
 }
 
+// "38 min", "3 jam", "2 hari"
+const waited = (since, t) => {
+  const min = Math.max(1, Math.round((Date.now() - Date.parse(since)) / 60_000))
+  return min < 60 ? t('ch_min', { n: min }) : min < 1440 ? t('ch_hour', { n: Math.floor(min / 60) }) : t('ch_day', { n: Math.floor(min / 1440) })
+}
+
+const AVATARS = ['bg-teal-700', 'bg-indigo-700', 'bg-rose-700', 'bg-emerald-700', 'bg-sky-700', 'bg-purple-700', 'bg-amber-700']
+function Avatar({ chat, className = 'h-11 w-11 text-sm' }) {
+  const letters = chat.title.split(/\s+/).map(w => w[0]).filter(c => /\p{L}/u.test(c || '')).slice(0, 2).join('').toUpperCase()
+  return <span aria-hidden="true" className={`flex flex-shrink-0 items-center justify-center rounded-full font-semibold text-white ${AVATARS[chat.phone.slice(-4) % AVATARS.length]} ${className}`}>{letters || <User className="h-5 w-5" />}</span>
+}
+
 function Preview({ chat }) {
   const { t } = useLang()
   const Icon = KIND_ICON[chat.last_kind]
   const text = chat.last_text || (chat.last_kind ? t(`ch_kind_${chat.last_kind}`) : prettyPhone(chat.phone))
-  return <span className="flex min-w-0 items-center gap-1.5">{Icon && <Icon className="h-3.5 w-3.5 flex-shrink-0" aria-hidden="true" />}<span className="truncate">{text}</span></span>
+  return <span className="flex min-w-0 items-center gap-1.5">{chat.last_kind && !chat.waiting && <Check className="h-3.5 w-3.5 flex-shrink-0 text-mute" role="img" aria-label={t('ch_replied')} />}{Icon && <Icon className="h-3.5 w-3.5 flex-shrink-0" aria-hidden="true" />}<span className="truncate">{text}</span></span>
 }
 
 function ChatRow({ chat, open, onOpen }) {
@@ -47,6 +59,7 @@ function ChatRow({ chat, open, onOpen }) {
     <li>
       <button type="button" onClick={onOpen} aria-current={open || undefined}
         className={`flex w-full items-start gap-3 px-4 py-3 text-left transition-colors ${open ? 'bg-primary/10' : 'hover:bg-canvas'}`}>
+        <Avatar chat={chat} />
         <span className="min-w-0 flex-1">
           <span className="flex items-baseline justify-between gap-2">
             <span className="truncate font-semibold text-ink">{chat.title}</span>
@@ -56,9 +69,12 @@ function ChatRow({ chat, open, onOpen }) {
             <Preview chat={chat} />
             {chat.unread > 0 && <span aria-label={t('ch_unread', { n: chat.unread })} className="flex h-5 min-w-5 flex-shrink-0 items-center justify-center rounded-full bg-primary px-1.5 text-xs font-bold text-white">{chat.unread}</span>}
           </span>
-          {chat.cars.length > 0 && (
-            <span className="mt-1.5 flex flex-wrap gap-1.5">{chat.cars.slice(0, 3).map(job => <span key={job.id} className="plate text-xs">{job.plate}</span>)}</span>
-          )}
+          <span className="mt-1.5 flex flex-wrap items-center gap-1.5">
+            {chat.cars.slice(0, 1).map(job => <span key={job.id} className="plate text-xs">{job.plate}</span>)}
+            {chat.cars.length > 1 && <span className="text-xs text-mute">+{chat.cars.length - 1}</span>}
+            {!chat.cars.length && <span className="pill pill-blue">{t('ch_new')}</span>}
+            {chat.waiting && <span className="pill pill-amber whitespace-nowrap">{t('ch_waiting_for', { time: waited(chat.last_in_at, t) })}</span>}
+          </span>
         </span>
       </button>
     </li>
@@ -126,12 +142,12 @@ function Bubble({ message: m, phone, onZoom }) {
   const failed = m.status === 'failed'
   return (
     <li className={`flex ${m.from_me ? 'justify-end' : ''}`}>
-      <div className={`max-w-[85%] space-y-1.5 rounded-2xl px-3.5 py-2 text-[15px] leading-snug text-ink ${m.from_me ? 'rounded-br-md bg-[#D6EAFF]' : 'rounded-bl-md bg-surface-card shadow-card'}`}>
+      <div className={`max-w-[85%] space-y-1.5 rounded-2xl px-3.5 py-2 text-[15px] leading-snug text-ink ${m.from_me ? 'rounded-br-md bg-[#D9FDD3]' : 'rounded-bl-md bg-surface-card'}`}>
         {hasFile && <Media message={m} phone={phone} onZoom={onZoom} />}
         {m.body && m.kind === 'location' && <p className="flex items-start gap-1.5"><MapPin className="mt-0.5 h-4 w-4 flex-shrink-0" aria-hidden="true" />{m.body}</p>}
         {m.body && m.kind !== 'location' && <p className="whitespace-pre-wrap break-words">{m.body}</p>}
         {!m.body && !hasFile && <a href={waLink(phone)} target="_blank" rel="noreferrer" className="block underline underline-offset-2">{t(m.kind === 'location' ? 'ch_kind_location' : 'ch_kind_other')} · {t('ch_open_wa')}</a>}
-        <p className="flex items-center justify-end gap-1 text-[11px] text-mute">
+        <p className="flex items-center justify-end gap-1 text-[11px] text-charcoal">
           {m.from_me && m.via === 'phone' && <span>{t('ch_from_phone')} ·</span>} {clock(m.sent_at)} {m.from_me && <Tick status={m.status} />}
         </p>
         {failed && <a href={waLink(phone, m.body)} target="_blank" rel="noreferrer" className="block text-sm font-semibold text-red-700 underline underline-offset-2">{t('ch_failed')}</a>}
@@ -187,7 +203,7 @@ function Composer({ chat, used, send }) {
   )
 }
 
-function Conversation({ chat, messages, used, send, onBack, cars, onNewCar, onOpenCar }) {
+function Conversation({ chat, messages, used, send, onBack, cars, onOpenCar }) {
   const { t } = useLang()
   const { day } = useTimes()
   const { labelOf } = useStages()
@@ -202,6 +218,7 @@ function Conversation({ chat, messages, used, send, onBack, cars, onNewCar, onOp
     <section aria-label={chat.title} className="fixed inset-0 z-40 flex flex-col bg-canvas lg:static lg:z-auto lg:min-h-0 lg:rounded-2xl lg:shadow-card">
       <header className="flex flex-shrink-0 items-center gap-1 border-b border-hairline bg-surface-card px-2 lg:rounded-t-2xl lg:px-5" style={{ paddingTop: 'env(safe-area-inset-top)' }}>
         <button type="button" onClick={onBack} aria-label={t('ch_back')} className="flex h-14 w-11 flex-shrink-0 items-center justify-center text-primary lg:hidden"><ChevronLeft className="h-6 w-6" /></button>
+        <Avatar chat={chat} className="mr-2 h-10 w-10 text-sm" />
         <div className="min-w-0 flex-1 py-2.5">
           <h2 className="truncate font-semibold text-ink">{chat.title}</h2>
           <p className="text-xs text-mute">{prettyPhone(chat.phone)}</p>
@@ -210,20 +227,23 @@ function Conversation({ chat, messages, used, send, onBack, cars, onNewCar, onOp
       </header>
 
       {/* The car, for screens without room for the panel beside the chat. */}
-      <button type="button" onClick={car ? onOpenCar : onNewCar} data-tour="chat-car" className="flex min-h-12 flex-shrink-0 items-center gap-2.5 border-b border-hairline bg-surface-card px-4 py-2 text-left text-sm lg:px-5 xl:hidden">
+      <button type="button" onClick={onOpenCar} data-tour="chat-car" className="flex min-h-12 flex-shrink-0 items-center gap-2.5 border-b border-hairline bg-surface-card px-4 py-2 text-left text-sm lg:px-5 xl:hidden">
         {car ? <>
           <span className="plate flex-shrink-0">{car.plate}</span>
           <span className="min-w-0 flex-1 truncate text-charcoal">{car.archived ? t('ch_done') : labelOf(car.stage)}{cars.length > 1 && ` · +${cars.length - 1}`}</span>
           {owed > 0 && <span className="flex-shrink-0 font-semibold text-red-700">{t('ch_owes', { total: formatRM(owed) })}</span>}
           <ChevronRight className="h-4 w-4 flex-shrink-0 text-ash" aria-hidden="true" />
-        </> : <><Plus className="h-4 w-4 text-primary" aria-hidden="true" /><span className="font-semibold text-primary">{t('ch_new_car')}</span></>}
+        </> : <>
+          <span className="pill pill-blue">{t('ch_new')}</span><span className="min-w-0 flex-1 truncate text-charcoal">{t('ch_no_car')}</span>
+          <ChevronRight className="h-4 w-4 flex-shrink-0 text-ash" aria-hidden="true" />
+        </>}
       </button>
 
-      <ul ref={list} className="min-h-0 flex-1 space-y-2 overflow-y-auto overscroll-contain px-3 py-4 sm:px-5" aria-live="polite">
-        {messages === null && <li role="status" className="py-8 text-center text-sm text-mute">{t('loading')}</li>}
+      <ul ref={list} className="min-h-0 flex-1 space-y-2 overflow-y-auto overscroll-contain bg-[#EFEAE2] px-3 py-4 sm:px-5" aria-live="polite">
+        {messages === null && <li role="status" className="py-8 text-center text-sm text-charcoal">{t('loading')}</li>}
         {messages?.length === 0 && <li className="mx-auto max-w-xs py-8 text-center text-sm leading-relaxed text-charcoal">{t('ch_no_messages')}</li>}
         {messages?.flatMap((m, i) => [
-          (i === 0 || !sameDay(m.sent_at, messages[i - 1].sent_at)) && <li key={`d${m.id}`} className="py-1 text-center text-xs font-semibold text-mute">{day(m.sent_at)}</li>,
+          (i === 0 || !sameDay(m.sent_at, messages[i - 1].sent_at)) && <li key={`d${m.id}`} className="py-1 text-center"><span className="inline-block rounded-lg bg-surface-card px-3 py-1 text-xs font-semibold text-charcoal">{day(m.sent_at)}</span></li>,
           <Bubble key={m.id} message={m} phone={chat.phone} onZoom={setZoom} />,
         ])}
       </ul>
@@ -236,28 +256,31 @@ function Conversation({ chat, messages, used, send, onBack, cars, onNewCar, onOp
 export function ChatPage() {
   const { workshop, whatsapp } = useApp()
   const { t } = useLang()
-  const { toast } = useNotify()
+  const { toast, confirm } = useNotify()
   const planGate = usePlanGate()
   const [params, setParams] = useSearchParams()
   const phone = params.get('c')
-  const { chats, messages, used, error, reload, change, send } = useChats(whatsapp ? workshop?.id : null, phone)
+  const { chats, messages, used, error, reload, markRead, hide, send } = useChats(whatsapp ? workshop?.id : null, phone)
   const { jobs, addJob, updateJob, refreshJob, deleteJob, addAttachment, deleteAttachment } = useJobs(workshop?.id)
   const [search, setSearch] = useState('')
+  const [onlyWaiting, setOnlyWaiting] = useState(false)
   const [adding, setAdding] = useState(null) // the chat a new car is being added from
   const [showCars, setShowCars] = useState(false)
-  const { customers, strangers } = useMemo(() => sortChats(chats || [], jobs), [chats, jobs])
-  const chat = customers.find(c => c.phone === phone)
+  const all = useMemo(() => listChats(chats || [], jobs), [chats, jobs])
+  const chat = all.find(c => c.phone === phone)
+  const waiting = all.filter(c => c.waiting)
 
   const find = search.trim().toLowerCase().replace(/\s+/g, ' ')
-  const shown = !find ? customers : customers.filter(c =>
+  const from = onlyWaiting ? waiting : all
+  const shown = !find ? from : from.filter(c =>
     c.title.toLowerCase().includes(find) || c.phone.includes(find.replace(/\D/g, '').replace(/^0/, '') || '-')
     || c.cars.some(job => (job.plate || '').toLowerCase().replace(/\s/g, '').includes(find.replace(/\s/g, ''))))
 
   // Reading it here counts as read.
   const unread = chat?.unread
   useEffect(() => {
-    if (unread) change(phone, { unread: 0 }).catch(() => { /* still shown as unread; tried again on the next message */ })
-    // eslint-disable-next-line react-hooks/exhaustive-deps -- `change` is new on every render
+    if (unread) markRead(phone).catch(() => { /* still shown as unread; tried again on the next message */ })
+    // eslint-disable-next-line react-hooks/exhaustive-deps -- `markRead` is new on every render
   }, [phone, unread])
 
   const open = (number) => setParams({ c: number }, { replace: !!phone })
@@ -265,11 +288,12 @@ export function ChatPage() {
   const newCar = (from) => {
     if (planStatus(workshop).state === 'expired') { planGate('plan_expired_block', 'plan_expired_title'); return }
     if (isLimitedTrial(workshop) && jobs.filter(j => !j.archived).length >= TRIAL_LIMITS.jobs) { planGate('plan_limit_jobs'); return }
-    setAdding(from)
+    setShowCars(false); setAdding(from)
   }
   const saveCar = async (data) => { const job = await addJob(data); open(adding.phone); return job }
-  const hide = async (stranger) => {
-    try { await change(stranger.phone, { hidden: true, name: null }); toast.success(t('ch_hidden')) } catch { toast.error(t('ch_not_saved')) }
+  const notCustomer = async () => {
+    if (!(await confirm({ title: t('ch_hide_title', { name: chat.title }), message: t('ch_hide_msg'), confirmLabel: t('ch_hide'), tone: 'danger' }))) return
+    try { await hide(chat.phone); close(); toast.success(t('ch_hidden')) } catch { toast.error(t('ch_not_saved')) }
   }
 
   if (!whatsapp) return (
@@ -282,58 +306,50 @@ export function ChatPage() {
     </div>
   )
 
-  const carList = chat && <>
+  const carList = chat && (chat.cars.length ? <>
     {chat.cars.slice(0, 5).map(job => (
       <JobCard key={job.id} job={job} onUpdate={updateJob} onRefresh={refreshJob} onDelete={deleteJob} onAddAttachment={addAttachment} onDeleteAttachment={deleteAttachment} />
     ))}
-    <button type="button" onClick={() => newCar(chat)} className="ui-secondary w-full"><Plus className="h-4 w-4" aria-hidden="true" /> {t(chat.cars.length ? 'ch_another_car' : 'ch_new_car')}</button>
-  </>
+    <button type="button" onClick={() => newCar(chat)} className="ui-secondary w-full"><Plus className="h-4 w-4" aria-hidden="true" /> {t('ch_another_car')}</button>
+  </> : (
+    <div className="card space-y-4 p-5">
+      <div>
+        <h3 className="font-semibold text-ink">{t('ch_no_car')}</h3>
+        <p className="mt-1 text-sm leading-relaxed text-charcoal">{t('ch_new_info')}</p>
+      </div>
+      <button type="button" onClick={() => newCar(chat)} className="ui-primary w-full"><Plus className="h-4 w-4" aria-hidden="true" /> {t('ch_new_car')}</button>
+      <button type="button" onClick={notCustomer} className="ui-secondary w-full">{t('ch_not_customer')}</button>
+    </div>
+  ))
 
   return (
     <div className="app-page">
       <PageHeader title={t('nav_chats')} description={t('ch_sub')} />
       {error && <div className="notice notice-warn justify-between" role="alert"><span>{t('ch_error')}</span><button type="button" onClick={reload} className="min-h-11 font-semibold underline">{t('retry')}</button></div>}
 
-      <div className={`grid grid-cols-[minmax(0,1fr)] gap-4 lg:h-[calc(100dvh-12rem)] lg:min-h-[30rem] lg:grid-cols-[17rem_minmax(0,1fr)] lg:grid-rows-[minmax(0,1fr)] ${chat ? 'xl:grid-cols-[17rem_minmax(0,1fr)_20rem]' : ''}`}>
-        <div className="space-y-4 lg:min-h-0 lg:overflow-y-auto">
-          {strangers.length > 0 && (
-            <section aria-labelledby="new-numbers" className="card overflow-hidden" data-tour="chat-new">
-              <div className="px-4 pb-1 pt-4">
-                <h2 id="new-numbers" className="font-semibold text-ink">{t('ch_new_title', { n: strangers.length })}</h2>
-                <p className="mt-0.5 text-xs leading-relaxed text-mute">{t('ch_new_sub')}</p>
-              </div>
-              <ul className="divide-y divide-hairline">
-                {strangers.slice(0, 20).map(s => (
-                  <li key={s.phone} className="flex items-center gap-1.5 py-2 pl-4 pr-3">
-                    <span className="min-w-0 flex-1">
-                      <span className="block truncate text-sm font-semibold text-ink">{s.title}</span>
-                      {s.name && <span className="block truncate text-xs text-mute">{prettyPhone(s.phone)}</span>}
-                    </span>
-                    <button type="button" onClick={() => newCar(s)} aria-label={`${t('ch_new_car')}: ${s.title}`} className="ui-secondary flex-shrink-0 px-3 text-primary">{t('ch_add')}</button>
-                    <button type="button" onClick={() => hide(s)} aria-label={`${t('ch_not_customer')}: ${s.title}`} title={t('ch_not_customer')} className="-mr-1 flex h-11 w-10 flex-shrink-0 items-center justify-center rounded-full text-ash hover:bg-canvas"><EyeOff className="h-4 w-4" aria-hidden="true" /></button>
-                  </li>
-                ))}
-              </ul>
-            </section>
-          )}
-
-          <section aria-label={t('nav_chats')} className="card overflow-hidden" data-tour="chat-list">
-            {customers.length > 5 && (
-              <div className="relative p-3">
-                <Search className="pointer-events-none absolute left-7 top-1/2 h-4 w-4 -translate-y-1/2 text-ash" aria-hidden="true" />
-                <input type="search" value={search} onChange={e => setSearch(e.target.value)} aria-label={t('ch_search')} placeholder={t('ch_search')} className="search pr-3" />
-              </div>
-            )}
-            {chats === null
-              ? <div className="space-y-4 p-4" role="status" aria-label={t('loading')}>{[0, 1, 2].map(i => <div key={i} className="ui-skeleton h-12" />)}</div>
-              : shown.length
-                ? <ul className="divide-y divide-hairline">{shown.map(c => <ChatRow key={c.phone} chat={c} open={c.phone === phone} onOpen={() => open(c.phone)} />)}</ul>
-                : <p className="px-5 py-10 text-center text-sm leading-relaxed text-charcoal">{t(find ? 'ch_none_found' : 'ch_empty')}</p>}
-          </section>
-        </div>
+      <div className={`grid grid-cols-[minmax(0,1fr)] gap-4 lg:h-[calc(100dvh-12rem)] lg:min-h-[30rem] lg:grid-cols-[19rem_minmax(0,1fr)] lg:grid-rows-[minmax(0,1fr)] ${chat ? 'xl:grid-cols-[19rem_minmax(0,1fr)_19rem]' : ''}`}>
+        <section aria-label={t('nav_chats')} className="card flex flex-col overflow-hidden lg:min-h-0" data-tour="chat-list">
+          <div className="flex-shrink-0 space-y-3 border-b border-hairline p-3">
+            <div className="relative">
+              <Search className="pointer-events-none absolute left-4 top-1/2 h-4 w-4 -translate-y-1/2 text-ash" aria-hidden="true" />
+              <input type="search" value={search} onChange={e => setSearch(e.target.value)} aria-label={t('ch_search')} placeholder={t('ch_search')} className="search pr-3" />
+            </div>
+            <div className="flex rounded-xl bg-surface-bone p-1" role="group" aria-label={t('ch_filter')} data-tour="chat-filter">
+              {[[false, t('ch_all')], [true, `${t('ch_waiting')} (${waiting.length})`]].map(([value, label]) => (
+                <button key={label} type="button" onClick={() => setOnlyWaiting(value)} aria-pressed={onlyWaiting === value}
+                  className={`min-h-11 flex-1 whitespace-nowrap rounded-lg px-2 text-sm font-semibold ${onlyWaiting === value ? 'bg-surface-card text-ink shadow-card' : 'text-charcoal'}`}>{label}</button>
+              ))}
+            </div>
+          </div>
+          {chats === null
+            ? <div className="space-y-4 p-4" role="status" aria-label={t('loading')}>{[0, 1, 2].map(i => <div key={i} className="ui-skeleton h-12" />)}</div>
+            : shown.length
+              ? <ul className="divide-y divide-hairline lg:min-h-0 lg:flex-1 lg:overflow-y-auto">{shown.map(c => <ChatRow key={c.phone} chat={c} open={c.phone === phone} onOpen={() => open(c.phone)} />)}</ul>
+              : <p className="px-5 py-10 text-center text-sm leading-relaxed text-charcoal">{t(find ? 'ch_none_found' : onlyWaiting ? 'ch_none_waiting' : 'ch_empty')}</p>}
+        </section>
 
         {chat
-          ? <Conversation chat={chat} cars={chat.cars} messages={messages} used={used} send={send} onBack={close} onNewCar={() => newCar(chat)} onOpenCar={() => setShowCars(true)} />
+          ? <Conversation chat={chat} cars={chat.cars} messages={messages} used={used} send={send} onBack={close} onOpenCar={() => setShowCars(true)} />
           : <div className="card hidden flex-col items-center justify-center p-8 text-center lg:flex">
               <AppIcon icon={WhatsAppIcon} tone="green" size="lg" />
               <p className="mt-4 text-sm text-charcoal">{t('ch_pick')}</p>

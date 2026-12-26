@@ -49,19 +49,23 @@ export function useChats(workshopId, phone) {
     // The latest 100; anything older is still in WhatsApp.
     const { data } = await supabase.from('whatsapp_messages')
       .select('id, from_me, via, kind, body, media_type, status, sent_at')
-      .eq('workshop_id', workshopId).eq('phone', phone).order('sent_at', { ascending: false }).limit(100)
+      .eq('workshop_id', workshopId).eq('phone', phone).neq('kind', 'removed').order('sent_at', { ascending: false }).limit(100)
     if (data) setThread({ phone, messages: data.reverse() })
   }, [workshopId, phone])
 
   const reload = useCallback(() => Promise.all([loadChats(), loadMessages()]), [loadChats, loadMessages])
   useEvery(10_000, reload)
 
-  const change = async (number, updates) => {
+  const change = async (number, updates, save) => {
     setChats(list => list?.map(c => c.phone === number ? { ...c, ...updates } : c))
-    const { error: failed } = await supabase.from('whatsapp_chats').update(updates).eq('workshop_id', workshopId).eq('phone', number)
-    if (failed) { loadChats(); throw failed }
+    const { data, error: failed } = await save
+    if (failed || data === false) { loadChats(); throw failed || new Error('not saved') }
     window.dispatchEvent(new Event('chats-changed')) // the number in the menu
   }
+
+  const markRead = (number) => change(number, { unread: 0 },
+    supabase.from('whatsapp_chats').update({ unread: 0 }).eq('workshop_id', workshopId).eq('phone', number))
+  const hide = (number) => change(number, { hidden: true }, supabase.rpc('whatsapp_hide', { ws: workshopId, p: number }))
 
   // Resolves to null when sent, or to the reason it was not.
   const send = async (id, number, text) => {
@@ -70,5 +74,5 @@ export function useChats(workshopId, phone) {
     return failed ? 'failed' : data?.error || null
   }
 
-  return { chats, messages: thread.phone === phone ? thread.messages : null, used, error, reload, change, send }
+  return { chats, messages: thread.phone === phone ? thread.messages : null, used, error, reload, markRead, hide, send }
 }

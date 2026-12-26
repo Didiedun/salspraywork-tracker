@@ -4,7 +4,7 @@ import { createHmac, randomUUID } from 'node:crypto'
 import { readFile } from 'node:fs/promises'
 import { PGlite } from '@electric-sql/pglite'
 import { pagesFor, tabsFor } from '../src/lib/pages.js'
-import { prettyPhone, replyBlock, sortChats } from '../src/lib/whatsapp.js'
+import { listChats, prettyPhone, replyBlock } from '../src/lib/whatsapp.js'
 import { handleWhatsApp, readMessage, signedByYCloud } from '../supabase/functions/whatsapp/handler.ts'
 
 // The real function against the real SQL; only YCloud itself is made up.
@@ -112,30 +112,37 @@ test('a customer\'s message is kept once, however often it is delivered', async 
   assert.deepEqual((await rows('SELECT via FROM whatsapp_messages ORDER BY sent_at, id')).map(m => m.via), ['customer', 'customer', 'phone'])
 })
 
-test('what a stranger writes is never saved, and private chats from the phone leave no trace', async () => {
+test('everyone who writes is shown and can be answered; "not a customer" removes our copy for good', async () => {
   await connect()
-  await deliver(incoming('a', { from: `+${STRANGER}`, customerProfile: { name: 'Kawan' }, text: { body: 'rahsia' } }))
+  const from = `+${STRANGER}`, hide = async (uid) => { await db.exec(`SELECT set_config('test.uid', '${uid}', false); SET ROLE authenticated`); try { return (await db.query(`SELECT whatsapp_hide('${W}', '${STRANGER}') AS ok`)).rows[0].ok } finally { await db.exec('RESET ROLE') } }
+  await deliver(incoming('a', { from, customerProfile: { name: 'Kawan' }, text: { body: 'berapa cat bumper?' } }))
+  assert.deepEqual([(await chat(STRANGER)).name, (await chat(STRANGER)).last_text, (await chat(STRANGER)).unread], ['Kawan', 'berapa cat bumper?', 1])
+  assert.equal((await ask({ action: 'send', phone: STRANGER, text: 'RM 250', id: randomUUID() })).sent, true)
+  await deliver(fromPhone('b', { to: '+60100000098' })) // started from the phone: shown too
+  assert.equal((await chat('60100000098')).last_text, 'Dah siap.')
+
+  assert.equal(await hide(OTHER), false)
+  assert.equal((await chat(STRANGER)).hidden, false)
+  assert.equal(await hide(OWNER), true)
+  await deliver(incoming('c', { from, text: { body: 'berapa lagi?' } })); await deliver(fromPhone('d', { to: from, text: { body: 'berapa apa?' } }))
   const c = await chat(STRANGER)
-  assert.deepEqual([c.name, c.last_text, c.last_kind, c.unread], ['Kawan', null, null, 0])
-  await deliver(fromPhone('b', { to: '+60100000098', text: { body: 'rahsia juga' } }))
-  assert.equal(await chat('60100000098'), undefined)
-  assert.doesNotMatch(JSON.stringify([await rows('SELECT * FROM whatsapp_chats'), await rows('SELECT * FROM whatsapp_messages')]), /rahsia/)
-  // Hidden once, hidden for good, name gone too.
-  await db.exec(`UPDATE whatsapp_chats SET hidden = true, name = NULL WHERE phone = '${STRANGER}'`)
-  await deliver(incoming('c', { from: `+${STRANGER}` }))
-  assert.deepEqual([(await chat(STRANGER)).hidden, (await chat(STRANGER)).name], [true, null])
-  // Written down as a customer (a quotation is enough): their next message shows.
+  assert.deepEqual([c.hidden, c.name, c.last_text, c.unread], [true, null, null, 0])
+  assert.doesNotMatch(JSON.stringify([await rows('SELECT * FROM whatsapp_chats'), await rows('SELECT * FROM whatsapp_messages')]), /berapa|RM 250|Kawan/)
+  assert.equal((await rows(`SELECT whatsapp_used('${W}') AS n`))[0].n, 1, 'the reply still counts')
+  assert.equal((await ask({ action: 'send', phone: STRANGER, text: 'Hai', id: randomUUID() })).error, 'unknown')
+  // Written down as a customer later (a quotation is enough): their next message shows again.
   await db.exec(`INSERT INTO quotations (workshop_id, customer_phone) VALUES ('${W}', '+60 10-000 0099')`)
-  await deliver(incoming('d', { from: `+${STRANGER}` }))
+  await deliver(incoming('e', { from }))
   assert.deepEqual([(await chat(STRANGER)).hidden, (await chat(STRANGER)).last_text], [false, 'Kereta dah siap?'])
 })
 
-test('a stranger who goes quiet for 14 days is forgotten', async () => {
+test('someone who never became a customer is forgotten after 35 quiet days', async () => {
   await connect()
-  await deliver(incoming('a', { from: `+${STRANGER}`, sendTime: hoursAgo(24 * 15) }))
-  await deliver(incoming('b', { sendTime: hoursAgo(24 * 15) }))
-  await deliver(incoming('c', { from: '+60100000097' }))
-  assert.deepEqual((await rows('SELECT phone FROM whatsapp_chats ORDER BY phone')).map(c => c.phone), [CUSTOMER, '60100000097'])
+  await db.exec(`INSERT INTO quotations (workshop_id, customer_phone) VALUES ('${W}', '010-000 0096'), ('${W2}', '010-000 0099')`)
+  for (const [id, phone, days] of [['a', STRANGER, 36], ['b', CUSTOMER, 36], ['c', '60100000096', 36], ['d', '60100000095', 34]]) await deliver(incoming(id, { from: `+${phone}`, sendTime: hoursAgo(24 * days) }))
+  await deliver(incoming('e', { from: '+60100000097' }))
+  assert.deepEqual((await rows('SELECT phone FROM whatsapp_chats ORDER BY phone')).map(c => c.phone), [CUSTOMER, '60100000095', '60100000096', '60100000097'])
+  assert.equal((await rows(`SELECT * FROM whatsapp_messages WHERE phone = '${STRANGER}'`)).length, 0)
 })
 
 test('a reply goes out once and its ticks only move forward', async () => {
@@ -151,14 +158,14 @@ test('a reply goes out once and its ticks only move forward', async () => {
   assert.equal((await chat()).unread, 0)
 })
 
-test('no reply after 24 hours, to a stranger, or when nothing is connected', async () => {
+test('no reply after 24 hours, to someone who never wrote, or when nothing is connected', async () => {
   assert.equal((await send()).error, 'off')
   await connect()
   assert.equal((await send()).error, 'unknown')
   await deliver(incoming('a', { sendTime: hoursAgo(24) }))
   assert.equal((await send()).error, 'closed')
-  await deliver(incoming('b', { from: `+${STRANGER}` }))
-  assert.equal((await ask({ action: 'send', phone: STRANGER, text: 'Hai', id: randomUUID() })).error, 'unknown')
+  await deliver(fromPhone('b', { to: `+${STRANGER}` })) // only we wrote
+  assert.equal((await ask({ action: 'send', phone: STRANGER, text: 'Hai', id: randomUUID() })).error, 'closed')
   // A clock running ahead must not keep the 24 hours open for longer.
   await deliver(incoming('c', { sendTime: hoursAgo(-48) }))
   assert.ok((await chat()).last_in_at <= new Date())
@@ -248,9 +255,9 @@ test('only the owner, and only their own workshop', async () => {
   assert.equal((await as('authenticated', OWNER, `SELECT whatsapp_used('${W}') AS n`))[0].n, 0)
   assert.equal((await as('authenticated', OTHER, `SELECT whatsapp_used('${W}') AS n`))[0].n, null)
   assert.equal((await as('authenticated', OWNER, 'UPDATE whatsapp_chats SET unread = 0 RETURNING unread')).length, 1)
-  assert.equal((await as('authenticated', OTHER, 'UPDATE whatsapp_chats SET hidden = true RETURNING phone')).length, 0)
+  assert.equal((await as('authenticated', OTHER, 'UPDATE whatsapp_chats SET unread = 5 RETURNING phone')).length, 0)
   for (const [role, bad] of [['anon', seen], ['anon', 'SELECT * FROM whatsapp_connections'], ['anon', `SELECT whatsapp_used('${W}')`], ['authenticated', 'SELECT media_url FROM whatsapp_messages'],
-    ['authenticated', "UPDATE whatsapp_chats SET last_in_at = now()"], ['authenticated', 'DELETE FROM whatsapp_messages'], ['authenticated', `UPDATE whatsapp_connections SET charged_at = NULL`],
+    ['authenticated', "UPDATE whatsapp_chats SET last_in_at = now()"], ['authenticated', 'UPDATE whatsapp_chats SET hidden = true'], ['anon', `SELECT whatsapp_hide('${W}', '${CUSTOMER}')`], ['authenticated', 'DELETE FROM whatsapp_messages'], ['authenticated', `UPDATE whatsapp_connections SET charged_at = NULL`],
     ['authenticated', `SELECT whatsapp_book('${W}', 'x', '${CUSTOMER}', 'x')`], ['authenticated', `SELECT whatsapp_known('${W}', '${CUSTOMER}')`]]) {
     await assert.rejects(as(role, OWNER, bad), /permission denied/, bad)
   }
@@ -269,14 +276,13 @@ test('every kind of message has something sensible to show', () => {
   for (const skip of [{ type: 'reaction' }, { type: 'system' }, { type: 'text', groupId: 'g' }, { type: 'text', from: undefined }]) assert.equal(kind(skip), null)
 })
 
-test('the chat page: who is a customer, whose car, and when a reply must go from their own WhatsApp', () => {
+test('the chat page: everyone in one list, whose car, who waits, and when a reply must go from their own WhatsApp', () => {
   const jobs = [{ id: 1, phone: '010-000 0001', owner: 'Faiz', archived: true, created_at: '2026-12-01' }, { id: 2, phone: '+60 10-000 0001', owner: 'Faiz', archived: false, created_at: '2026-11-01' }, { id: 3, phone: '', archived: false }]
-  const at = (h) => hoursAgo(h)
-  const { customers, strangers } = sortChats([
-    { phone: CUSTOMER, name: 'F', last_kind: 'text' }, { phone: '60100000002', name: 'Quoted', last_kind: 'text' },
-    { phone: STRANGER, name: null, last_kind: null }, { phone: '60100000098', name: 'Kawan', last_kind: null, hidden: true }], jobs)
-  assert.deepEqual(customers.map(c => [c.title, c.cars.map(j => j.id)]), [['Faiz', [2, 1]], ['Quoted', []]])
-  assert.deepEqual(strangers.map(c => c.title), ['010-000 0099'])
+  const now = Date.now(), at = (h) => new Date(now - h * 3600e3).toISOString()
+  const list = listChats([
+    { phone: CUSTOMER, name: 'F', last_at: at(1), last_in_at: at(1) }, { phone: '60100000002', name: 'Kawan', last_at: at(1), last_in_at: at(2) },
+    { phone: STRANGER, name: null, last_at: at(3), last_in_at: null }, { phone: '60100000098', name: null, last_at: at(4), hidden: true }], jobs)
+  assert.deepEqual(list.map(c => [c.title, c.cars.map(j => j.id), c.waiting]), [['Faiz', [2, 1], true], ['Kawan', [], false], ['010-000 0099', [], false]])
   assert.equal(prettyPhone('6591234567'), '+6591234567')
   assert.equal(replyBlock({ last_in_at: at(1) }, 999), null)
   assert.equal(replyBlock({ last_in_at: at(1) }, 1000), 'limit')

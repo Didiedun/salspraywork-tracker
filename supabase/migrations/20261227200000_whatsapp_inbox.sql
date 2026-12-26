@@ -21,9 +21,9 @@ CREATE TABLE IF NOT EXISTS public.whatsapp_chats (
   workshop_id uuid NOT NULL REFERENCES public.whatsapp_connections(workshop_id) ON DELETE CASCADE,
   phone       text NOT NULL,
   name        text,
-  hidden      boolean NOT NULL DEFAULT false,       -- "not a customer": never listed again
+  hidden      boolean NOT NULL DEFAULT false,       -- "not a customer": nothing from them is kept any more
   unread      integer NOT NULL DEFAULT 0,
-  last_text   text,                                 -- empty for numbers that are not customers
+  last_text   text,
   last_kind   text,
   last_at     timestamptz NOT NULL,
   last_in_at  timestamptz,                          -- replies are allowed for 24 hours from here
@@ -48,7 +48,7 @@ CREATE TABLE IF NOT EXISTS public.whatsapp_messages (
 CREATE INDEX IF NOT EXISTS whatsapp_messages_chat ON public.whatsapp_messages (workshop_id, phone, sent_at DESC);
 CREATE INDEX IF NOT EXISTS whatsapp_messages_used ON public.whatsapp_messages (workshop_id, sent_at) WHERE via = 'crm';
 
--- Owners read their own chats, and may only mark them read or hide a number. Workers and the
+-- Owners read their own chats, and may only mark them read (or hide one, through whatsapp_hide). Workers and the
 -- public see nothing; everything else is written by the edge function.
 ALTER TABLE public.whatsapp_connections ENABLE ROW LEVEL SECURITY;
 ALTER TABLE public.whatsapp_chats       ENABLE ROW LEVEL SECURITY;
@@ -56,7 +56,7 @@ ALTER TABLE public.whatsapp_messages    ENABLE ROW LEVEL SECURITY;
 REVOKE ALL ON public.whatsapp_connections, public.whatsapp_chats, public.whatsapp_messages FROM PUBLIC, anon, authenticated;
 GRANT SELECT ON public.whatsapp_connections, public.whatsapp_chats TO authenticated;
 GRANT SELECT (workshop_id, id, phone, from_me, via, kind, body, media_type, status, sent_at) ON public.whatsapp_messages TO authenticated;
-GRANT UPDATE (unread, hidden, name) ON public.whatsapp_chats TO authenticated;
+GRANT UPDATE (unread) ON public.whatsapp_chats TO authenticated;
 GRANT ALL ON public.whatsapp_connections, public.whatsapp_chats, public.whatsapp_messages TO service_role;
 
 DROP POLICY IF EXISTS "owner reads connection" ON public.whatsapp_connections;
@@ -101,43 +101,59 @@ AS $$
   END
 $$;
 
--- One message in, or one the owner sent from the phone. Someone who is not a customer leaves only
--- a number and a name (never what they wrote), and that goes too after 14 quiet days.
+-- One message in, or one the owner sent from the phone. Everyone's chat is shown, like WhatsApp Web.
+-- Someone who never became a customer is forgotten after 35 quiet days (longer than any month, so
+-- the count of free replies stays right).
 CREATE OR REPLACE FUNCTION public.whatsapp_receive(
   p_ws uuid, p_id text, p_phone text, p_name text, p_from_me boolean,
   p_kind text, p_body text, p_media_url text, p_media_type text, p_sent_at timestamptz
 ) RETURNS void
 LANGUAGE plpgsql SET search_path = ''
 AS $$
-DECLARE known boolean := public.whatsapp_known(p_ws, p_phone);
 BEGIN
   IF NOT EXISTS (SELECT 1 FROM public.whatsapp_connections WHERE workshop_id = p_ws) THEN RETURN; END IF;
   DELETE FROM public.whatsapp_chats c
-   WHERE c.workshop_id = p_ws AND NOT c.hidden AND c.last_at < now() - interval '14 days' AND c.last_kind IS NULL;
-  IF NOT known AND p_from_me THEN RETURN; END IF;
+   WHERE c.workshop_id = p_ws AND NOT c.hidden AND c.last_at < now() - interval '35 days'
+     AND public.phone_key(c.phone) NOT IN (
+       SELECT public.phone_key(j.phone) FROM public.jobs j WHERE j.workshop_id = p_ws
+       UNION SELECT public.phone_key(q.customer_phone) FROM public.quotations q WHERE q.workshop_id = p_ws);
 
+  -- Hidden as "not a customer": keep nothing, unless they have been written down since.
+  IF EXISTS (SELECT 1 FROM public.whatsapp_chats WHERE workshop_id = p_ws AND phone = p_phone AND hidden)
+     AND NOT public.whatsapp_known(p_ws, p_phone) THEN RETURN; END IF;
   -- Delivered twice: already counted.
   IF EXISTS (SELECT 1 FROM public.whatsapp_messages WHERE workshop_id = p_ws AND id = p_id) THEN RETURN; END IF;
 
   INSERT INTO public.whatsapp_chats AS c (workshop_id, phone, name, unread, last_text, last_kind, last_at, last_in_at)
-  VALUES (p_ws, p_phone, nullif(p_name, ''), CASE WHEN known AND NOT p_from_me THEN 1 ELSE 0 END,
-          CASE WHEN known THEN left(p_body, 200) END, CASE WHEN known THEN p_kind END,
+  VALUES (p_ws, p_phone, nullif(p_name, ''), CASE WHEN p_from_me THEN 0 ELSE 1 END, left(p_body, 200), p_kind,
           p_sent_at, CASE WHEN NOT p_from_me THEN p_sent_at END)
   ON CONFLICT (workshop_id, phone) DO UPDATE SET
-    hidden     = c.hidden AND NOT known,
-    name       = CASE WHEN c.hidden AND NOT known THEN NULL ELSE coalesce(EXCLUDED.name, c.name) END,
-    unread     = CASE WHEN p_from_me THEN 0 ELSE c.unread + EXCLUDED.unread END,
+    hidden     = false,
+    name       = coalesce(EXCLUDED.name, c.name),
+    unread     = CASE WHEN p_from_me THEN 0 ELSE c.unread + 1 END,
     last_text  = CASE WHEN EXCLUDED.last_at >= c.last_at THEN EXCLUDED.last_text ELSE c.last_text END,
     last_kind  = CASE WHEN EXCLUDED.last_at >= c.last_at THEN EXCLUDED.last_kind ELSE c.last_kind END,
     last_at    = greatest(c.last_at, EXCLUDED.last_at),
     last_in_at = greatest(c.last_in_at, EXCLUDED.last_in_at);
 
-  IF known THEN
-    INSERT INTO public.whatsapp_messages (workshop_id, id, phone, from_me, via, kind, body, media_url, media_type, status, sent_at)
-    VALUES (p_ws, p_id, p_phone, p_from_me, CASE WHEN p_from_me THEN 'phone' ELSE 'customer' END,
-            p_kind, left(p_body, 4096), p_media_url, p_media_type, CASE WHEN p_from_me THEN 'sent' END, p_sent_at)
-    ON CONFLICT DO NOTHING;
-  END IF;
+  INSERT INTO public.whatsapp_messages (workshop_id, id, phone, from_me, via, kind, body, media_url, media_type, status, sent_at)
+  VALUES (p_ws, p_id, p_phone, p_from_me, CASE WHEN p_from_me THEN 'phone' ELSE 'customer' END,
+          p_kind, left(p_body, 4096), p_media_url, p_media_type, CASE WHEN p_from_me THEN 'sent' END, p_sent_at)
+  ON CONFLICT DO NOTHING;
+END $$;
+
+-- "Not a customer": our copy goes and only the number stays, so it can be ignored from now on.
+-- Replies sent from here keep an empty row, because they still count towards the free ones.
+CREATE OR REPLACE FUNCTION public.whatsapp_hide(ws uuid, p text) RETURNS boolean
+LANGUAGE plpgsql SECURITY DEFINER SET search_path = ''
+AS $$
+BEGIN
+  IF NOT EXISTS (SELECT 1 FROM public.workshops w WHERE w.id = ws AND w.owner_id = auth.uid()) THEN RETURN false; END IF;
+  DELETE FROM public.whatsapp_messages WHERE workshop_id = ws AND phone = p AND via <> 'crm';
+  UPDATE public.whatsapp_messages SET kind = 'removed', body = NULL WHERE workshop_id = ws AND phone = p;
+  UPDATE public.whatsapp_chats SET hidden = true, name = NULL, unread = 0, last_text = NULL, last_kind = NULL, last_in_at = NULL
+   WHERE workshop_id = ws AND phone = p;
+  RETURN FOUND;
 END $$;
 
 -- Books one reply before it is sent, so two clicks at once can never pass the free limit.
@@ -150,7 +166,7 @@ BEGIN
   SELECT * INTO con FROM public.whatsapp_connections WHERE workshop_id = p_ws FOR UPDATE;
   IF NOT FOUND THEN RETURN 'off'; END IF;
   SELECT * INTO chat FROM public.whatsapp_chats WHERE workshop_id = p_ws AND phone = p_phone;
-  IF NOT FOUND OR NOT public.whatsapp_known(p_ws, p_phone) THEN RETURN 'unknown'; END IF;
+  IF NOT FOUND OR chat.hidden THEN RETURN 'unknown'; END IF;
   -- Five minutes early, so a reply is never refused on the way.
   IF coalesce(chat.last_in_at, '-infinity') < now() - interval '23 hours 55 minutes' THEN RETURN 'closed'; END IF;
   IF public.whatsapp_used(p_ws) >= 1000
@@ -176,10 +192,11 @@ BEGIN
   IF p_charged THEN UPDATE public.whatsapp_connections SET charged_at = now() WHERE workshop_id = p_ws; END IF;
 END $$;
 
-REVOKE ALL ON FUNCTION public.whatsapp_known(uuid, text), public.whatsapp_used(uuid), public.whatsapp_book(uuid, text, text, text),
+REVOKE ALL ON FUNCTION public.whatsapp_known(uuid, text), public.whatsapp_used(uuid), public.whatsapp_hide(uuid, text),
+  public.whatsapp_book(uuid, text, text, text),
   public.whatsapp_status(uuid, text, text, boolean),
   public.whatsapp_receive(uuid, text, text, text, boolean, text, text, text, text, timestamptz) FROM PUBLIC, anon, authenticated;
-GRANT EXECUTE ON FUNCTION public.whatsapp_used(uuid) TO authenticated;
+GRANT EXECUTE ON FUNCTION public.whatsapp_used(uuid), public.whatsapp_hide(uuid, text) TO authenticated;
 GRANT EXECUTE ON FUNCTION public.phone_key(text), public.whatsapp_known(uuid, text), public.whatsapp_used(uuid), public.whatsapp_book(uuid, text, text, text),
   public.whatsapp_status(uuid, text, text, boolean),
   public.whatsapp_receive(uuid, text, text, text, boolean, text, text, text, text, timestamptz) TO service_role;

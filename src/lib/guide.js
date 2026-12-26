@@ -18,7 +18,7 @@ export const GUIDE = [
   ] },
   { page: 'chats', to: '/chats', title: 'nav_chats', whatsapp: true, steps: [
     { key: 'list', at: tour('chat-list') },
-    { key: 'new',  at: tour('chat-new') },
+    { key: 'filter', at: tour('chat-filter') },
     { key: 'car',  at: tour('chat-car') },
   ] },
   { page: 'quotations', to: '/quotations', title: 'nav_quotations', steps: [
