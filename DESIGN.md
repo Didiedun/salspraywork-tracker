@@ -102,7 +102,7 @@ components:
   button-on-dark:
     backgroundColor: "#ffffff"
     textColor: "{colors.ink}"
-    use: primary action on surface-deep bands (landing close, footer)
+    use: primary action on surface-deep bands (auth panel)
   button-secondary:
     backgroundColor: "{colors.surface-bone}"
     textColor: "{colors.ink}"
@@ -164,7 +164,7 @@ the apps that came with the phone.
   recognise a page and never replaces its name.
 - **Neutrals** are Apple's system greys. `canvas` is the page,
   `surface-card` (white) holds content, `surface-bone` is for insets and tracks.
-- **Dark bands** (`surface-deep`: footer, closing CTA, auth panel) use
+- **Dark bands** (`surface-deep`: auth panel) use
   light buttons and light focus rings; blue on near-black is too dark to read.
 - Categories (expense types, EPF/SOCSO/EIS) are told apart by their label, not
   by colour — use the neutral chip (`bg-surface-bone text-charcoal`).

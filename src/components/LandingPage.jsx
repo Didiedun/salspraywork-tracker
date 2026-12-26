@@ -1,720 +1,255 @@
 import { Link } from 'react-router-dom'
+import { ArrowRight, BellRing, Check, ChevronDown, FileBarChart, Globe, Package, ShieldCheck, Sparkles, Star, X } from 'lucide-react'
 import { usePlatformStats } from '../hooks/usePlatformStats'
 import { BUSINESS } from '../legal/business'
+import { LANDING } from '../landing/content'
 import { useLang } from '../context/LanguageContext'
-import {
-  ClipboardList, Package, Users, Smartphone, FileText,
-  CheckCircle, ArrowRight, BarChart2, Shield, Zap,
-  ChevronDown, Star, TrendingUp, Clock, Camera,
-  MessageSquare, BookOpen, AlertTriangle, Search,
-} from 'lucide-react'
-import { useState } from 'react'
 import { FeedbackWidget } from './FeedbackWidget'
+import { WhatsAppIcon } from './icons'
+import { AppIcon } from './ui'
 
-/* ─── helpers ─────────────────────────────────────────── */
-function scrollTo(id) {
-  document.getElementById(id)?.scrollIntoView({ behavior: 'smooth' })
+const MORE_ICON = { stock: [Package, 'purple'], warranty: [ShieldCheck, 'orange'], poster: [Sparkles, 'indigo'], service: [BellRing, 'red'], report: [FileBarChart, 'green'], review: [Star, 'teal'] }
+
+const goTo = (id) => document.getElementById(id)?.scrollIntoView({
+  behavior: matchMedia('(prefers-reduced-motion: reduce)').matches ? 'auto' : 'smooth',
+})
+
+// Real screens of the system, taken with made-up data (plates with I or O are never issued).
+function Shot({ name, lang, alt, first, className = '' }) {
+  return <img src={`/landing/${name}-${lang}.webp`} alt={alt} width="640" height="1385" decoding="async"
+    {...(first ? { fetchPriority: 'high' } : { loading: 'lazy' })} className={`block h-auto w-full ${className}`} />
 }
-
-function FaqItem({ q, a }) {
-  const [open, setOpen] = useState(false)
+function Phone({ className = '', ...shot }) {
   return (
-    <button aria-expanded={open} onClick={() => setOpen(o => !o)}
-      className="w-full text-left bg-surface-card border border-hairline rounded-xl px-6 py-5 hover:bg-surface-bone transition-colors">
-      <div className="flex items-center justify-between gap-4">
-        <p className="font-semibold text-ink text-sm">{q}</p>
-        <ChevronDown className={`w-4 h-4 text-ash flex-shrink-0 transition-transform ${open ? 'rotate-180' : ''}`} />
-      </div>
-      {open && <p className="text-charcoal text-sm mt-3 leading-relaxed text-left">{a}</p>}
-    </button>
-  )
-}
-
-/* ─── App preview mockups ─────────────────────────────── */
-function DashboardMockup() {
-  return (
-    <div className="rounded-xl overflow-hidden shadow-sm border border-black/10 bg-canvas select-none min-w-0">
-      {/* Browser chrome */}
-      <div className="bg-surface-bone border-b border-hairline px-3 py-2 flex items-center gap-2.5">
-        <div className="flex gap-1 flex-shrink-0">
-          <div className="w-2.5 h-2.5 rounded-full bg-stone" />
-          <div className="w-2.5 h-2.5 rounded-full bg-stone" />
-          <div className="w-2.5 h-2.5 rounded-full bg-stone" />
-        </div>
-        <div className="flex-1 bg-canvas rounded px-2.5 py-0.5 text-[9px] text-mute font-mono truncate">
-          app.digitaldepot.my/dashboard
-        </div>
-      </div>
-      {/* App */}
-      <div className="flex h-64 sm:h-72">
-        {/* Sidebar */}
-        <div className="w-24 sm:w-32 bg-surface-deep flex-shrink-0 flex flex-col">
-          <div className="px-2.5 py-2.5 border-b border-white/10">
-            <div className="flex items-center gap-1.5">
-              <div className="w-5 h-5 rounded bg-primary flex items-center justify-center flex-shrink-0">
-                <span className="text-white text-[7px] font-bold">DD</span>
-              </div>
-              <div className="min-w-0">
-                <p className="text-on-dark text-[8px] font-bold leading-tight">Digital Depot</p>
-                <p className="text-on-dark/60 text-[7px] truncate leading-tight">Bengkel Maju Jaya</p>
-              </div>
-            </div>
-          </div>
-          <div className="flex-1 p-1.5 space-y-0.5">
-            {[['Dashboard', true], ['Inventori', false], ['Pekerja', false], ['Tetapan', false]].map(([label, active]) => (
-              <div key={label} className={`flex items-center gap-1.5 px-2 py-1.5 rounded-md text-[8px] font-semibold ${active ? 'bg-on-dark text-ink' : 'text-on-dark/50'}`}>
-                <div className={`w-1 h-1 rounded-full flex-shrink-0 ${active ? 'bg-ink' : 'bg-white/25'}`} />
-                {label}
-              </div>
-            ))}
-          </div>
-          <div className="p-1.5 border-t border-white/10">
-            <div className="flex items-center gap-1.5 px-2 py-1.5 text-on-dark/60 text-[8px]">
-              <div className="w-1 h-1 rounded-full bg-white/15" /> Log Keluar
-            </div>
-          </div>
-        </div>
-        {/* Main */}
-        <div className="flex-1 bg-canvas p-3 overflow-hidden">
-          <div className="grid grid-cols-3 gap-1.5 mb-2.5">
-            {[['8', 'Kerja Aktif'], ['3', 'Siap Hari Ini'], ['RM 2.4k', 'Bulan Ini']].map(([v, l], i) => (
-              <div key={l} className={`rounded-lg p-2 border ${i === 2 ? 'bg-primary/5 border-primary/20' : 'bg-surface-card border-hairline'}`}>
-                <p className={`font-bold text-xs ${i === 2 ? 'text-primary' : 'text-ink'}`}>{v}</p>
-                <p className="text-mute text-[8px] mt-0.5">{l}</p>
-              </div>
-            ))}
-          </div>
-          <p className="text-mute text-[8px] font-bold uppercase tracking-wide mb-1.5">Kerja Semasa</p>
-          {[
-            { plate: 'WXX 1234', car: 'Toyota Vios',   stage: 'Cat',    cls: 'text-primary bg-primary/10' },
-            { plate: 'BYD 5678', car: 'Honda Civic',   stage: 'Dempul', cls: 'text-amber-700 bg-amber-50' },
-            { plate: 'VXD 9012', car: 'Perodua Myvi',  stage: 'Polish', cls: 'text-badge-success bg-emerald-50' },
-          ].map(({ plate, car, stage, cls }) => (
-            <div key={plate} className="card px-2.5 py-1.5 flex items-center justify-between mb-1">
-              <div>
-                <p className="plate text-[9px]">{plate}</p>
-                <p className="text-mute text-[8px]">{car}</p>
-              </div>
-              <span className={`text-[8px] font-bold px-1.5 py-0.5 rounded-full ${cls}`}>{stage}</span>
-            </div>
-          ))}
-        </div>
-      </div>
+    <div className={`rounded-[2.75rem] bg-ink p-2 shadow-2xl ${className}`}>
+      <div className="overflow-hidden rounded-[2.25rem] bg-canvas"><Shot {...shot} /></div>
     </div>
   )
 }
 
-function CustomerMockup() {
+function Brand() {
   return (
-    <div className="w-40 flex-shrink-0 select-none">
-      <div className="bg-surface-dark rounded-[1.75rem] p-1.5 shadow-2xl border border-white/10">
-        <div className="bg-canvas rounded-[1.25rem] overflow-hidden">
-          {/* Status bar */}
-          <div className="px-3 pt-2 pb-1 flex justify-between items-center">
-            <span className="text-ink text-[8px] font-bold">9:41</span>
-            <div className="flex gap-px items-end">
-              {[2, 3, 4, 3].map((h, i) => (
-                <div key={i} className={`w-0.5 rounded-sm ${i < 3 ? 'bg-ink' : 'bg-ink/25'}`} style={{ height: h * 2 }} />
-              ))}
-            </div>
-          </div>
-          {/* Header */}
-          <div className="border-b border-hairline px-3 py-2 flex items-center gap-1.5">
-            <div className="w-5 h-5 rounded-full bg-primary flex items-center justify-center flex-shrink-0">
-              <span className="text-white text-[7px] font-bold">B</span>
-            </div>
-            <div>
-              <p className="text-ink text-[8px] font-bold leading-tight">Bengkel Maju Jaya</p>
-              <p className="text-mute text-[7px] leading-tight">Semak Status Kenderaan</p>
-            </div>
-          </div>
-          {/* Search */}
-          <div className="px-2.5 py-2">
-            <div className="flex items-center gap-1 bg-surface-bone border border-hairline rounded-full px-2.5 py-1.5 text-[8px] text-mute">
-              <Search className="w-2 h-2" /> No. plat anda...
-            </div>
-          </div>
-          {/* Result */}
-          <div className="px-2.5 pb-3">
-            <div className="bg-ink rounded py-1.5 text-center mb-2 ring-1 ring-inset ring-white/15">
-              <p className="font-display text-white font-bold text-[11px] tracking-[0.12em]">WXX 1234</p>
-            </div>
-            <div className="card p-2 space-y-1.5">
-              {[
-                { s: 'Terima',      done: true,  cur: false },
-                { s: 'Ketuk & Tarik', done: true,  cur: false },
-                { s: 'Dempul',      done: true,  cur: true  },
-                { s: 'Cat Spray',   done: false, cur: false },
-                { s: 'Siap',        done: false, cur: false },
-              ].map(({ s, done, cur }) => (
-                <div key={s} className="flex items-center gap-1.5">
-                  <div className={`w-1.5 h-1.5 rounded-full flex-shrink-0 ${done ? 'bg-primary' : 'bg-hairline border border-hairline'}`} />
-                  <span className={`text-[7px] flex-1 leading-none ${done ? 'text-ink font-medium' : 'text-mute'}`}>{s}</span>
-                  {cur && <span className="text-primary text-[6px] font-bold">SEDANG</span>}
-                </div>
-              ))}
-            </div>
-          </div>
-        </div>
-      </div>
-    </div>
+    <span className="flex items-center gap-2.5">
+      <img src="/icon-192.png" alt="" width="32" height="32" className="h-8 w-8 rounded-[27%]" />
+      <span className="whitespace-nowrap font-display font-bold text-ink">Digital Depot</span>
+    </span>
   )
 }
 
-/* ─── data ─────────────────────────────────────────────── */
-const painPoints = [
-  {
-    icon: MessageSquare,
-    title: 'WhatsApp tak berhenti',
-    desc: '"Kereta saya dah siap ke?" — Layan pelanggan satu persatu setiap hari.',
-    fix:  'Portal status — pelanggan semak sendiri, tanpa ganggu anda.',
-  },
-  {
-    icon: BookOpen,
-    title: 'Nota & buku rekod berselerak',
-    desc: 'Kerja terselit dalam mesej, nota hilang, susah nak cari rekod lama.',
-    fix:  'Semua rekod dalam satu sistem, boleh cari pada bila-bila masa.',
-  },
-  {
-    icon: AlertTriangle,
-    title: 'Stok habis tengah kerja',
-    desc: 'Tiba-tiba kehabisan cat atau bahan — baru tahu masa nak guna.',
-    fix:  'Amaran automatik bila stok hampir habis, sebelum terlambat.',
-  },
-]
+const heading = 'font-display text-[1.75rem] font-bold leading-tight text-ink sm:text-[2.5rem]'
 
-const features = [
-  { icon: ClipboardList, title: 'Pengurusan Kerja',        desc: 'Jejak setiap kenderaan dari mula hingga siap. Tahu status setiap kerja pada bila-bila masa.' },
-  { icon: Smartphone,    title: 'Portal Status Pelanggan', desc: 'Pelanggan semak sendiri melalui link khas bengkel. Kurang call, lebih fokus kerja.' },
-  { icon: Package,       title: 'Inventori & Stok',        desc: 'Stok bahan ditolak automatik bila kerja disimpan. Amaran stok rendah sebelum kehabisan.' },
-  { icon: Users,         title: 'Pengurusan Pekerja',      desc: 'Jemput pekerja masuk sistem. Mereka nampak senarai kerja sahaja — kewangan, perbelanjaan dan gaji kekal untuk pemilik.' },
-  { icon: FileText,      title: 'Resit & Invois Digital',  desc: 'Jana resit profesional terus dari sistem. Pelanggan simpan sebagai PDF tanpa pencetak.' },
-  { icon: BarChart2,     title: 'Laporan Pendapatan',      desc: 'Lihat pendapatan bulanan, kerja tertunggak dan prestasi bengkel dalam satu pandangan.' },
-  { icon: Camera,        title: 'Gambar Sebelum & Selepas', desc: 'Lampir foto setiap peringkat kerja sebagai bukti kepada pelanggan dan rekod bengkel.' },
-  { icon: Clock,         title: 'Amaran Kerja Tertangguh', desc: 'Kerja yang lama tidak dikemas kini ditanda secara automatik, supaya tiada yang terlepas pandang.' },
-]
-
-const steps = [
-  { num: '01', title: 'Daftar Percuma',   desc: 'Buat akaun dalam masa 30 saat guna Google. Tiada kad kredit, tiada borang panjang.' },
-  { num: '02', title: 'Tetapkan Bengkel', desc: 'Namakan bengkel anda. Link status pelanggan terus sedia untuk dikongsi kepada pelanggan.' },
-  { num: '03', title: 'Mula Urus Kerja',  desc: 'Tambah kerja pertama dan jemput pekerja masuk. Sistem terus sedia digunakan.' },
-]
-
-const trialFeatures = [
-  'Rekod kenderaan (maks 30 kerja aktif)',
-  'Portal status pelanggan',
-  'Resit & invois digital (print / PDF)',
-  '1 akaun pekerja',
-  'Inventori (maks 20 item)',
-  'Laporan pendapatan & eksport CSV',
-]
-
-const proExtras = [
-  'Kerja, pekerja & inventori tanpa had',
-  'Sokongan keutamaan',
-]
-
-const earlyBirdFeatures = [
-  'Kerja & rekod kenderaan tanpa had',
-  'Portal status pelanggan',
-  'Pekerja & kod jemputan tanpa had',
-  'Resit & invois digital (print / PDF)',
-  'Inventori & pemantauan stok tanpa had',
-  'Laporan pendapatan & laporan harian',
-  'Eksport data (CSV / PDF)',
-]
-
-const faqs = [
-  { q: 'Apa yang berlaku selepas tempoh percuma?', a: 'Anda akan nampak peringatan dalam sistem sebelum tamat. Pendaftar awal (early bird) mendapat RM20/bulan selamanya selepas 12 bulan percuma (lihat Terma Perkhidmatan). Pendaftar biasa perlu naik taraf ke Pro (RM30/bulan) selepas 14 hari percubaan. Jika tidak, anda masih boleh buka dan urus kerja sedia ada tetapi tidak boleh tambah kerja baharu — data anda tidak dipadam.' },
-  { q: 'Apa had dalam percubaan percuma?', a: 'Semasa 14 hari percubaan, anda boleh rekod sehingga 30 kerja aktif, tambah 1 akaun pekerja, dan simpan sehingga 20 item inventori. Naik taraf ke Pro untuk semua had tanpa had.' },
-  { q: 'Sistem ini untuk jenis bengkel apa?', a: 'Digital Depot sesuai untuk pelbagai jenis bengkel kereta — bengkel cat & spray, ketuk & tarik, dempul, polish, servis umum dan lain-lain. Setiap bengkel boleh tetapkan peringkat kerja sendiri mengikut aliran kerja mereka.' },
-  { q: 'Boleh guna dari telefon?', a: 'Ya, Digital Depot direka khas untuk mudah alih. Berfungsi lancar di telefon, tablet dan komputer — tiada aplikasi perlu dimuat turun. Buka pelayar web, terus boleh guna.' },
-  { q: 'Adakah data bengkel saya selamat?', a: 'Data disimpan oleh Supabase di pusat data di Singapura, disulitkan semasa dihantar dan semasa disimpan. Setiap bengkel hanya boleh akses data sendiri, dan pekerja hanya nampak apa yang perlu untuk kerja mereka. Kami tidak menjual data anda; kami hanya kongsi dengan penyedia yang menjalankan sistem ini (Supabase untuk pangkalan data, Google untuk log masuk, ToyyibPay untuk bayaran). Butiran penuh dalam Notis Privasi.' },
-]
-
-/* ─── billing toggle component ───────────────────────── */
-function BillingToggle({ stats, loading }) {
-  const [annual, setAnnual] = useState(false)
-  const { t } = useLang()
-  const earlyBird = !loading && (stats?.workshops ?? 0) < 10
-  const spotsLeft = Math.max(0, 10 - (stats?.workshops ?? 0))
-  const freeFeatures = earlyBird ? earlyBirdFeatures : trialFeatures
-
-  const proMonthly = earlyBird ? 20 : 30
-  const proAnnual  = earlyBird ? 200 : 300
-  const proSaving  = earlyBird ? 40 : 60
-  const proPrice   = annual ? proAnnual : proMonthly
-  const proUnit    = annual ? 'tahun' : 'bulan'
-
-  return (
-    <div className="max-w-4xl mx-auto">
-
-      {/* ── Annual / Monthly toggle ── */}
-      <div className="flex items-center justify-center gap-3 mb-8">
-        <span className={`text-sm font-semibold transition-colors ${!annual ? 'text-ink' : 'text-mute'}`}>{t('land_monthly')}</span>
-        <button type="button" role="switch" onClick={() => setAnnual(a => !a)}
-          aria-label={t('land_annual')}
-          aria-checked={annual}
-          className={`relative flex-shrink-0 w-12 h-6 rounded-full transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary focus-visible:ring-offset-2 ${annual ? 'bg-primary' : 'bg-stone'}`}>
-          <span className={`absolute left-0.5 top-0.5 w-5 h-5 bg-white rounded-full shadow-sm transition-transform ${annual ? 'translate-x-6' : 'translate-x-0'}`} />
-        </button>
-        <span className={`inline-flex items-center gap-1.5 text-sm font-semibold transition-colors ${annual ? 'text-ink' : 'text-mute'}`}>
-          {t('land_annual')}
-          <span className="text-xs font-bold text-badge-success bg-emerald-50 border border-emerald-200 px-1.5 py-0.5 rounded-full whitespace-nowrap">
-            {t('land_save_rm')}{proSaving}
-          </span>
-        </span>
-      </div>
-
-      {/* ── Side-by-side cards ── */}
-      <div className="grid sm:grid-cols-2 gap-5">
-
-        {/* Free / Early Bird card */}
-        <div className="rounded-2xl overflow-hidden border-2 border-primary flex flex-col">
-          <div className="bg-primary px-5 py-3 flex items-center gap-2">
-            {earlyBird
-              ? <><Zap className="w-3.5 h-3.5 text-white flex-shrink-0" fill="white" />
-                  <span className="text-white font-bold text-sm">EARLY BIRD — {spotsLeft} tempat lagi</span></>
-              : <><Star className="w-3.5 h-3.5 text-white flex-shrink-0" />
-                  <span className="text-white font-bold text-sm">PERCUBAAN PERCUMA</span></>
-            }
-          </div>
-          <div className="bg-surface-card px-5 py-5 flex flex-col flex-1">
-            <div className="mb-4">
-              <div className="flex items-baseline gap-1.5 mb-1">
-                <span className="font-display font-bold text-4xl text-ink">RM 0</span>
-                <span className="text-mute text-sm">{earlyBird ? '/ 12 bulan' : '/ 14 hari'}</span>
-              </div>
-              <p className="text-charcoal text-sm leading-snug">
-                {earlyBird
-                  ? `Percuma penuh 12 bulan. Selepas itu, RM${proMonthly}/bulan selamanya.`
-                  : 'Cuba semua ciri tanpa komitmen. Tiada kad kredit diperlukan.'}
-              </p>
-            </div>
-            <div className="space-y-2 mb-5 flex-1">
-              {freeFeatures.map(f => (
-                <div key={f} className="flex items-start gap-1.5">
-                  <CheckCircle className="w-3.5 h-3.5 text-badge-success flex-shrink-0 mt-0.5" />
-                  <span className="text-xs text-charcoal leading-snug">{f}</span>
-                </div>
-              ))}
-              {!earlyBird && proExtras.map(f => (
-                <div key={f} className="flex items-start gap-1.5">
-                  <span className="text-stone text-xs flex-shrink-0 font-bold leading-none mt-0.5">—</span>
-                  <span className="text-xs text-mute leading-snug line-through">{f}</span>
-                </div>
-              ))}
-            </div>
-            <Link to="/register"
-              className="w-full inline-flex items-center justify-center gap-2 bg-primary hover:bg-primary-deep text-white font-bold rounded-full px-5 py-3 text-sm transition-colors">
-              {earlyBird ? 'Daftar Sekarang' : 'Cuba Percuma'} <ArrowRight className="w-3.5 h-3.5" />
-            </Link>
-          </div>
-        </div>
-
-        {/* Pro card */}
-        <div className="rounded-2xl overflow-hidden border border-hairline flex flex-col">
-          <div className="bg-surface-deep px-5 py-3 flex items-center justify-between gap-3">
-            <div className="flex items-center gap-2">
-              <span className="text-on-dark font-bold text-sm">Pro</span>
-            </div>
-            {earlyBird && (
-              <span className="text-[10px] text-on-dark/60 hidden sm:block">
-                Harga khas early bird
-              </span>
-            )}
-          </div>
-          <div className="bg-surface-bone px-5 py-5 flex flex-col flex-1">
-            <div className="mb-4">
-              <div className="flex items-baseline gap-1.5 mb-1">
-                <span className="font-display font-bold text-4xl text-ink">RM {proPrice}</span>
-                <span className="text-mute text-sm">/ {proUnit}</span>
-              </div>
-              {earlyBird && (
-                <p className="text-xs text-badge-success font-semibold mb-1">
-                  Harga awal selamanya — tidak akan naik
-                </p>
-              )}
-              <p className="text-charcoal text-sm leading-snug">
-                {earlyBird
-                  ? 'Semua ciri tanpa had — aktif selepas tempoh percuma.'
-                  : 'Semua ciri, tanpa had kerja, pekerja atau inventori.'}
-              </p>
-            </div>
-            <div className="space-y-2 mb-5 flex-1">
-              {(earlyBird ? earlyBirdFeatures : trialFeatures).map(f => (
-                <div key={f} className="flex items-start gap-1.5">
-                  <CheckCircle className="w-3.5 h-3.5 text-ash flex-shrink-0 mt-0.5" />
-                  <span className="text-xs text-mute leading-snug">{f}</span>
-                </div>
-              ))}
-              {proExtras.map(f => (
-                <div key={f} className="flex items-start gap-1.5">
-                  <span className="text-primary font-bold text-sm leading-none flex-shrink-0">+</span>
-                  <span className="text-xs text-charcoal leading-snug font-medium">{f}</span>
-                </div>
-              ))}
-            </div>
-            <Link to="/register"
-              className="w-full inline-flex items-center justify-center gap-2 bg-surface-deep hover:bg-ink text-on-dark font-bold rounded-full px-5 py-3 text-sm transition-colors">
-              Pilih Pro <ArrowRight className="w-3.5 h-3.5" />
-            </Link>
-            <p className="text-[10px] text-mute text-center mt-2">
-              Daftar dahulu, kemudian naik taraf di Tetapan → Langganan Pro.
-            </p>
-          </div>
-        </div>
-
-      </div>
-    </div>
-  )
-}
-
-/* ─── main component ────────────────────────────────────── */
 export function LandingPage() {
-  const stats     = usePlatformStats()
-  const loading   = stats === null
-  const earlyBird = !loading && (stats?.workshops ?? 0) < 10
-  const { t } = useLang()
+  const { t, lang, setLang } = useLang()
+  const c = LANDING[lang] ?? LANDING.ms
+  const stats = usePlatformStats()
+  // No count yet, or it failed to load (0): we don't know which offer applies, so the smaller one is shown.
+  const left  = stats?.workshops ? Math.max(0, 10 - stats.workshops) : null
+  const offer = left === null ? 'loading' : left > 0 ? 'early' : 'trial'
+  const price = c.price[left ? 'early' : 'trial']
+  const waNumber = BUSINESS.phone.replace(/\D/g, '').replace(/^0/, '60')
+
+  const signUp = (className = '') => (
+    <Link to="/register" className={`ui-primary min-h-12 px-7 text-base ${className}`}>
+      {c.cta[offer]} <ArrowRight className="h-4 w-4" aria-hidden="true" />
+    </Link>
+  )
+  const whatsApp = waNumber && (
+    <a href={`https://wa.me/${waNumber}?text=${encodeURIComponent(c.waText)}`} target="_blank" rel="noreferrer" className="ui-secondary min-h-12 px-6 text-base">
+      <WhatsAppIcon className="h-5 w-5" /> {c.whatsapp}
+    </a>
+  )
 
   return (
-    <div className="landing-page min-h-dvh bg-canvas">
-
-      {/* ── NAV ── */}
-      <nav className="sticky top-0 z-40 bg-canvas border-b border-hairline">
-        <div className="max-w-6xl mx-auto px-5 sm:px-8 py-3 flex items-center justify-between gap-2 sm:gap-4">
-          <div className="flex items-center gap-2.5">
-            <div className="w-8 h-8 rounded-lg bg-primary flex items-center justify-center flex-shrink-0">
-              <span className="font-display font-bold text-white text-xs">DD</span>
-            </div>
-            <span className="landing-brand font-display font-bold text-ink whitespace-nowrap">Digital Depot</span>
-          </div>
-          <div className="hidden lg:flex items-center gap-1">
-            {[[t('land_features'),'ciri'], [t('land_how'),'cara'], [t('land_pricing'),'harga'], [t('land_faq'),'faq']].map(([label, id]) => (
-              <button key={id} onClick={() => scrollTo(id)}
-                className="text-sm text-mute hover:text-ink px-3 py-2 rounded-full hover:bg-surface-bone transition-colors font-medium">
-                {label}
-              </button>
+    <div className="landing-page min-h-dvh overflow-x-clip bg-canvas">
+      <header className="sticky top-0 z-40 border-b border-hairline bg-canvas">
+        <div className="mx-auto flex max-w-6xl items-center gap-1 px-4 py-2 sm:gap-2 sm:px-8">
+          <Brand />
+          <nav className="ml-6 hidden flex-1 items-center lg:flex">
+            {c.nav.map(([id, label]) => (
+              <button key={id} type="button" onClick={() => goTo(id)} className="min-h-11 rounded-full px-4 text-sm font-medium text-charcoal transition-colors hover:text-ink">{label}</button>
             ))}
-          </div>
-          <div className="flex items-center gap-2">
-            <Link to="/login"
-              className="text-xs sm:text-sm whitespace-nowrap font-semibold text-charcoal hover:text-ink px-2 sm:px-4 py-3 rounded-xl hover:bg-surface-bone transition-colors">
-              {t('land_login')}
-            </Link>
-            <button onClick={() => scrollTo('harga')}
-              className="text-xs sm:text-sm font-bold bg-primary hover:bg-primary-deep text-white px-3 sm:px-5 py-3 rounded-xl whitespace-nowrap transition-colors">
-              {t('land_free')}
-            </button>
-          </div>
+          </nav>
+          <button type="button" onClick={() => setLang(lang === 'ms' ? 'en' : 'ms')} aria-label={t('lang_other')}
+            className="ml-auto inline-flex min-h-11 min-w-11 items-center justify-center gap-1.5 rounded-full px-2 text-sm font-semibold text-charcoal">
+            <Globe className="h-4 w-4 max-[359px]:hidden" aria-hidden="true" /> {lang === 'ms' ? 'EN' : 'BM'}
+          </button>
+          <Link to="/login" className="inline-flex min-h-11 items-center whitespace-nowrap rounded-full px-3 text-sm font-semibold text-primary">{c.login}</Link>
+          <Link to="/register" className="ui-primary hidden sm:inline-flex">{c.cta.loading}</Link>
         </div>
-      </nav>
+      </header>
 
       <main>
+        {/* The question every workshop hears, then the page that answers it */}
+        <section className="mx-auto max-w-6xl px-5 pt-12 text-center sm:px-8 sm:pt-20">
+          <h1 className="mx-auto max-w-4xl font-display text-[2.375rem] font-bold leading-[1.08] text-ink sm:text-6xl lg:text-7xl">
+            {c.title[0]} <span className="block text-primary">{c.title[1]}</span>
+          </h1>
+          <p className="mx-auto mt-5 max-w-2xl text-lg leading-relaxed text-charcoal sm:text-xl">{c.sub}</p>
+          <div className="mt-7 flex flex-col items-center justify-center gap-3 sm:flex-row">
+            {signUp()}
+            {whatsApp || <button type="button" onClick={() => goTo('ciri')} className="ui-secondary min-h-12 px-6 text-base">{c.see}</button>}
+          </div>
+          <p className="mt-4 min-h-5 text-sm text-mute [text-wrap:balance]">{offer === 'early' ? c.left(left) : c.noCard}</p>
 
-      {/* ── HERO ── */}
-      <section className="max-w-6xl mx-auto px-5 sm:px-8">
-        <div className="landing-hero">
-          {/* Text */}
-          <div className="min-w-0 text-left">
-            <div className="inline-flex items-center gap-2 bg-primary/10 border border-primary/20 text-primary text-[11px] sm:text-xs font-bold px-3 py-2 rounded-lg mb-6 tracking-wide">
-              <Zap className="w-3.5 h-3.5" fill="currentColor" />
-              {earlyBird ? 'EARLY BIRD — PERCUMA 12 BULAN' : 'PERCUMA 14 HARI · TIADA KAD KREDIT'}
+          <div className="relative mx-auto mt-10 max-w-5xl sm:mt-14">
+            <div className="hidden overflow-hidden rounded-[1.25rem] bg-ink p-2 shadow-2xl sm:mr-28 sm:block">
+              <img src={`/landing/desk-${lang}.webp`} alt={c.alt.desk} width="1600" height="1000" decoding="async" fetchPriority="high" className="block h-auto w-full rounded-xl" />
             </div>
-            <h1 className="font-display font-bold text-4xl sm:text-5xl text-ink leading-[1.1] mb-4">
-              Bengkel anda,<br />
-              <span className="text-primary">diurus cara digital.</span>
-            </h1>
-            <p className="text-charcoal text-base sm:text-lg leading-relaxed mb-7 max-w-lg">
-              Jejak kerja, pantau stok dan urus pekerja dalam satu sistem. Pelanggan semak status sendiri. Anda fokus buat kerja.
-            </p>
-            <div className="flex flex-col sm:flex-row gap-3 mb-5">
-              <button onClick={() => scrollTo('harga')}
-                className="ui-primary">
-                {earlyBird ? 'Daftar Percuma — 12 Bulan' : 'Cuba Percuma 14 Hari'} <ArrowRight className="w-4 h-4" />
-              </button>
-              <button onClick={() => scrollTo('ciri')}
-                className="ui-secondary">
-                Lihat Ciri-ciri
-              </button>
+            {/* On a phone only the top half of the screen shows; the white band below cuts it off. */}
+            <div className="mx-auto h-[25rem] w-[17.5rem] overflow-hidden px-1 pt-1 sm:absolute sm:-bottom-10 sm:right-0 sm:h-auto sm:w-60 sm:overflow-visible lg:w-64">
+              <Phone name="portal" lang={lang} alt={c.alt.portal} first />
             </div>
-            <div className="flex flex-wrap items-center gap-x-4 gap-y-2 text-xs text-mute">
-              {['Tiada kad kredit', 'Setup 5 minit', 'Batal bila-bila masa'].map(t => (
-                <span key={t} className="flex items-center gap-1.5">
-                  <CheckCircle className="w-3.5 h-3.5 text-badge-success" /> {t}
-                </span>
+          </div>
+        </section>
+
+        {/* Live totals. Left out when they could not be loaded. */}
+        {!(stats && !stats.jobs) && <section className="relative bg-surface-card sm:mt-24" aria-label={c.proof}>
+          <div className="mx-auto max-w-6xl px-5 py-12 text-center sm:px-8 sm:py-14">
+            <h2 className="font-display text-xl font-bold text-ink sm:text-2xl">{c.proof}</h2>
+            <dl className="mx-auto mt-7 grid max-w-3xl grid-cols-3 gap-4">
+              {['jobs', 'photos', 'paid'].map(key => (
+                <div key={key} className="flex flex-col-reverse justify-end gap-1.5">
+                  <dt className="text-xs leading-snug text-charcoal sm:text-base">{c.totals[key]}</dt>
+                  <dd className="font-display text-4xl font-bold leading-none text-ink sm:text-6xl">{stats?.jobs ? stats[key].toLocaleString('en-MY') : '–'}</dd>
+                </div>
               ))}
-            </div>
+            </dl>
+            <p className="mt-6 text-xs text-mute">{c.proofNote}</p>
           </div>
-          {/* A readable product preview, including at phone widths. */}
-          <div className="landing-preview">
-            <div className="mb-4 flex items-center justify-between text-xs text-mute">
-              <span className="font-semibold">Ruang kerja bengkel anda</span>
-              <span className="rounded-md border border-hairline bg-white/70 px-2 py-1">Pratonton</span>
-            </div>
-            <DashboardMockup />
-            <div className="mt-5 flex items-center gap-3">
-              <div className="flex h-10 w-10 flex-shrink-0 items-center justify-center rounded-xl bg-white text-primary"><Smartphone className="h-5 w-5" /></div>
-              <p className="text-xs leading-relaxed text-charcoal">Pelanggan semak status sendiri.<br /><strong className="font-semibold text-ink">Kurang panggilan. Lebih fokus.</strong></p>
-            </div>
-          </div>
-        </div>
-      </section>
+        </section>}
 
-      {/* ── LIVE STATS ── */}
-      <section className="border-y border-hairline bg-surface-card">
-        <div className="max-w-6xl mx-auto px-5 sm:px-8 py-8">
-          <p className="text-center text-xs font-bold text-mute uppercase tracking-widest mb-6">
-            Digital Depot Dalam Angka
-          </p>
-          <div className="grid grid-cols-2 sm:grid-cols-4 gap-6 sm:gap-10">
-            {[
-              [loading ? '—' : `${stats?.workshops ?? 0}`, 'Bengkel Berdaftar'],
-              [loading ? '—' : `${stats?.jobs ?? 0}`,      'Kenderaan Direkod'],
-              [loading ? '—' : `${stats?.paid ?? 0}`,      'Invois Diselesaikan'],
-              [loading ? '—' : `${stats?.photos ?? 0}`,    'Gambar Dimuat Naik'],
-            ].map(([val, label]) => (
-              <div key={label} className="text-center">
-                <p className="font-display font-bold text-3xl sm:text-4xl text-primary">{val}</p>
-                <p className="text-charcoal text-sm mt-1 font-medium">{label}</p>
+        <div id="ciri" className="mx-auto max-w-6xl space-y-6 px-4 py-16 sm:space-y-8 sm:px-8 sm:py-24">
+          {c.stories.map((s, i) => (
+            <section key={s.img} className="card grid items-center gap-8 overflow-hidden px-6 pt-8 sm:grid-cols-2 sm:gap-12 sm:px-14 sm:pt-14">
+              <div className={`sm:pb-14 ${i % 2 ? 'sm:order-2' : ''}`}>
+                <h2 className={heading}>{s.title}</h2>
+                <p className="mt-3 text-base leading-relaxed text-charcoal sm:text-lg">{s.body}</p>
+                <ul className="mt-5 space-y-2.5">
+                  {s.points.map(p => (
+                    <li key={p} className="flex gap-2.5 text-sm text-ink sm:text-base"><Check className="mt-0.5 h-5 w-5 flex-shrink-0 text-primary" aria-hidden="true" /> {p}</li>
+                  ))}
+                </ul>
               </div>
-            ))}
-          </div>
-        </div>
-      </section>
-
-      {/* ── PAIN SECTION ── */}
-      <section className="max-w-6xl mx-auto px-5 sm:px-8 py-16">
-        <div className="text-center mb-10">
-          <p className="text-xs font-bold text-mute uppercase tracking-widest mb-3">Masalah Biasa</p>
-          <h2 className="font-display font-bold text-3xl sm:text-4xl text-ink mb-3">
-            Masih guna cara lama?
-          </h2>
-          <p className="text-charcoal text-lg max-w-xl mx-auto">Kebanyakan bengkel masih guna WhatsApp, nota tangan dan agak-agak. Ada jalan yang lebih baik.</p>
-        </div>
-        <div className="grid sm:grid-cols-3 gap-5">
-          {painPoints.map(({ icon: Icon, title, desc, fix }) => (
-            <div key={title} className="card p-5">
-              <div className="w-10 h-10 rounded-full bg-surface-bone flex items-center justify-center mb-3">
-                <Icon className="w-5 h-5 text-charcoal" />
+              <div className="mx-auto h-80 w-64 overflow-hidden sm:h-[27rem] sm:w-72">
+                <Phone name={s.img} lang={lang} alt={c.alt[s.img]} className="shadow-none" />
               </div>
-              <h3 className="font-display font-bold text-ink text-base mb-1.5">{title}</h3>
-              <p className="text-mute text-sm leading-relaxed mb-3">{desc}</p>
-              <div className="flex items-start gap-1.5 pt-3 border-t border-hairline">
-                <CheckCircle className="w-3.5 h-3.5 text-badge-success flex-shrink-0 mt-0.5" />
-                <p className="text-charcoal text-xs font-medium leading-snug">{fix}</p>
-              </div>
-            </div>
+            </section>
           ))}
         </div>
-      </section>
 
-      {/* ── FEATURES ── */}
-      <section id="ciri" className="bg-surface-card border-y border-hairline">
-        <div className="max-w-6xl mx-auto px-5 sm:px-8 py-16">
-          <div className="text-center mb-10">
-            <p className="text-xs font-bold text-mute uppercase tracking-widest mb-3">Ciri-ciri</p>
-            <h2 className="font-display font-bold text-3xl sm:text-4xl text-ink mb-3">Semua yang bengkel anda perlukan</h2>
-            <p className="text-charcoal text-lg max-w-xl mx-auto">Direka untuk bengkel kereta Malaysia. Mudah digunakan, tiada latihan khas diperlukan.</p>
-          </div>
-          <div className="feature-grid">
-            {features.map(({ icon: Icon, title, desc }) => (
-              <div key={title} className="bg-canvas border border-hairline rounded-xl p-5 hover:shadow-sm hover:-translate-y-0.5 transition-all">
-                <div className="w-9 h-9 rounded-lg bg-primary/10 flex items-center justify-center mb-3">
-                  <Icon className="w-4 h-4 text-primary" />
+        <section className="mx-auto max-w-6xl px-5 pb-16 sm:px-8 sm:pb-24">
+          <h2 className={heading}>{c.moreTitle}</h2>
+          <ul className="mt-8 grid gap-x-10 gap-y-7 sm:grid-cols-2 lg:grid-cols-3">
+            {c.more.map(([key, title, body]) => (
+              <li key={key} className="flex gap-4">
+                <AppIcon icon={MORE_ICON[key][0]} tone={MORE_ICON[key][1]} />
+                <div>
+                  <h3 className="font-semibold text-ink">{title}</h3>
+                  <p className="mt-1 text-sm leading-relaxed text-charcoal">{body}</p>
                 </div>
-                <h3 className="font-display font-bold text-ink text-base mb-1.5">{title}</h3>
-                <p className="text-charcoal text-xs leading-relaxed">{desc}</p>
-              </div>
+              </li>
             ))}
-          </div>
-        </div>
-      </section>
+          </ul>
+        </section>
 
-      {/* ── SCREENSHOTS ── */}
-      <section className="max-w-6xl mx-auto px-5 sm:px-8 py-16">
-        <div className="text-center mb-10">
-          <p className="text-xs font-bold text-mute uppercase tracking-widest mb-3">Antara Muka</p>
-          <h2 className="font-display font-bold text-3xl sm:text-4xl text-ink mb-3">Tengok sendiri</h2>
-          <p className="text-charcoal text-lg max-w-xl mx-auto">Bersih, mudah dan berfungsi. Direka untuk digunakan di telefon mahupun komputer.</p>
-        </div>
-        <div className="flex flex-col sm:flex-row items-start gap-8">
-          <div className="flex-1 w-full">
-            <p className="text-xs font-bold text-mute uppercase tracking-wide mb-3">Dashboard Pemilik</p>
-            <DashboardMockup />
-            <p className="text-charcoal text-sm mt-3 text-center">Papan pemuka lengkap — kerja aktif, pendapatan, stok dan pekerja dalam satu tempat.</p>
+        <section className="bg-surface-card">
+          <div className="mx-auto max-w-4xl px-5 py-16 sm:px-8 sm:py-24">
+            <h2 className={heading}>{c.compareTitle}</h2>
+            <table className="mt-8 w-full text-left text-sm sm:text-base">
+              <thead>
+                <tr className="border-b border-hairline align-bottom text-xs font-semibold text-mute sm:text-sm">
+                  <td className="hidden sm:table-cell" />
+                  {c.compareHead.map((h, i) => <th key={h} scope="col" className={`w-1/2 pb-3 pr-3 font-semibold sm:w-1/3 ${i ? 'text-primary' : ''}`}>{h}</th>)}
+                </tr>
+              </thead>
+              {c.compare.map(([what, before, after]) => (
+                <tbody key={what} className="border-b border-hairline">
+                  <tr className="sm:hidden"><th scope="rowgroup" colSpan="2" className="pt-4 font-semibold text-ink">{what}</th></tr>
+                  <tr className="align-top">
+                    <th scope="row" className="hidden py-5 pr-4 font-semibold text-ink sm:table-cell">{what}</th>
+                    <td className="pb-4 pr-3 pt-1.5 text-charcoal sm:py-5"><span className="flex gap-2"><X className="mt-0.5 h-4 w-4 flex-shrink-0 text-ash sm:h-5 sm:w-5" aria-hidden="true" /> {before}</span></td>
+                    <td className="pb-4 pr-3 pt-1.5 font-medium text-ink sm:py-5"><span className="flex gap-2"><Check className="mt-0.5 h-4 w-4 flex-shrink-0 text-primary sm:h-5 sm:w-5" aria-hidden="true" /> {after}</span></td>
+                  </tr>
+                </tbody>
+              ))}
+            </table>
           </div>
-          <div className="flex justify-center sm:justify-start sm:flex-shrink-0">
-            <div>
-              <p className="text-xs font-bold text-mute uppercase tracking-wide mb-3 text-center">Portal Pelanggan (Telefon)</p>
-              <CustomerMockup />
-              <p className="text-charcoal text-sm mt-3 text-center max-w-[10rem]">Pelanggan semak status kenderaan sendiri.</p>
+        </section>
+
+        <section id="cara" className="mx-auto max-w-6xl px-5 py-16 sm:px-8 sm:py-24">
+          <h2 className={heading}>{c.stepsTitle}</h2>
+          <ol className="mt-8 grid gap-7 sm:grid-cols-3 sm:gap-10">
+            {c.steps.map(([title, body], i) => (
+              <li key={title} className="flex gap-4 sm:block">
+                <span className="flex h-9 w-9 flex-shrink-0 items-center justify-center rounded-full bg-primary/10 font-display font-bold text-primary" aria-hidden="true">{i + 1}</span>
+                <div className="sm:mt-4">
+                  <h3 className="font-display text-lg font-bold leading-snug text-ink">{title}</h3>
+                  <p className="mt-1.5 text-sm leading-relaxed text-charcoal sm:text-base">{body}</p>
+                </div>
+              </li>
+            ))}
+          </ol>
+        </section>
+
+        <section id="harga" className="bg-surface-card">
+          <div className="mx-auto max-w-4xl px-5 py-16 sm:px-8 sm:py-24">
+            <h2 className={heading}>{price.title}</h2>
+            <p className="mt-3 text-base text-charcoal sm:text-lg">{left === null ? c.noCard : price.sub(left)}</p>
+            <div className="mt-8 grid gap-8 rounded-2xl bg-canvas p-6 sm:grid-cols-2 sm:gap-12 sm:p-10">
+              <div>
+                <p className="flex items-baseline gap-2.5"><span className="font-display text-6xl font-bold leading-none text-ink">RM0</span><span className="text-sm text-charcoal">{price.unit}</span></p>
+                <p className="mt-4 leading-relaxed text-ink">{price.then}</p>
+                <p className="mt-2 text-sm leading-relaxed text-mute">{price.note}</p>
+                {signUp('mt-6 w-full')}
+              </div>
+              <div>
+                <h3 className="font-semibold text-ink">{left ? c.price.unlimited : c.price.all}</h3>
+                <ul className="mt-3 space-y-2.5">
+                  {c.price.list.map(f => <li key={f} className="flex gap-2.5 text-sm text-charcoal sm:text-base"><Check className="mt-0.5 h-5 w-5 flex-shrink-0 text-primary" aria-hidden="true" /> {f}</li>)}
+                </ul>
+              </div>
             </div>
+            <p className="mt-5 text-xs leading-relaxed text-mute">{c.price.fine} <Link to="/terma#bayaran" className="font-semibold text-primary underline underline-offset-2">{c.price.terms}</Link></p>
           </div>
-        </div>
-      </section>
+        </section>
 
-      {/* ── HOW IT WORKS ── */}
-      <section id="cara" className="bg-surface-card border-y border-hairline">
-        <div className="max-w-6xl mx-auto px-5 sm:px-8 py-16">
-          <div className="text-center mb-10">
-            <p className="text-xs font-bold text-mute uppercase tracking-widest mb-3">Cara Kerja</p>
-            <h2 className="font-display font-bold text-3xl sm:text-4xl text-ink mb-3">Mula dalam 3 langkah</h2>
-            <p className="text-charcoal text-lg">Sistem anda sedia dalam masa kurang dari 5 minit.</p>
-          </div>
-          <div className="grid sm:grid-cols-3 gap-8">
-            {steps.map(({ num, title, desc }, i) => (
-              <div key={num} className="relative text-center">
-                {i < steps.length - 1 && (
-                  <div className="hidden sm:block absolute top-7 left-[calc(50%+2rem)] right-0 border-t-2 border-dashed border-primary/30" />
-                )}
-                <div className="w-14 h-14 rounded-2xl bg-primary flex items-center justify-center mx-auto mb-4 relative z-10 shadow-sm">
-                  <span className="font-display font-bold text-white text-lg">{num}</span>
-                </div>
-                <h3 className="font-display font-bold text-ink text-lg mb-2">{title}</h3>
-                <p className="text-charcoal text-sm leading-relaxed">{desc}</p>
-              </div>
+        <section id="faq" className="mx-auto max-w-3xl px-4 py-16 sm:px-8 sm:py-24">
+          <h2 className={`px-1 ${heading}`}>{c.faqTitle}</h2>
+          <div className="card mt-8 divide-y divide-hairline">
+            {c.faq.map(([q, a]) => (
+              <details key={q} className="group">
+                <summary className="flex min-h-14 cursor-pointer list-none items-center justify-between gap-4 px-5 py-3 font-semibold text-ink [&::-webkit-details-marker]:hidden">
+                  {q} <ChevronDown className="h-5 w-5 flex-shrink-0 text-ash transition-transform group-open:rotate-180" aria-hidden="true" />
+                </summary>
+                <p className="px-5 pb-5 text-sm leading-relaxed text-charcoal sm:text-base">{a}</p>
+              </details>
             ))}
           </div>
-        </div>
-      </section>
+        </section>
 
-      {/* ── PRICING ── */}
-      <section id="harga" className="max-w-6xl mx-auto px-5 sm:px-8 py-16">
-        <div className="text-center mb-8">
-          <p className="text-xs font-bold text-mute uppercase tracking-widest mb-3">Harga</p>
-          <h2 className="font-display font-bold text-3xl sm:text-4xl text-ink mb-3">
-            {earlyBird ? 'Percuma 12 bulan untuk pendaftar awal' : 'Bermula dengan RM 0'}
-          </h2>
-          <p className="text-charcoal text-lg">
-            {earlyBird ? 'Daftar sekarang sebelum kehabisan tempat.' : 'Cuba percuma selama 14 hari. Naik taraf bila anda sedia.'}
-          </p>
-        </div>
-
-        {earlyBird && (
-          <div className="max-w-4xl mx-auto mb-6">
-            <div className="bg-amber-50 border border-amber-200 rounded-xl px-5 py-4 flex items-center gap-4">
-              <Zap className="w-5 h-5 text-amber-700 flex-shrink-0" fill="currentColor" />
-              <div className="flex-1">
-                <p className="text-amber-800 font-bold text-sm">
-                  Tawaran Pengguna Awal — {10 - (stats?.workshops ?? 0)} tempat lagi!
-                </p>
-                <p className="text-amber-700 text-xs mt-0.5">
-                  Daftar sekarang dan dapatkan <strong>PERCUMA 12 BULAN</strong>, kemudian RM20/bulan selamanya.
-                </p>
-              </div>
-              <span className="font-display font-bold text-2xl text-amber-700 flex-shrink-0">
-                {stats?.workshops ?? 0}/10
-              </span>
-            </div>
-          </div>
-        )}
-
-        <BillingToggle stats={stats} loading={loading} />
-        <p className="max-w-2xl mx-auto mt-6 text-center text-xs leading-relaxed text-mute">
-          Harga dalam Ringgit Malaysia ialah jumlah penuh yang anda bayar — tiada caj tambahan.
-          Bayaran melalui ToyyibPay (FPX atau kad); langganan aktif sebaik sahaja bayaran disahkan. Tiada pembaharuan automatik.{' '}
-          <Link to="/terma#bayaran" className="font-semibold text-primary underline underline-offset-2 hover:text-primary-deep">Terma bayaran &amp; bayaran balik</Link>
-        </p>
-      </section>
-
-      {/* ── TRUST STRIP ── */}
-      <section className="bg-surface-bone border-y border-hairline">
-        <div className="max-w-6xl mx-auto px-5 sm:px-8 py-12">
-          <div className="grid sm:grid-cols-3 gap-8 text-center">
-            {[
-              { icon: Shield,     title: 'Data Dilindungi',       desc: 'Disulitkan semasa dihantar dan disimpan. Kami tidak menjual data anda.' },
-              { icon: TrendingUp, title: 'Skala Mengikut Keperluan', desc: 'Dari 1 pekerja ke 20 — sistem kami membesar bersama bengkel anda.' },
-              { icon: Zap,        title: 'Berfungsi di Mana-mana', desc: 'Telefon, tablet atau komputer. Data disimpan dalam talian, sama di setiap peranti.' },
-            ].map(({ icon: Icon, title, desc }) => (
-              <div key={title}>
-                <div className="card w-10 h-10 flex items-center justify-center mx-auto mb-3">
-                  <Icon className="w-5 h-5 text-primary" />
-                </div>
-                <h3 className="font-semibold text-ink mb-1">{title}</h3>
-                <p className="text-charcoal text-sm">{desc}</p>
-              </div>
-            ))}
-          </div>
-        </div>
-      </section>
-
-      {/* ── FAQ ── */}
-      <section id="faq" className="max-w-3xl mx-auto px-4 py-16">
-        <div className="text-center mb-10">
-          <p className="text-xs font-bold text-mute uppercase tracking-widest mb-3">FAQ</p>
-          <h2 className="font-display font-bold text-3xl text-ink">Soalan Lazim</h2>
-        </div>
-        <div className="space-y-3">
-          {faqs.map(f => <FaqItem key={f.q} {...f} />)}
-        </div>
-      </section>
-
-      {/* ── FINAL CTA ── */}
-      <section className="bg-surface-deep">
-        <div className="max-w-3xl mx-auto px-4 py-16 text-center">
-          <p className="text-on-dark/50 text-sm font-semibold uppercase tracking-widest mb-4">Sedia bermula?</p>
-          <h2 className="font-display font-bold text-3xl sm:text-4xl text-on-dark mb-4">
-            Cuba percuma. Tiada risiko.
-          </h2>
-          <p className="text-on-dark/70 text-lg mb-8">
-            {earlyBird
-              ? 'Percuma 12 bulan untuk 10 bengkel pertama, semua ciri tanpa had. Tiada kad kredit.'
-              : '14 hari penuh untuk mencuba semua ciri. Tiada kad kredit.'}{' '}
-            <br className="hidden sm:block" />
-            Batal bila-bila masa.
-          </p>
-          <Link to="/register"
-            className="inline-flex items-center gap-2 bg-white hover:bg-canvas text-ink font-bold rounded-full px-10 py-4 text-base transition-colors">
-            Mulakan Percuma Sekarang <ArrowRight className="w-4 h-4" />
-          </Link>
-          <p className="text-on-dark/60 text-xs mt-4">Daftar dalam 30 saat · Guna Google · Tiada kad kredit</p>
-        </div>
-      </section>
-
-      <FeedbackWidget launcher />
-
+        <section className="mx-auto max-w-3xl px-5 pb-20 text-center sm:px-8 sm:pb-28">
+          <h2 className={heading}>{c.lastTitle}</h2>
+          <p className="mx-auto mt-3 max-w-xl text-base leading-relaxed text-charcoal sm:text-lg">{c.lastSub}</p>
+          <div className="mt-7 flex flex-col items-center justify-center gap-3 sm:flex-row">{signUp()}{whatsApp}</div>
+        </section>
+        <FeedbackWidget launcher />
       </main>
 
-      {/* ── FOOTER ── */}
-      <footer className="bg-surface-deep border-t border-white/5">
-        <div className="max-w-6xl mx-auto px-5 sm:px-8 py-10">
-          <div className="flex flex-col sm:flex-row items-start sm:items-center justify-between gap-6">
-            <div>
-              <div className="flex items-center gap-2.5 mb-2">
-                <div className="w-7 h-7 rounded-lg bg-primary flex items-center justify-center">
-                  <span className="font-display font-bold text-white text-[10px]">DD</span>
-                </div>
-                <span className="font-display font-bold text-on-dark">Digital Depot</span>
-              </div>
-              <p className="text-on-dark/60 text-xs max-w-xs">Sistem pengurusan bengkel digital untuk Malaysia. Mudah, pantas dan boleh dipercayai.</p>
-            </div>
-            <div className="flex flex-col sm:items-end gap-3">
-              <div className="flex items-center gap-5 text-on-dark/60 text-xs">
-                {[['Ciri-ciri','ciri'], ['Cara Kerja','cara'], ['Harga','harga'], ['FAQ','faq']].map(([label, id]) => (
-                  <button key={id} onClick={() => scrollTo(id)} className="hover:text-on-dark transition-colors">{label}</button>
-                ))}
-              </div>
-              <div className="flex items-center gap-3">
-                <Link to="/login" className="text-on-dark/60 hover:text-on-dark text-xs transition-colors">Log Masuk</Link>
-                <Link to="/register" className="bg-white hover:bg-canvas text-ink text-xs font-semibold px-4 py-2 rounded-full transition-colors">Daftar Percuma</Link>
-              </div>
-            </div>
+      <footer className="border-t border-hairline">
+        <div className="mx-auto flex max-w-6xl flex-col gap-5 px-5 pb-24 pt-8 text-xs text-mute sm:flex-row sm:items-start sm:justify-between sm:px-8 sm:pb-10">
+          <div className="space-y-2">
+            <Brand />
+            <p>© {new Date().getFullYear()} Digital Depot{BUSINESS.operator ? ` · ${t('legal_operator', { name: BUSINESS.operator })}` : ''}{BUSINESS.ssm ? ` (${BUSINESS.ssm})` : ''}</p>
+            <p>
+              <a href={`mailto:${BUSINESS.email}`} className="underline underline-offset-2">{BUSINESS.email}</a>
+              {BUSINESS.phone && <> · <a href={`tel:${BUSINESS.phone.replace(/[^\d+]/g, '')}`} className="underline underline-offset-2">{BUSINESS.phone}</a></>}
+              {BUSINESS.address && <> · {BUSINESS.address}</>}
+            </p>
           </div>
-          <div className="border-t border-white/5 mt-8 pt-6 flex flex-col sm:flex-row sm:items-start justify-between gap-4">
-            <div className="text-on-dark/60 text-xs space-y-1">
-              <p>© {new Date().getFullYear()} Digital Depot{BUSINESS.operator ? ` · ${t('legal_operator', { name: BUSINESS.operator })}` : ''}{BUSINESS.ssm ? ` (${BUSINESS.ssm})` : ''}</p>
-              <p>
-                <a href={`mailto:${BUSINESS.email}`} className="underline underline-offset-2 hover:text-on-dark">{BUSINESS.email}</a>
-                {BUSINESS.phone && <> · <a href={`tel:${BUSINESS.phone.replace(/[^\d+]/g, '')}`} className="underline underline-offset-2 hover:text-on-dark">{BUSINESS.phone}</a></>}
-                {BUSINESS.address && <> · {BUSINESS.address}</>}
-              </p>
-            </div>
-            <nav aria-label={t('land_legal_nav')} className="flex items-center gap-5 text-xs">
-              <Link to="/privasi" className="text-on-dark/60 hover:text-on-dark transition-colors">{t('legal_privacy')}</Link>
-              <Link to="/terma" className="text-on-dark/60 hover:text-on-dark transition-colors">{t('legal_terms')}</Link>
-            </nav>
-          </div>
+          <nav aria-label={t('land_legal_nav')} className="-ml-2 flex items-center sm:-mr-2">
+            <Link to="/privasi" className="inline-flex min-h-11 items-center px-2 underline underline-offset-2">{t('legal_privacy')}</Link>
+            <Link to="/terma" className="inline-flex min-h-11 items-center px-2 underline underline-offset-2">{t('legal_terms')}</Link>
+          </nav>
         </div>
       </footer>
     </div>

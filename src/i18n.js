@@ -595,15 +595,6 @@ export const translations = {
     wk_invite_hint:  'Kongsi kod ini dengan pekerja. Mereka perlu daftar akaun dahulu, kemudian masukkan kod semasa log masuk pertama kali.',
 
     /* landing page */
-    land_login:    'Log Masuk',
-    land_free:     'Cuba Percuma',
-    land_features: 'Ciri-ciri',
-    land_how:      'Cara Kerja',
-    land_pricing:  'Harga',
-    land_faq:      'FAQ',
-    land_monthly:  'Bulanan',
-    land_annual:   'Tahunan',
-    land_save_rm:  'Jimat RM',
 
     /* stale / last-updated */
     cv_updated:       'Dikemaskini',
@@ -1610,15 +1601,6 @@ export const translations = {
     wk_invite_hint:    'Share this code with your worker. They need to create an account first, then enter the code on first login.',
 
     /* landing page */
-    land_login:    'Sign In',
-    land_free:     'Try Free',
-    land_features: 'Features',
-    land_how:      'How It Works',
-    land_pricing:  'Pricing',
-    land_faq:      'FAQ',
-    land_monthly:  'Monthly',
-    land_annual:   'Annual',
-    land_save_rm:  'Save RM',
 
     /* stale / last-updated */
     cv_updated:       'Updated',

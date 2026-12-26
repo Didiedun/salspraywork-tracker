@@ -172,23 +172,12 @@ body {
   .app-drawer::backdrop { background: rgb(17 24 27 / .5); }
   .ui-empty { @apply card px-6 py-14 text-center; }
   .ui-skeleton { @apply animate-pulse rounded-lg bg-surface-bone; }
-  .landing-page section[id] { scroll-margin-top: 5rem; }
-  .landing-hero { @apply grid items-center gap-12 pb-16 pt-12 lg:grid-cols-[1fr_1.05fr] lg:gap-10 lg:pb-20 lg:pt-20; }
-  /* Capped so "diurus cara digital." (7.3em wide) stays on one line in the hero column. */
-  .landing-hero h1 { font-size: clamp(2.5rem, 4.8vw, 4.2rem); line-height: 1.02; letter-spacing: -.01em; margin-bottom: 1.25rem; }
-  .landing-preview { @apply relative min-w-0 rounded-[1.75rem] border border-hairline bg-surface-bone p-4 sm:p-6; }
-  .landing-page .feature-grid { @apply grid gap-0 overflow-hidden rounded-2xl border border-hairline sm:grid-cols-2; }
-  .landing-page .feature-grid > div { @apply rounded-none border-0 border-b border-hairline bg-transparent p-6 shadow-none last:border-b-0 sm:p-8; }
-  .landing-page .feature-grid > div:nth-child(odd) { @apply sm:border-r; }
-  .landing-page .feature-grid > div h3 { @apply text-base; }
-  .landing-page .feature-grid > div p { @apply text-sm leading-relaxed; }
   .auth-panel { background: theme('colors.surface-deep'); }
   .auth-panel h2 { font-size: clamp(2.75rem, 4.2vw, 4.75rem); line-height: 1.02; letter-spacing: -.01em; }
 }
 @media (max-width: 639px) {
   input:not([type='checkbox']):not([type='radio']), select, textarea { font-size: 16px; }
   .app-shell .app-page { padding-bottom: 8.5rem; }
-  .landing-page nav .landing-brand { font-size: .875rem; }
 }
 @media (prefers-reduced-motion: reduce) {
   *, *::before, *::after { animation-duration: .01ms !important; animation-iteration-count: 1 !important; transition-duration: .01ms !important; scroll-behavior: auto !important; }
