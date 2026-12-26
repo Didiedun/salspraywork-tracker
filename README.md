@@ -65,6 +65,15 @@ go in before the deploy; the fourth only after it.
 
 `tests/employee-self-service.test.mjs` and `tests/public-lookup.test.mjs` cover them.
 
+## Payment records (27 Dec 2026)
+
+`supabase/migrations/20261227180000_payment_records.sql` works with the older frontend, so
+run it **before** deploying the one that reads it. A trigger on `jobs` writes a `payments`
+row (amount, method, time) whenever someone using the app raises what a job has received,
+and an online payment gets ToyyibPay's own payment time. The daily report
+(`src/lib/daily.js`) reads those rows and `refunds`. Money received before the migration
+gets no date; the report says how much that is. `tests/daily-report.test.mjs` covers it.
+
 ## Privacy Notice, Terms and business details
 
 - `/privasi` and `/terma` show the Privacy Notice and Terms of Service in Bahasa

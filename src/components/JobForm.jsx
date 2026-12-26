@@ -1,4 +1,5 @@
 import { useDialogFocus } from '../hooks/useDialogFocus'
+import { received } from '../lib/daily'
 import { useState, useEffect, useRef } from 'react'
 import { X, Save, Plus, Trash2, UserCheck, Package, ChevronRight } from 'lucide-react'
 import { underWarranty, warrantyEnd } from '../lib/warranty'
@@ -59,6 +60,12 @@ export function JobForm({ initial, onSave, onDelete, onClose, title, jobs = [] }
   } : { ...EMPTY, stage: stages[0]?.value || 'ready' })
   // The column arrives with migration 20261226120000; hide the field until it is there.
   const hasWarranty = [initial, ...jobs].some(j => j && 'warranty_until' in j)
+  // Money that comes in with this save. The database records it as received today; how it was
+  // paid is asked right under the amounts.
+  const [before] = useState(() => initial && { ...initial, downpayment: Number(initial.downpayment) || 0, paid: !!initial.paid })
+  const [method, setMethod] = useState('cash')
+  const typed = { total_amount: parseFloat(form.total_amount) || 0, discount: parseFloat(form.discount) || 0, downpayment: parseFloat(form.downpayment) || 0, paid: !!form.paid }
+  const moneyIn = Math.round((received(typed) - (before ? received(before) : 0)) * 100) / 100
   const [saving, setSaving]         = useState(false)
   const [deleting, setDeleting]     = useState(false)
   const [err, setErr]               = useState('')
@@ -164,10 +171,12 @@ export function JobForm({ initial, onSave, onDelete, onClose, title, jobs = [] }
         notes:          form.notes.trim(),
         total_amount:   form.total_amount  ? parseFloat(form.total_amount)  : null,
         discount:       form.discount      ? parseFloat(form.discount)      : 0,
-        downpayment:    form.downpayment   ? parseFloat(form.downpayment)   : 0,
         type:           form.type,
         stage:          form.stage,
-        paid:           form.paid,
+        // Only what was changed here: an online payment may have arrived while the form was open.
+        ...(typed.downpayment !== before?.downpayment && { downpayment: typed.downpayment }),
+        ...(typed.paid !== before?.paid && { paid: typed.paid }),
+        ...(moneyIn > 0 && { payment_method: method }),
         archived:       form.archived,
         date_in:           form.date_in           || null,
         est_completion:    form.est_completion    || null,
@@ -355,6 +364,18 @@ export function JobForm({ initial, onSave, onDelete, onClose, title, jobs = [] }
               })()}
 
               <Toggle checked={form.paid} onToggle={(val) => setForm(f => ({ ...f, paid: val }))} label={t('form_paid')} />
+
+              {moneyIn > 0 && (
+                <div>
+                  <p className="mb-2 text-sm text-charcoal" role="status">{t('form_money_in', { amount: money(moneyIn) })}</p>
+                  <div className="segmented w-full" role="group" aria-label={t('pay_method')}>
+                    {[['cash', 'pay_cash'], ['duitnow', 'pay_duitnow'], ['other', 'eod_other']].map(([val, label]) => (
+                      <button key={val} type="button" aria-pressed={method === val} onClick={() => setMethod(val)}
+                        className={`segmented-item ${method === val ? 'segmented-item-on' : ''}`}>{t(label)}</button>
+                    ))}
+                  </div>
+                </div>
+              )}
             </section>
 
             {/* 3 — Schedule & stage */}

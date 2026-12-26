@@ -26,6 +26,8 @@ before(async () => {
   await db.exec(`GRANT ALL ON ALL TABLES IN SCHEMA public TO service_role;
     GRANT SELECT, INSERT, UPDATE, DELETE ON ALL TABLES IN SCHEMA public TO authenticated;`)
   await db.exec(await readFile(new URL('../supabase/migrations/20260925002920_payment_settlement_integrity.sql', import.meta.url), 'utf8'))
+  // Replaces the settlement function; every guarantee below must still hold.
+  await db.exec(await readFile(new URL('../supabase/migrations/20261227180000_payment_records.sql', import.meta.url), 'utf8'))
   await db.query('INSERT INTO workshops(id, owner_id, name) VALUES ($1, $2, $3)', [workshopId, ownerId, 'Test Workshop'])
   await db.query('INSERT INTO jobs(id, workshop_id, total_amount, discount, downpayment) VALUES ($1, $2, 100, 10, 20)', [jobId, workshopId])
   await db.exec('SET ROLE service_role')
