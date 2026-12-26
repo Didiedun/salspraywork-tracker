@@ -8,7 +8,7 @@ import { paymentStatus, SPRAY_STAGES } from '../constants'
 import { useLang } from '../context/LanguageContext'
 import { WhatsAppIcon } from './icons'
 import { Lightbox } from './Lightbox'
-import { Search, Car, FileText, Image, Phone, Printer, ArrowLeftRight, Wrench, RefreshCw, Globe, Clock, CheckCircle2, CalendarClock } from 'lucide-react'
+import { Search, Car, FileText, Image, Phone, Printer, ArrowLeftRight, Wrench, RefreshCw, Globe, Clock, CheckCircle2, CalendarClock, Star } from 'lucide-react'
 
 function timeAgo(dateStr, lang) {
   if (!dateStr) return null
@@ -56,6 +56,7 @@ export function CustomerView() {
   const [showReceipt, setShowReceipt] = useState(false)
   const [payLoading, setPayLoading]   = useState(false)
   const [payError, setPayError]       = useState('')
+  const [copied, setCopied] = useState(false)
 
   const payOnline = async (jobId) => {
     setPayLoading(true); setPayError('')
@@ -90,6 +91,12 @@ export function CustomerView() {
       .then(({ data, error }) => (error ? fallback() : data))
       .then((w) => { setWorkshop(w || null); setWsLoading(false) }, () => setWsLoading(false))
   }, [slug])
+
+  const copyAccount = async () => {
+    try { await navigator.clipboard.writeText(workshop.bank_account.replace(/\D/g, '')) } catch { return }
+    setCopied(true)
+    setTimeout(() => setCopied(false), 2000)
+  }
 
   const search = async (e) => {
     e.preventDefault()
@@ -358,6 +365,19 @@ export function CustomerView() {
                         )}
                       </>
                     )}
+                    {workshop.bank_account && (
+                      <div className="mt-3 flex items-center justify-between gap-3 rounded-xl border border-hairline bg-surface-card px-4 py-3">
+                        <div className="min-w-0">
+                          <p className="text-xs font-semibold text-mute">{t('bank_transfer_to')}</p>
+                          <p className="mt-0.5 break-words font-bold tabular-nums text-ink">{workshop.bank_account}</p>
+                          <p className="text-xs text-charcoal">{[workshop.bank_name, workshop.bank_holder].filter(Boolean).join(' · ')}</p>
+                        </div>
+                        <button type="button" onClick={copyAccount}
+                          className="min-h-11 flex-shrink-0 rounded-full border border-hairline bg-canvas px-4 text-xs font-semibold text-primary transition-colors hover:bg-surface-bone">
+                          {copied ? t('copied') : t('copy')}
+                        </button>
+                      </div>
+                    )}
                   </>
                 )}
               </div>
@@ -413,6 +433,13 @@ export function CustomerView() {
               </div>
             )}
 
+            {isDone && workshop.review_url && (
+              <a href={workshop.review_url} target="_blank" rel="noreferrer"
+                className="flex min-h-12 items-center justify-center gap-2 rounded-full border border-hairline bg-surface-card px-4 text-sm font-semibold text-ink transition-colors hover:bg-surface-bone">
+                <Star className="h-4 w-4 text-amber-600" aria-hidden="true" /> {t('review_give')}
+              </a>
+            )}
+
             <div className="grid grid-cols-2 gap-3">
               {wsWaNum && (
                 <a href={`https://wa.me/${wsWaNum}?text=${encodeURIComponent(t('wa_msg') + ' ' + job.plate)}`}
@@ -464,7 +491,7 @@ export function CustomerView() {
               )}
             </div>
             <p className="text-on-dark-mute text-xs">
-              {t('cv_powered')} · <Link to="/privasi" className="underline underline-offset-2 hover:text-on-dark">{t('legal_privacy')}</Link>
+              <Link to="/" className="underline underline-offset-2 hover:text-on-dark">{t('cv_powered')}</Link> · <Link to="/privasi" className="underline underline-offset-2 hover:text-on-dark">{t('legal_privacy')}</Link>
             </p>
           </div>
         </div>

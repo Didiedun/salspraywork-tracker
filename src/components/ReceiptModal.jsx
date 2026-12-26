@@ -2,6 +2,7 @@ import { useEffect } from 'react'
 import { createPortal } from 'react-dom'
 import { paymentStatus, PAYMENT_COLOR } from '../constants'
 import { useLang } from '../context/LanguageContext'
+import { bankLine } from '../lib/workshop'
 import { X, Printer } from 'lucide-react'
 
 function makeInvNo(job) {
@@ -161,6 +162,10 @@ function InvoiceBody({ job, workshop, t }) {
       </div>
 
       <hr style={S.hr} />
+
+      {!settled && bankLine(workshop) && (
+        <p style={{ fontSize: 13, color: '#2A3337', marginBottom: 12 }}>{t('bank_transfer_to')}: <strong>{bankLine(workshop)}</strong></p>
+      )}
 
       {/* Thank you */}
       <p style={{ fontSize: 13, color: '#2A3337' }}>

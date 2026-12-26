@@ -1,6 +1,7 @@
 import { useState, useRef, useEffect } from 'react'
 import { Link, useLocation } from 'react-router-dom'
 import { useApp } from '../context/AppContext'
+import { isAccountNumber, webLink } from '../lib/workshop'
 import { useLang } from '../context/LanguageContext'
 import { useNotify } from '../context/NotifyContext'
 import { useStages } from '../hooks/useStages'
@@ -317,6 +318,8 @@ function PaymentGatewayCard() {
 const LOGO_EXT = { 'image/jpeg': 'jpg', 'image/png': 'png', 'image/webp': 'webp', 'image/gif': 'gif' }
 
 // Storage path of a logo we uploaded ("logos/…"); anything else is never deleted.
+const EXTRA = [['bank_name', 'text'], ['bank_account', 'numeric'], ['bank_holder', 'text'], ['review_url', 'url']]
+
 const logoPath = (url) => attachmentPath(url, ['logos'])
 
 export function WorkshopSettings() {
@@ -328,6 +331,9 @@ export function WorkshopSettings() {
   const [address, setAddress]     = useState(workshop?.address   || '')
   const [instagram, setInstagram] = useState(workshop?.instagram || '')
   const [tiktok, setTiktok]       = useState(workshop?.tiktok     || '')
+  // Null until 20261226130000_bank_and_review.sql adds the columns; the fields stay hidden.
+  const [extra, setExtra] = useState(() => workshop && 'bank_account' in workshop
+    ? Object.fromEntries(EXTRA.map(([key]) => [key, workshop[key] || ''])) : null)
   const [saving, setSaving]       = useState(false)
   const [uploading, setUploading] = useState(false)
   const [logoSaved, setLogoSaved] = useState(false)
@@ -384,11 +390,15 @@ export function WorkshopSettings() {
 
   const handleSave = async (e) => {
     e.preventDefault()
-    setSaving(true); setError(''); setSaved(false)
+    setError(''); setSaved(false)
+    const more = extra && Object.fromEntries(EXTRA.map(([key]) => [key, extra[key].trim() || null]))
+    if (more?.bank_account && !isAccountNumber(more.bank_account)) { setError(t('st_bank_account_bad')); return }
+    if (more?.review_url && !(more.review_url = webLink(more.review_url))) { setError(t('st_review_bad')); return }
+    setSaving(true)
     try {
       const { error: err } = await supabase
         .from('workshops')
-        .update({ name: name.trim(), phone: phone.trim(), address: address.trim() || null, instagram: instagram.trim().replace(/^@/, '') || null, tiktok: tiktok.trim().replace(/^@/, '') || null })
+        .update({ name: name.trim(), phone: phone.trim(), address: address.trim() || null, instagram: instagram.trim().replace(/^@/, '') || null, tiktok: tiktok.trim().replace(/^@/, '') || null, ...more })
         .eq('id', workshop.id)
       if (err) throw err
       await reloadWorkshop()
@@ -535,6 +545,21 @@ export function WorkshopSettings() {
           <input id="ws-tiktok" value={tiktok} onChange={e => setTiktok(e.target.value)}
             placeholder={t('st_tiktok_ph')} className={inputCls} />
         </div>
+
+        {extra && (
+          <div className="space-y-4 border-t border-hairline pt-4">
+            <p className="text-xs text-mute">{t('st_extra_hint')}</p>
+            {EXTRA.map(([key, inputMode]) => (
+              <div key={key}>
+                <label htmlFor={`ws-${key}`} className="text-xs font-semibold text-charcoal block mb-1.5">{t(`st_${key}`)}</label>
+                <input id={`ws-${key}`} value={extra[key]} onChange={e => setExtra(x => ({ ...x, [key]: e.target.value }))}
+                  inputMode={inputMode} maxLength={key === 'bank_name' ? 60 : key === 'review_url' ? 480 : 100}
+                  placeholder={t(`st_${key}_ph`)} className={inputCls} />
+              </div>
+            ))}
+            {error && <p role="alert" className="text-red-700 text-xs bg-red-50 border border-red-200 rounded-md px-3 py-2">{error}</p>}
+          </div>
+        )}
 
         {saved && <p className="text-badge-success text-xs bg-green-50 border border-green-200 rounded-md px-3 py-2">{t('st_saved')}</p>}
 

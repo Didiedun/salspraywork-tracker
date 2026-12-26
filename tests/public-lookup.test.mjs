@@ -159,3 +159,22 @@ test('new functions run with fixed search paths; the lookup runs as the table ow
     ['legal_acceptance_time', false], ['mask_person_name', false], ['track_jobs', true], ['workshop_public', true]])
   for (const r of rows) assert.deepEqual(r.proconfig, ['search_path=""'], r.proname)
 })
+
+test('bank details and the review link: safe to run twice, https only, shown to customers', async () => {
+  await db.exec('RESET ROLE')
+  const sql = await migration('20261226130000_bank_and_review.sql')
+  await db.exec(sql); await db.exec(sql)
+  const slug = (await one('SELECT slug FROM workshops WHERE id = $1', [wsA])).slug
+  const before = await lookup(slug)
+  assert.equal(before.bank_account, null)
+  for (const bad of ['javascript:alert(1)', 'http://g.page/x', `https://${'x'.repeat(500)}`])
+    await assert.rejects(db.query('UPDATE workshops SET review_url = $1 WHERE id = $2', [bad, wsA]), /check constraint/)
+  await assert.rejects(db.query(`UPDATE workshops SET bank_account = '<b>1234567</b>' WHERE id = $1`, [wsA]), /check constraint/)
+  await db.query(`UPDATE workshops SET bank_name = 'Bank Contoh', bank_account = '1234 5678', bank_holder = 'Contoh', review_url = 'https://g.page/r/x' WHERE id = $1`, [wsA])
+  await as('anon')
+  const w = await lookup(slug)
+  assert.deepEqual([w.bank_name, w.bank_account, w.bank_holder, w.review_url], ['Bank Contoh', '1234 5678', 'Contoh', 'https://g.page/r/x'])
+  assert.deepEqual(Object.keys(w).sort(), ['address', 'bank_account', 'bank_holder', 'bank_name', 'instagram', 'logo_url', 'name', 'online_payments', 'phone', 'review_url', 'slug', 'stages', 'tiktok'])
+  assert.equal(w.online_payments, true)
+  await db.exec('RESET ROLE')
+})

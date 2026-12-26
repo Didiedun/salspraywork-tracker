@@ -3,6 +3,7 @@ import { createClient } from 'https://esm.sh/@supabase/supabase-js@2.117.1'
 import { corsHeaders, corsResponse } from '../_shared/cors.ts'
 import { createCheckout } from '../_shared/create-checkout.ts'
 import { returnUrl, sandboxAllowed } from '../_shared/toyyibpay.ts'
+import { publishableKey, secretKey as supabaseSecretKey } from '../_shared/keys.ts'
 
 // Prices are server-side only — never trust an amount from the client.
 // Matches the landing page: early bird RM20/200, standard RM30/300.
@@ -21,7 +22,7 @@ serve(async (req) => {
 
     const supabase = createClient(
       Deno.env.get('SUPABASE_URL')!,
-      Deno.env.get('SUPABASE_ANON_KEY')!,
+      publishableKey(key => Deno.env.get(key)),
       { global: { headers: { Authorization: authHeader } } }
     )
 
@@ -56,7 +57,7 @@ serve(async (req) => {
 
     const serviceClient = createClient(
       Deno.env.get('SUPABASE_URL')!,
-      Deno.env.get('SUPABASE_SERVICE_ROLE_KEY')!,
+      supabaseSecretKey(key => Deno.env.get(key)),
     )
 
     const checkout = await createCheckout(serviceClient, {

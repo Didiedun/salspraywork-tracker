@@ -5,6 +5,7 @@ import { myrToSen, outstandingSen, billText, returnUrl, readGatewayResponse, cal
 import { handleCallback } from '../supabase/functions/payment-callback/handler.ts'
 import { handleCheck } from '../supabase/functions/check-payment/handler.ts'
 import { createCheckout } from '../supabase/functions/_shared/create-checkout.ts'
+import { confirmOpenPayments } from '../src/lib/payments.js'
 
 const id = '00000000-0000-4000-8000-000000000001'
 const payment = { id, purpose: 'subscription_monthly', status: 'pending', currency: 'MYR', amount_original: '30.00', gateway_sandbox: true }
@@ -182,6 +183,7 @@ function checkClient({ owner = ownerId, pending = [jobPayment], rpcError = null 
         select() { return query }, eq() { return query }, not() { return query }, order() { return query },
         limit: async () => ({ data: pending, error: null }),
         single: async () => ({ data: rows[table] ?? null }),
+        maybeSingle: async () => ({ data: rows[table] ?? null }),
         update(value) { actions.push({ table, value }); return query },
         then(resolve) { resolve({ error: null }) },
       }
@@ -191,8 +193,8 @@ function checkClient({ owner = ownerId, pending = [jobPayment], rpcError = null 
   }
 }
 const userClient = (userId = ownerId) => () => ({ auth: { getUser: async () => ({ data: { user: userId ? { id: userId } : null }, error: null }) } })
-const checkRequest = (headers = { Authorization: 'Bearer token' }) =>
-  new Request('https://example.com/check-payment', { method: 'POST', headers, body: JSON.stringify({ job_id: id }) })
+const checkRequest = (headers = { Authorization: 'Bearer token' }, body = { job_id: id }) =>
+  new Request('https://example.com/check-payment', { method: 'POST', headers, body: JSON.stringify(body) })
 const liveTx = { billpaymentStatus: '1', billpaymentAmount: '30.00' }
 
 test('status check requires a signed-in owner of the job', async () => {
@@ -227,4 +229,48 @@ test('status check blocks sandbox bills unless the project allows test payments'
   assert.deepEqual(await response.json(), { checked: 1, settled: [], unavailable: false })
   assert.equal(client.actions[0].value.gateway_status, 'sandbox_blocked')
   assert.equal(client.actions.some(a => a.name), false)
+})
+
+test('a callback sent as multipart settles like a web form', async t => {
+  const client = callbackClient({ ...payment, gateway_sandbox: false })
+  const form = new FormData()
+  for (const [key, value] of signed()) form.append(key, value)
+  const response = await handleCallback(request(form), client, env, async () => Response.json([transaction]))
+  assert.equal(response.status, 200)
+  assert.ok(client.actions.some(a => a.name === 'settle_toyyibpay_payment'))
+  form.set('hash', '0'.repeat(32))
+  assert.equal((await handleCallback(request(form), callbackClient(), env, () => t.fail('no provider call'))).status, 401)
+})
+
+// The app asks this by itself when the owner opens it, so a lost callback repairs itself.
+const auto = (client, fetcher) => handleCheck(checkRequest(undefined, {}), { userClient: userClient(), serviceClient: client, env, fetcher })
+test('checking without a job confirms a plan payment whose callback was lost', async () => {
+  const client = checkClient({ pending: [{ ...jobPayment, purpose: 'subscription_monthly', jobs: null }] })
+  assert.deepEqual(await (await auto(client, async () => Response.json([liveTx]))).json(), { checked: 1, settled: [30], unavailable: false })
+  assert.equal(client.actions[0].name, 'settle_toyyibpay_payment')
+})
+test('checking without a job never adds money to a job already marked paid', async () => {
+  const job = paid => ({ ...jobPayment, purpose: 'job', jobs: { paid } })
+  const paidByHand = checkClient({ pending: [job(true)] })
+  assert.deepEqual(await (await auto(paidByHand, () => { throw new Error('Unexpected provider call') })).json(), { checked: 0, settled: [], unavailable: false })
+  assert.deepEqual(paidByHand.actions, [])
+  const open = checkClient({ pending: [job(false)] })
+  assert.deepEqual((await (await auto(open, async () => Response.json([liveTx]))).json()).settled, [30])
+})
+test('checking without a job is refused for someone who owns no workshop', async () => {
+  const stranger = checkClient({ owner: 'someone-else' })
+  assert.equal((await auto(stranger, () => { throw new Error('Unexpected provider call') })).status, 403)
+  assert.equal((await handleCheck(checkRequest(undefined, { job_id: 5 }), { userClient: userClient(), serviceClient: stranger, env })).status, 400)
+})
+
+test('the app asks the server only when a payment is still open', async () => {
+  const app = (count, reply) => { const calls = []; const q = { select: () => q, eq: () => q, not: () => q, gte: async () => ({ count }) }
+    return { calls, from: () => q, functions: { invoke: async (name, args) => { calls.push([name, args.body]); return reply } } } }
+  const none = app(0)
+  assert.equal(await confirmOpenPayments(none), 0)
+  assert.deepEqual(none.calls, [])
+  const open = app(2, { data: { settled: [20] } })
+  assert.equal(await confirmOpenPayments(open), 20)
+  assert.deepEqual(open.calls, [['check-payment', {}]])
+  assert.equal(await confirmOpenPayments(app(1, { data: null, error: new Error('offline') })), 0)
 })
