@@ -96,7 +96,11 @@ export function useJobs(workshopId) {
     setLoading(false)
   }, [workshopId])
 
-  useEffect(() => { fetchJobs() }, [fetchJobs])
+  useEffect(() => {
+    fetchJobs()
+    window.addEventListener('payments-confirmed', fetchJobs)
+    return () => window.removeEventListener('payments-confirmed', fetchJobs)
+  }, [fetchJobs])
 
   const addJob = async (jobData) => {
     const services = await deductStockForServices(jobData.services)

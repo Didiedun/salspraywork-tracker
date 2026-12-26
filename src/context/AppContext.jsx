@@ -1,6 +1,9 @@
 import { createContext, useContext, useState, useEffect, useCallback } from 'react'
 import { supabase } from '../lib/supabase'
 import { DEFAULT_STAGES } from '../constants'
+import { confirmOpenPayments } from '../lib/payments'
+import { useNotify } from './NotifyContext'
+import { useLang } from './LanguageContext'
 
 const AppContext = createContext(null)
 
@@ -10,6 +13,8 @@ export function AppProvider({ children }) {
   const [role, setRole]         = useState(null)
   const [member, setMember]     = useState(null)
   const [loading, setLoading]   = useState(true)
+  const { toast } = useNotify()
+  const { t } = useLang()
 
   const loadWorkshop = useCallback(async (userId) => {
     if (!userId) { setWorkshop(null); setRole(null); setMember(null); setLoading(false); return }
@@ -39,6 +44,18 @@ export function AppProvider({ children }) {
     })
     return () => subscription.unsubscribe()
   }, [loadWorkshop])
+
+  const ownedId = role === 'owner' ? workshop?.id : null
+  useEffect(() => {
+    if (!ownedId || !user?.id) return
+    confirmOpenPayments(supabase).then(amount => {
+      if (!amount) return
+      toast.success(t('pay_auto_confirmed', { amount: `RM ${amount.toFixed(2)}` }))
+      loadWorkshop(user.id)
+      window.dispatchEvent(new Event('payments-confirmed')) // useJobs reloads its list
+    }).catch(() => { /* Asked again on the next visit. */ })
+    // eslint-disable-next-line react-hooks/exhaustive-deps -- once per visit, not on every language change
+  }, [ownedId])
 
   const signIn = (email, password) =>
     supabase.auth.signInWithPassword({ email, password })

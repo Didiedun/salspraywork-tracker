@@ -1,10 +1,19 @@
 import { callbackHashValid, sandboxAllowed, workshopSandbox } from '../_shared/toyyibpay.ts'
 import { blockSandboxPayment, confirmAndSettle } from '../_shared/settle.ts'
 
+// ToyyibPay does not document which of the two form formats it posts; accept both.
+// Reading a multipart body as a web form rejected the callback, so payments stayed pending.
+async function readFields(req: Request) {
+  if (!req.headers.get('content-type')?.includes('multipart/form-data')) return new URLSearchParams(await req.text())
+  const fields = new URLSearchParams()
+  ;(await req.formData()).forEach((value, key) => { if (typeof value === 'string') fields.append(key, value) })
+  return fields
+}
+
 export async function handleCallback(req: Request, client: any, env: (key: string) => string | undefined, fetcher = fetch) {
   if (req.method !== 'POST') return new Response('Method Not Allowed', { status: 405 })
   try {
-    const params = new URLSearchParams(await req.text())
+    const params = await readFields(req)
     const billCode = params.get('billcode') || ''
     const orderId = params.get('order_id') || ''
     const status = params.get('status') || ''
