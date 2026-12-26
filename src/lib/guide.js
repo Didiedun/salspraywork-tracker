@@ -7,6 +7,7 @@ const tour = (name) => `[data-tour="${name}"]`
 export const GUIDE = [
   { page: 'dashboard', to: '/dashboard', title: 'nav_dashboard', steps: [
     { key: 'new',    at: tour('new-job') },
+    { key: 'due',    at: tour('quote-due') },
     { key: 'tiles',  at: tour('attention') },
     { key: 'search', at: tour('job-search') },
     { key: 'card',   at: '.stage-controls' },
