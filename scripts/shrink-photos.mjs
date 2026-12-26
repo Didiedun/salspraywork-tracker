@@ -56,13 +56,14 @@ const write = (file, data) => {
 }
 
 export async function backUp(bucket, files, dir) {
-  for (const f of files) {
+  const one = async (f) => {
     const file = join(dir, 'original', f.path)
-    if (existsSync(file)) continue
+    if (existsSync(file)) return
     const data = Buffer.from(await ok(await bucket.download(f.path)).arrayBuffer())
     if (data.length !== f.size) throw new Error(`${f.path}: downloaded ${data.length} of ${f.size} bytes`)
     write(file, data)
   }
+  for (let i = 0; i < files.length; i += 6) await Promise.all(files.slice(i, i + 6).map(one))
 }
 
 // Only photos that are still the original online and really get smaller.
@@ -98,7 +99,8 @@ async function main() {
   const { SUPABASE_URL, SUPABASE_SERVICE_ROLE_KEY } = process.env
   if (!SUPABASE_URL || !SUPABASE_SERVICE_ROLE_KEY) throw new Error('Fill in .env.service.local first')
   const [{ createClient }, { default: sharp }] = await Promise.all([import('@supabase/supabase-js'), import('sharp')])
-  const db = createClient(SUPABASE_URL, SUPABASE_SERVICE_ROLE_KEY, { auth: { persistSession: false } })
+  // Node 20 has no WebSocket and createClient refuses to start without one. Live updates are not used here.
+  const db = createClient(SUPABASE_URL, SUPABASE_SERVICE_ROLE_KEY, { auth: { persistSession: false }, realtime: { transport: class {} } })
   const bucket = db.storage.from('attachments')
   const dir = join(homedir(), 'salspraywork-photo-backup')
 
