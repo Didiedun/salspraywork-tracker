@@ -1,5 +1,5 @@
 import { useEffect, useMemo, useRef, useState } from 'react'
-import { Link, useSearchParams } from 'react-router-dom'
+import { Link, Navigate, useSearchParams } from 'react-router-dom'
 import { AlertCircle, Check, CheckCheck, ChevronLeft, ChevronRight, Clock, FileText, Image, Loader, MapPin, Mic, Plus, Search, Send, User, Video } from 'lucide-react'
 import { supabase } from '../lib/supabase'
 import { FREE_REPLIES, listChats, prettyPhone, replyBlock } from '../lib/whatsapp'
@@ -17,6 +17,7 @@ import { PageHeader } from './PageHeader'
 import { JobCard } from './JobCard'
 import { JobForm } from './JobForm'
 import { Lightbox } from './Lightbox'
+import { ConnectWhatsApp } from './WhatsAppCard'
 import { AppIcon, Sheet } from './ui'
 import { WhatsAppIcon } from './icons'
 
@@ -179,7 +180,7 @@ function Composer({ chat, used, send }) {
     // Refused by WhatsApp: the message itself now says so, with a way to send it.
     if (!problem || problem === 'refused') { attempt.current = { id: null, text: '' }; return setText('') }
     if (problem !== 'failed') attempt.current = { id: null, text: '' }
-    if (['closed', 'limit', 'plan'].includes(problem)) setRefused(problem)
+    if (['closed', 'limit', 'plan', 'paused'].includes(problem)) setRefused(problem)
     else toast.error(t('ch_not_sent'))
   }
   const onKeyDown = (e) => {
@@ -298,13 +299,11 @@ export function ChatPage() {
     try { await hide(chat.phone); close(); toast.success(t('ch_hidden')) } catch { toast.error(t('ch_not_saved')) }
   }
 
+  if (whatsapp === false) return <Navigate to="/dashboard" replace />
   if (!whatsapp) return (
     <div className="app-page">
       <PageHeader title={t('nav_chats')} description={t('ch_sub')} />
-      {whatsapp !== undefined && <div className="ui-empty">
-        <p className="mx-auto max-w-sm text-sm leading-relaxed text-charcoal">{t('ch_off')}</p>
-        <Link to="/settings#whatsapp" className="ui-primary mt-5">{t('ch_off_btn')}</Link>
-      </div>}
+      {whatsapp === null && <ConnectWhatsApp />}
     </div>
   )
 

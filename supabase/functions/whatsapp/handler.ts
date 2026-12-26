@@ -1,17 +1,30 @@
-// WhatsApp for one workshop, through that workshop's own YCloud account.
-//   POST ?w=<workshop id>  YCloud delivering a message (checked by its signature)
-//   POST { action }        the owner: connect, disconnect, send, media (checked by login)
+// WhatsApp for every workshop, through Digital Depot's one YCloud partner account.
+//   POST ?from=ycloud  YCloud delivering a message or a new connection (checked by its signature)
+//   POST { action }    the owner: connect, status, disconnect, send, media (checked by login)
+// All numbers sit in the same account, so whose is whose is checked here, never assumed.
 // The key never goes back to the browser, and message text never goes into the logs.
 import { corsHeaders, corsResponse } from '../_shared/cors.ts'
 
 const API = 'https://api.ycloud.com/v2'
 const UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i
-const EVENTS = ['whatsapp.inbound_message.received', 'whatsapp.message.updated', 'whatsapp.smb.message.created', 'whatsapp.smb.message.echoes']
+const CONNECT = 'https://connect.ycloud.com'
+const MESSAGES = ['whatsapp.inbound_message.received', 'whatsapp.smb.message.created', 'whatsapp.smb.message.echoes']
+const EVENTS = [...MESSAGES, 'whatsapp.message.updated', 'whatsapp.business_account.updated', 'whatsapp.business_account.deleted', 'whatsapp.phone_number.deleted']
+// ponytail: the free partner plan's ceiling. Raise it when we pay for the bigger one.
+const MAX_WORKSHOPS = 10
+const LINK_HOURS = 3 // YCloud's link works for two
 const MEDIA = ['image', 'sticker', 'audio', 'video', 'document']
 const STATUSES = ['accepted', 'sent', 'delivered', 'read', 'failed']
 const MAX_MEDIA = 16 * 1024 * 1024
 
 type Env = (key: string) => string | undefined
+type YCloud = (path: string, method?: string, data?: unknown) => Promise<Response>
+const ycloudWith = (env: Env, fetcher: typeof fetch): YCloud => (path, method = 'GET', data) => fetcher(`${API}${path}`, {
+  method, headers: { 'X-API-Key': env('YCLOUD_API_KEY') ?? '', ...(data ? { 'Content-Type': 'application/json' } : {}) },
+  ...(data ? { body: JSON.stringify(data) } : {}), signal: AbortSignal.timeout(20000),
+})
+const save = async (query: any) => { const { error } = await query; if (error) throw new Error('database') }
+const pending = (askedAt: unknown) => !!askedAt && Date.now() - Date.parse(String(askedAt)) < LINK_HOURS * 3600e3
 const digits = (value: unknown) => String(value ?? '').replace(/\D/g, '')
 const text = (value: unknown) => typeof value === 'string' && value.trim() ? value : null
 
@@ -51,39 +64,91 @@ export function readMessage(m: any, fromMe: boolean) {
   }
 }
 
-async function receive(req: Request, client: any, workshopId: string) {
+// The numbers in the WhatsApp account this workshop scanned; null when YCloud does not answer.
+async function numbersOf(ycloud: YCloud, waba: string) {
+  const list = await ycloud(`/whatsapp/phoneNumbers?limit=100&filter.wabaId=${encodeURIComponent(waba)}`).catch(() => null)
+  if (!list?.ok) return null
+  // Filtered again here: a filter that is ever ignored would hand over another workshop's number.
+  return ((await list.json())?.items ?? []).filter((n: any) => n.wabaId === waba)
+    .map((n: any) => ({ phone: digits(n.phoneNumber), name: text(n.verifiedName) })).filter((n: any) => n.phone)
+}
+
+// False when the number is already connected to another workshop.
+async function switchOn(client: any, ws: string, number: { phone: string; name: string | null }) {
+  const { error } = await client.from('whatsapp_connections').upsert({ workshop_id: ws, phone: number.phone, name: number.name })
+  if (error && error.code !== '23505') throw new Error('database')
+  return !error
+}
+
+// The workshop scanned the code. Only one that asked for it, and only for the link we gave it.
+async function added(client: any, ycloud: YCloud, ws: string, waba: string) {
+  if (!UUID.test(ws)) return
+  const { data: saved } = await client.from('workshop_secrets').select('ycloud_asked_at').eq('workshop_id', ws).maybeSingle()
+  if (!pending(saved?.ycloud_asked_at)) return
+  await save(client.from('workshop_secrets').update({ ycloud_waba_id: waba, ycloud_asked_at: null }).eq('workshop_id', ws))
+  // Anything but exactly one number is finished by the owner on the page ("status").
+  const numbers = await numbersOf(ycloud, waba)
+  if (numbers?.length === 1) await switchOn(client, ws, numbers[0])
+}
+
+async function receive(req: Request, client: any, ycloud: YCloud) {
   const refuse = () => new Response('Unauthorized', { status: 401 })
-  if (!UUID.test(workshopId)) return refuse()
+  const again = () => new Response('Try again', { status: 503 }) // YCloud delivers it once more
   if (Number(req.headers.get('content-length')) > 1024 * 1024) return new Response('Too large', { status: 413 })
   const raw = new Uint8Array(await req.arrayBuffer())
-  const { data: saved, error } = await client.from('workshop_secrets').select('ycloud_webhook_secret').eq('workshop_id', workshopId).maybeSingle()
-  if (error) return new Response('Try again', { status: 503 })
-  if (!saved?.ycloud_webhook_secret || !await signedByYCloud(raw, req.headers.get('YCloud-Signature'), saved.ycloud_webhook_secret)) return refuse()
+  const { data: account, error } = await client.from('whatsapp_account').select('webhook_secret').eq('id', true).maybeSingle()
+  if (error) return again()
+  if (!account?.webhook_secret || !await signedByYCloud(raw, req.headers.get('YCloud-Signature'), account.webhook_secret)) return refuse()
 
   let event: any
   try { event = JSON.parse(new TextDecoder().decode(raw)) } catch { return new Response('Bad request', { status: 400 }) }
   const done = () => new Response(null, { status: 204 })
-  const { data: connection, error: missing } = await client.from('whatsapp_connections').select('phone').eq('workshop_id', workshopId).maybeSingle()
-  if (missing) return new Response('Try again', { status: 503 })
-  // The account can hold a second number; only the connected one belongs here.
-  const ours = (number: unknown) => !!connection && digits(number) === connection.phone
-
-  let result: any = {}
-  if (event?.type === 'whatsapp.message.updated') {
-    const m = event.whatsappMessage
-    if (ours(m?.from) && STATUSES.includes(m.status)) {
-      result = await client.rpc('whatsapp_status', {
-        p_ws: workshopId, p_id: text(m.externalId) ?? '', p_status: m.status, p_charged: m.pricingType === 'regular' && m.status !== 'failed',
-      })
-    }
-  } else if (EVENTS.includes(event?.type)) {
-    const fromMe = event.type !== 'whatsapp.inbound_message.received'
-    const m = fromMe ? event.whatsappMessage : event.whatsappInboundMessage
-    const message = ours(fromMe ? m?.from : m?.to) ? readMessage(m, fromMe) : null
-    if (message) result = await client.rpc('whatsapp_receive', { p_ws: workshopId, ...message })
+  // Whose number is it? None of ours: nothing is kept.
+  const workshopOf = async (number: unknown) => {
+    const { data, error: missing } = await client.from('whatsapp_connections').select('workshop_id').eq('phone', digits(number)).maybeSingle()
+    if (missing) throw new Error('database')
+    return data?.workshop_id
   }
-  // Not saved: a 503 makes YCloud deliver it again.
-  if (result.error) { console.error('WhatsApp message not saved:', result.error.code); return new Response('Try again', { status: 503 }) }
+  // Older than the connection = about an earlier one, delivered late.
+  const switchOff = (column: string, value: string) =>
+    save(client.from('whatsapp_connections').delete().eq(column, value).lt('connected_at', event.createTime ?? new Date().toISOString()))
+
+  try {
+    let result: any = {}
+    if (event?.type === 'whatsapp.message.updated') {
+      const m = event.whatsappMessage
+      const ws = STATUSES.includes(m?.status) && await workshopOf(m.from)
+      if (ws) {
+        result = await client.rpc('whatsapp_status', {
+          p_ws: ws, p_id: text(m.externalId) ?? '', p_status: m.status, p_charged: m.pricingType === 'regular' && m.status !== 'failed',
+        })
+      }
+    } else if (MESSAGES.includes(event?.type)) {
+      const fromMe = event.type !== 'whatsapp.inbound_message.received'
+      const m = fromMe ? event.whatsappMessage : event.whatsappInboundMessage
+      const message = readMessage(m, fromMe)
+      const ws = message && await workshopOf(fromMe ? m.from : m.to)
+      if (ws) result = await client.rpc('whatsapp_receive', { p_ws: ws, ...message })
+    } else if (event?.type === 'whatsapp.phone_number.deleted') {
+      await switchOff('phone', digits(event.whatsappPhoneNumber?.phoneNumber))
+    } else if (String(event?.type).startsWith('whatsapp.business_account.')) {
+      const waba = text(event.whatsappBusinessAccount?.id), what = event.whatsappBusinessAccount?.updateEvent
+      if (waba && what === 'PARTNER_ADDED') await added(client, ycloud, String(event.whatsappBusinessAccount.partnerCustomerId), waba)
+      else if (waba && (what === 'PARTNER_REMOVED' || event.type.endsWith('.deleted'))) {
+        const { data: owners, error: missing } = await client.from('workshop_secrets').select('workshop_id').eq('ycloud_waba_id', waba)
+        if (missing) return again()
+        for (const { workshop_id } of owners) {
+          await switchOff('workshop_id', workshop_id)
+          const { data: still } = await client.from('whatsapp_connections').select('phone').eq('workshop_id', workshop_id).maybeSingle()
+          // Really gone: coming back needs a new scan.
+          if (!still) await save(client.from('workshop_secrets').update({ ycloud_waba_id: null }).eq('workshop_id', workshop_id))
+        }
+      }
+    }
+    if (result.error) { console.error('WhatsApp message not saved:', result.error.code); return again() }
+  } catch (e) {
+    console.error('WhatsApp notice not handled:', (e as Error)?.name); return again()
+  }
   return done()
 }
 
@@ -91,69 +156,81 @@ export async function handleWhatsApp(req: Request, client: any, env: Env, fetche
   if (req.method === 'OPTIONS') return new Response('ok', { headers: corsHeaders })
   if (req.method !== 'POST') return corsResponse({ error: 'method' }, 405)
   try {
-    const w = new URL(req.url).searchParams.get('w')
-    if (w !== null) return await receive(req, client, w)
+    const ycloud = ycloudWith(env, fetcher)
+    if (new URL(req.url).searchParams.has('from')) return await receive(req, client, ycloud)
 
     const token = req.headers.get('Authorization')?.replace(/^Bearer /i, '')
     const { data: login } = token ? await client.auth.getUser(token) : { data: null }
     if (!login?.user) return corsResponse({ error: 'login' }, 401)
-    const { data: workshop } = await client.from('workshops').select('id').eq('owner_id', login.user.id).maybeSingle()
+    const { data: workshop } = await client.from('workshops').select('id, trial_ends_at, paid_until').eq('owner_id', login.user.id).maybeSingle()
     if (!workshop) return corsResponse({ error: 'owner' }, 403)
     const body = await req.json().catch(() => ({}))
-    return await owner(body ?? {}, workshop.id, client, env, fetcher)
+    return await owner(body ?? {}, workshop, client, ycloud, env, fetcher)
   } catch (error) {
     console.error('WhatsApp request failed:', (error as Error)?.name)
     return corsResponse({ error: 'failed' }, 500)
   }
 }
 
+// One address for the whole account. Checked on every connect, so one removed or changed at YCloud comes back.
+async function listening(client: any, ycloud: YCloud, env: Env) {
+  const url = `${env('SUPABASE_URL')}/functions/v1/whatsapp?from=ycloud`
+  const { data: account } = await client.from('whatsapp_account').select('webhook_id').eq('id', true).maybeSingle()
+  const list = await ycloud('/webhookEndpoints?limit=100').catch(() => null)
+  if (!list?.ok) return false
+  const ours = ((await list.json())?.items ?? []).filter((h: any) => h.url === url)
+  if (ours.some((h: any) => h.id === account?.webhook_id && h.status !== 'disabled' && EVENTS.every(e => h.enabledEvents?.includes(e)))) return true
+  for (const old of ours) await ycloud(`/webhookEndpoints/${encodeURIComponent(old.id)}`, 'DELETE')
+  const made = await ycloud('/webhookEndpoints', 'POST', { url, enabledEvents: EVENTS, description: 'Digital Depot', status: 'active' })
+  const hook = made.ok ? await made.json() : null
+  if (!text(hook?.id) || !text(hook?.secret)) return false
+  await save(client.from('whatsapp_account').upsert({ id: true, webhook_id: hook.id, webhook_secret: hook.secret }))
+  return true
+}
+
 // Answers the app can explain are 200 with { error }: supabase-js hides the body of anything else.
-async function owner(body: any, ws: string, client: any, env: Env, fetcher: typeof fetch) {
-  const ycloud = (key: string, path: string, method = 'GET', data?: unknown) => fetcher(`${API}${path}`, {
-    method, headers: { 'X-API-Key': key, ...(data ? { 'Content-Type': 'application/json' } : {}) },
-    ...(data ? { body: JSON.stringify(data) } : {}), signal: AbortSignal.timeout(20000),
-  })
-  const save = async (query: any) => { const { error } = await query; if (error) throw new Error('database') }
-  const { data: saved } = await client.from('workshop_secrets').select('ycloud_api_key, ycloud_webhook_id').eq('workshop_id', ws).maybeSingle()
+async function owner(body: any, workshop: any, client: any, ycloud: YCloud, env: Env, fetcher: typeof fetch) {
+  const ws = workshop.id
+  const { data: connection } = await client.from('whatsapp_connections').select('phone').eq('workshop_id', ws).maybeSingle()
 
   if (body.action === 'connect') {
-    const key = text(body.key)?.trim()
-    if (!key || !/^[\w.-]{16,200}$/.test(key)) return corsResponse({ error: 'key' })
-    const list = await ycloud(key, '/whatsapp/phoneNumbers?limit=100').catch(() => null)
-    if (!list) return corsResponse({ error: 'ycloud' })
-    if (!list.ok) return corsResponse({ error: [401, 403].includes(list.status) ? 'key' : 'ycloud' })
-    const numbers = ((await list.json())?.items ?? []).map((n: any) => ({ phone: digits(n.phoneNumber), name: text(n.verifiedName) })).filter((n: any) => n.phone)
-    if (!numbers.length) return corsResponse({ error: 'no_number' })
-    const chosen = numbers.length === 1 ? numbers[0] : numbers.find((n: any) => n.phone === digits(body.phone))
-    if (!chosen) return corsResponse({ numbers })
-
-    // Our address at YCloud, once: an earlier one would deliver everything twice.
-    const url = `${env('SUPABASE_URL')}/functions/v1/whatsapp?w=${ws}`
-    const existing = await ycloud(key, '/webhookEndpoints?limit=100')
-    for (const old of existing.ok ? (await existing.json())?.items ?? [] : []) {
-      if (old.url === url) await ycloud(key, `/webhookEndpoints/${encodeURIComponent(old.id)}`, 'DELETE')
+    if (connection) return corsResponse({ connected: true })
+    if (body.agreed !== true) return corsResponse({ error: 'invalid' })
+    // Same rule as planStatus in src/lib/plan.js.
+    const past = (at: string | null) => !at || Date.parse(at) <= Date.now()
+    if (workshop.trial_ends_at && past(workshop.trial_ends_at) && past(workshop.paid_until)) return corsResponse({ error: 'plan' })
+    if (!env('YCLOUD_API_KEY') || !await listening(client, ycloud, env)) return corsResponse({ error: 'ycloud' })
+    const { data: saved } = await client.from('workshop_secrets').select('ycloud_waba_id').eq('workshop_id', ws).maybeSingle()
+    if (!saved?.ycloud_waba_id) {
+      const all = await ycloud('/whatsapp/businessAccounts?limit=1&includeTotal=true')
+      if (all.ok && (await all.json())?.total >= MAX_WORKSHOPS) { console.error('YCloud plan is full'); return corsResponse({ error: 'full' }) }
     }
-    const made = await ycloud(key, '/webhookEndpoints', 'POST', { url, enabledEvents: EVENTS, description: 'Digital Depot', status: 'active' })
-    const hook = made.ok ? await made.json() : null
-    if (!text(hook?.id) || !text(hook?.secret)) return corsResponse({ error: 'webhook' })
+    const made = await ycloud('/partner/embeddedSignup/links', 'POST', { partnerCustomerId: ws, onboardingType: 'WHATSAPP_BUSINESS_APP', locale: 'en_US' })
+    const url = made.ok ? (await made.json())?.onboardingUrl : null
+    if (!URL.canParse(url) || new URL(url).origin !== CONNECT) { console.error('YCloud gave no link:', made.status); return corsResponse({ error: 'ycloud' }) }
+    await save(client.from('workshop_secrets').upsert({ workshop_id: ws, ycloud_asked_at: new Date().toISOString() }))
+    return corsResponse({ url })
+  }
 
-    // A different number starts empty: its chats belong to other people.
-    await save(client.from('whatsapp_connections').delete().eq('workshop_id', ws).neq('phone', chosen.phone))
-    await save(client.from('workshop_secrets').upsert({ workshop_id: ws, ycloud_api_key: key, ycloud_webhook_id: hook.id, ycloud_webhook_secret: hook.secret, updated_at: new Date().toISOString() }))
-    await save(client.from('whatsapp_connections').upsert({ workshop_id: ws, phone: chosen.phone, name: chosen.name }))
-    return corsResponse({ connected: true })
+  // Asked by the page while the owner scans, and to finish by hand what the notice could not.
+  if (body.action === 'status') {
+    if (connection) return corsResponse({ connected: true })
+    const { data: saved } = await client.from('workshop_secrets').select('ycloud_waba_id, ycloud_asked_at').eq('workshop_id', ws).maybeSingle()
+    const numbers = saved?.ycloud_waba_id ? await numbersOf(ycloud, saved.ycloud_waba_id) : []
+    if (!numbers) return corsResponse({ error: 'ycloud' })
+    const chosen = body.phone && numbers.find((n: any) => n.phone === digits(body.phone))
+    if (chosen) return corsResponse(await switchOn(client, ws, chosen) ? { connected: true } : { error: 'taken' })
+    return corsResponse({ waiting: pending(saved?.ycloud_asked_at), numbers })
   }
 
   if (body.action === 'disconnect') {
-    // Our side stops whatever YCloud answers: without the secret nothing more is accepted.
-    if (saved?.ycloud_api_key && saved.ycloud_webhook_id) await ycloud(saved.ycloud_api_key, `/webhookEndpoints/${encodeURIComponent(saved.ycloud_webhook_id)}`, 'DELETE').catch(() => null)
-    await save(client.from('workshop_secrets').update({ ycloud_api_key: null, ycloud_webhook_id: null, ycloud_webhook_secret: null }).eq('workshop_id', ws))
+    // Our copy goes, and whatever YCloud still delivers for this number is no longer anyone's here.
+    await save(client.from('workshop_secrets').update({ ycloud_asked_at: null }).eq('workshop_id', ws))
     await save(client.from('whatsapp_connections').delete().eq('workshop_id', ws))
     return corsResponse({ connected: false })
   }
 
-  const { data: connection } = await client.from('whatsapp_connections').select('phone').eq('workshop_id', ws).maybeSingle()
-  if (!connection || !saved?.ycloud_api_key) return corsResponse({ error: 'off' })
+  if (!connection) return corsResponse({ error: 'off' })
 
   if (body.action === 'send') {
     const message = text(body.text)?.trim(), to = digits(body.phone)
@@ -165,7 +242,7 @@ async function owner(body: any, ws: string, client: any, env: Env, fetcher: type
     const mark = (status: string) => client.rpc('whatsapp_status', { p_ws: ws, p_id: body.id, p_status: status, p_charged: false })
     let answer: Response
     try {
-      answer = await ycloud(saved.ycloud_api_key, '/whatsapp/messages/sendDirectly', 'POST',
+      answer = await ycloud('/whatsapp/messages/sendDirectly', 'POST',
         { from: `+${connection.phone}`, to: `+${to}`, type: 'text', text: { body: message }, externalId: body.id })
     } catch {
       // No answer: it may still have gone out, so leave it "sending". YCloud's update settles it.
@@ -175,8 +252,8 @@ async function owner(body: any, ws: string, client: any, env: Env, fetcher: type
     await mark('failed')
     const code = (await answer.json().catch(() => null))?.error?.code
     console.error('YCloud refused a reply:', answer.status, code)
-    // An empty wallet means YCloud no longer sees the reply as free.
-    return corsResponse({ error: code === 'BALANCE_INSUFFICIENT' ? 'limit' : 'refused' })
+    // YCloud wants money for a reply that should be free: our account to look at, not the workshop's limit.
+    return corsResponse({ error: code === 'BALANCE_INSUFFICIENT' ? 'paused' : 'refused' })
   }
 
   if (body.action === 'media') {
@@ -184,7 +261,7 @@ async function owner(body: any, ws: string, client: any, env: Env, fetcher: type
     // The key is sent along, so only ever to YCloud itself, not to wherever it forwards us.
     if (!m?.media_url || new URL(m.media_url).origin !== new URL(API).origin) return corsResponse({ error: 'gone' })
     const signal = AbortSignal.timeout(20000)
-    let file = await fetcher(m.media_url, { headers: { 'X-API-Key': saved.ycloud_api_key }, redirect: 'manual', signal }).catch(() => null)
+    let file = await fetcher(m.media_url, { headers: { 'X-API-Key': env('YCLOUD_API_KEY') ?? '' }, redirect: 'manual', signal }).catch(() => null)
     const moved = file && file.status >= 300 && file.status < 400 && file.headers.get('location')
     if (moved) file = await fetcher(new URL(moved, API).href, { signal }).catch(() => null)
     if (!file?.ok || Number(file.headers.get('content-length')) > MAX_MEDIA) return corsResponse({ error: 'gone' })

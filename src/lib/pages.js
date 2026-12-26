@@ -2,7 +2,8 @@ import { BookOpen, FileText, LayoutDashboard, MessageCircle, Package, Settings, 
 
 // Every owner page with its icon and colour: the menu, the page headers and the guide all use this.
 // tab: false keeps a page out of the five-slot phone tab bar (it stays in the menu).
-// whatsapp: true = only once a number is connected.
+// whatsapp: true = only once a number is connected. Until this has been tried with a real number the
+// others are not shown it; the page itself is at /chats.
 export const PAGES = [
   { to: '/dashboard',  key: 'nav_dashboard',  icon: LayoutDashboard, tone: 'blue' },
   { to: '/chats',      key: 'nav_chats',      icon: MessageCircle,   tone: 'green',  tab: false, whatsapp: true },

@@ -1,17 +1,24 @@
--- WhatsApp chats inside the CRM, through the workshop's own free YCloud account.
--- Nothing is received or sent until the owner connects a number in Settings.
+-- WhatsApp chats inside the CRM. Every workshop's number is connected to Digital Depot's one YCloud account.
+-- Nothing is received or sent until the owner connects a number on the Chats page.
 -- Run in the SQL Editor. Safe to run twice.
 
--- The key and signing secret sit in workshop_secrets (RLS on, no policies: edge functions only).
+-- Which WhatsApp account the workshop scanned, and when it last asked to connect. Kept in workshop_secrets
+-- (RLS on, no policies: edge functions only), so nobody can point their workshop at someone else's account.
 ALTER TABLE public.workshop_secrets
-  ADD COLUMN IF NOT EXISTS ycloud_api_key        text,
-  ADD COLUMN IF NOT EXISTS ycloud_webhook_id     text,
-  ADD COLUMN IF NOT EXISTS ycloud_webhook_secret text;
+  ADD COLUMN IF NOT EXISTS ycloud_waba_id  text,
+  ADD COLUMN IF NOT EXISTS ycloud_asked_at timestamptz;
+
+-- One row: the address YCloud delivers to, and the secret that proves a delivery is theirs.
+CREATE TABLE IF NOT EXISTS public.whatsapp_account (
+  id             boolean PRIMARY KEY DEFAULT true CHECK (id),
+  webhook_id     text NOT NULL,
+  webhook_secret text NOT NULL
+);
 
 -- A row here = switched on. Deleting it (disconnect) removes our copy of the chats too.
 CREATE TABLE IF NOT EXISTS public.whatsapp_connections (
   workshop_id  uuid PRIMARY KEY REFERENCES public.workshops(id) ON DELETE CASCADE,
-  phone        text NOT NULL,                       -- digits only, 60123456789
+  phone        text NOT NULL UNIQUE,                -- digits only, 60123456789; says whose message it is
   name         text,
   connected_at timestamptz NOT NULL DEFAULT now()
 );
@@ -62,11 +69,12 @@ ALTER TABLE public.whatsapp_connections ENABLE ROW LEVEL SECURITY;
 ALTER TABLE public.whatsapp_chats       ENABLE ROW LEVEL SECURITY;
 ALTER TABLE public.whatsapp_messages    ENABLE ROW LEVEL SECURITY;
 ALTER TABLE public.whatsapp_replies     ENABLE ROW LEVEL SECURITY;
-REVOKE ALL ON public.whatsapp_connections, public.whatsapp_chats, public.whatsapp_messages, public.whatsapp_replies FROM PUBLIC, anon, authenticated;
+ALTER TABLE public.whatsapp_account     ENABLE ROW LEVEL SECURITY;
+REVOKE ALL ON public.whatsapp_account, public.whatsapp_connections, public.whatsapp_chats, public.whatsapp_messages, public.whatsapp_replies FROM PUBLIC, anon, authenticated;
 GRANT SELECT ON public.whatsapp_connections, public.whatsapp_chats TO authenticated;
 GRANT SELECT (workshop_id, id, phone, from_me, via, kind, body, media_type, status, sent_at) ON public.whatsapp_messages TO authenticated;
 GRANT UPDATE (unread) ON public.whatsapp_chats TO authenticated;
-GRANT ALL ON public.whatsapp_connections, public.whatsapp_chats, public.whatsapp_messages, public.whatsapp_replies TO service_role;
+GRANT ALL ON public.whatsapp_account, public.whatsapp_connections, public.whatsapp_chats, public.whatsapp_messages, public.whatsapp_replies TO service_role;
 
 DROP POLICY IF EXISTS "owner reads connection" ON public.whatsapp_connections;
 CREATE POLICY "owner reads connection" ON public.whatsapp_connections FOR SELECT TO authenticated

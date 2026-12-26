@@ -10,7 +10,7 @@ import { handleWhatsApp, readMessage, signedByYCloud } from '../supabase/functio
 // The real function against the real SQL; only YCloud itself is made up.
 const W = '10000000-0000-4000-8000-000000000001', OWNER = '10000000-0000-4000-8000-000000000002'
 const W2 = '10000000-0000-4000-8000-000000000003', OTHER = '10000000-0000-4000-8000-000000000004'
-const KEY = 'test_key_0000000000000000', SECRET = 'whsec_test', SHOP = '60100000000', CUSTOMER = '60100000001', STRANGER = '60100000099'
+const WABA = 'waba-1', KEY = 'test_key_0000000000000000', SECRET = 'whsec_test', SHOP = '60100000000', CUSTOMER = '60100000001', STRANGER = '60100000099'
 const sql = (name) => readFile(new URL(`../supabase/migrations/${name}`, import.meta.url), 'utf8')
 const hoursAgo = (h) => new Date(Date.now() - h * 3600e3).toISOString()
 let db, ycloud
@@ -35,10 +35,10 @@ before(async () => {
 })
 beforeEach(async () => {
   await db.exec(`RESET ROLE; SELECT set_config('test.uid', '', false);
-    DELETE FROM whatsapp_connections; DELETE FROM whatsapp_replies; UPDATE workshops SET trial_ends_at = NULL, paid_until = NULL; DELETE FROM workshop_secrets; DELETE FROM jobs; DELETE FROM quotations;
+    DELETE FROM whatsapp_connections; DELETE FROM whatsapp_account; DELETE FROM whatsapp_replies; UPDATE workshops SET trial_ends_at = NULL, paid_until = NULL; DELETE FROM workshop_secrets; DELETE FROM jobs; DELETE FROM quotations;
     INSERT INTO workshop_secrets (workshop_id, toyyibpay_secret_key) VALUES ('${W}', 'keep-me');
     INSERT INTO jobs (workshop_id, phone) VALUES ('${W}', '010-000 0001');`)
-  ycloud = { calls: [], hooks: [], numbers: [{ phoneNumber: `+${SHOP}`, verifiedName: 'Bengkel Contoh' }], send: () => Response.json({ id: 'yc1', status: 'accepted' }) }
+  ycloud = { calls: [], hooks: [], wabas: 1, numbers: [{ phoneNumber: `+${SHOP}`, verifiedName: 'Bengkel Contoh', wabaId: WABA }, { phoneNumber: '+60100000070', verifiedName: 'Bengkel Lain', wabaId: 'waba-2' }], send: () => Response.json({ id: 'yc1', status: 'accepted' }) }
 })
 after(() => db.close())
 
@@ -54,12 +54,12 @@ const client = {
   from: (table) => {
     const where = []; let head
     const go = () => run(`${head}${where.length ? ` WHERE ${where.join(' AND ')}` : ''}`)
-    const chain = { eq: (c, v) => { where.push(`${c} = ${q(v)}`); return chain }, neq: (c, v) => { where.push(`${c} <> ${q(v)}`); return chain },
+    const chain = { eq: (c, v) => { where.push(`${c} = ${q(v)}`); return chain }, lt: (c, v) => { where.push(`${c} < ${q(v)}`); return chain },
       maybeSingle: async () => { const r = await go(); return { data: r.data?.[0] ?? null, error: r.error } }, then: (ok, no) => go().then(ok, no) }
     return {
       select: (c) => { head = `SELECT ${c} FROM ${table}`; return chain }, delete: () => { head = `DELETE FROM ${table}`; return chain },
       update: (row) => { head = `UPDATE ${table} SET ${Object.entries(row).map(([k, v]) => `${k} = ${q(v)}`)}`; return chain },
-      upsert: (row) => run(`INSERT INTO ${table} (${Object.keys(row)}) VALUES (${Object.values(row).map(q)}) ON CONFLICT (workshop_id) DO UPDATE SET ${Object.keys(row).map(k => `${k} = EXCLUDED.${k}`)}`),
+      upsert: (row) => run(`INSERT INTO ${table} (${Object.keys(row)}) VALUES (${Object.values(row).map(q)}) ON CONFLICT (${table === 'whatsapp_account' ? 'id' : 'workshop_id'}) DO UPDATE SET ${Object.keys(row).map(k => `${k} = EXCLUDED.${k}`)}`),
     }
   },
 }
@@ -69,33 +69,38 @@ const fetcher = async (url, init = {}) => {
   if (path.startsWith('/whatsapp/media')) return ycloud.media?.(url) ?? new Response('picture')
   if (url.startsWith('https://cdn.')) return new Response('moved picture')
   if (init.headers['X-API-Key'] !== KEY) return Response.json({ error: { code: 'UNAUTHORIZED' } }, { status: 401 })
-  if (path.startsWith('/whatsapp/phoneNumbers')) return Response.json({ items: ycloud.numbers })
+  if (path.startsWith('/whatsapp/phoneNumbers')) return ycloud.down ? new Response('', { status: 500 }) : Response.json({ items: ycloud.numbers }) // as if the filter were ignored
+  if (path.startsWith('/whatsapp/businessAccounts')) return Response.json({ items: [], total: ycloud.wabas })
+  if (path === '/partner/embeddedSignup/links') return ycloud.link?.() ?? Response.json({ onboardingUrl: 'https://connect.ycloud.com/open/whatsapp/onboard#token=t', expiresAt: 1 })
   if (path === '/whatsapp/messages/sendDirectly') return ycloud.send(body)
   if (method === 'DELETE') { ycloud.hooks = ycloud.hooks.filter(h => !path.endsWith(h.id)); return new Response(null, { status: 200 }) }
-  if (method === 'POST') { const h = { id: `hook${ycloud.calls.length}`, url: body.url }; ycloud.hooks.push(h); return Response.json({ ...h, secret: SECRET }) }
+  if (method === 'POST') { const h = { id: `hook${ycloud.calls.length}`, url: body.url, enabledEvents: body.enabledEvents, status: 'active' }; ycloud.hooks.push(h); return Response.json({ ...h, secret: SECRET }) }
   return Response.json({ items: ycloud.hooks })
 }
-const env = (k) => ({ SUPABASE_URL: 'https://project.test' })[k]
+const HOOK = 'https://project.test/functions/v1/whatsapp?from=ycloud'
+const env = (k) => ({ SUPABASE_URL: 'https://project.test', YCLOUD_API_KEY: ycloud.key ?? KEY })[k]
 const handle = (req) => handleWhatsApp(req, client, env, fetcher)
 const ask = async (body, who = 'owner') => { const r = await handle(new Request('https://project.test/functions/v1/whatsapp', { method: 'POST', headers: { Authorization: `Bearer ${who}` }, body: JSON.stringify(body) })); return { status: r.status, ...await r.json() } }
 const sign = (raw, t = Math.floor(Date.now() / 1000), secret = SECRET) => `t=${t},s=${createHmac('sha256', secret).update(`${t}.${raw}`).digest('hex')}`
-const deliver = (event, { header, ws = W } = {}) => { const raw = JSON.stringify(event); return handle(new Request(`https://project.test/functions/v1/whatsapp?w=${ws}`, { method: 'POST', headers: { 'YCloud-Signature': header ?? sign(raw) }, body: raw })).then(r => r.status) }
+const deliver = (event, { header } = {}) => { const raw = JSON.stringify(event); return handle(new Request(HOOK, { method: 'POST', headers: { 'YCloud-Signature': header ?? sign(raw) }, body: raw })).then(r => r.status) }
 const incoming = (id, over = {}) => ({ id: `evt_${id}`, type: 'whatsapp.inbound_message.received', whatsappInboundMessage: { id, wamid: `wamid.${id}`, from: `+${CUSTOMER}`, to: `+${SHOP}`, customerProfile: { name: 'Faiz' }, sendTime: new Date().toISOString(), type: 'text', text: { body: 'Kereta dah siap?' }, ...over } })
 const fromPhone = (id, over = {}) => ({ id: `evt_${id}`, type: 'whatsapp.smb.message.echoes', whatsappMessage: { id, wamid: `wamid.${id}`, from: `+${SHOP}`, to: `+${CUSTOMER}`, sendTime: new Date().toISOString(), type: 'text', text: { body: 'Dah siap.' }, status: 'sent', ...over } })
 const update = (id, status, over = {}) => ({ id: `evt_${id}_${status}`, type: 'whatsapp.message.updated', whatsappMessage: { id: 'yc1', from: `+${SHOP}`, to: `+${CUSTOMER}`, externalId: id, status, pricingType: 'free_customer_service', ...over } })
 const rows = async (statement) => (await db.query(statement)).rows
 const chat = async (phone = CUSTOMER) => (await rows(`SELECT * FROM whatsapp_chats WHERE phone = '${phone}'`))[0]
-const connect = async () => { assert.equal((await ask({ action: 'connect', key: KEY })).connected, true); ycloud.calls = [] }
+const account = (updateEvent, over = {}) => ({ id: randomUUID(), type: 'whatsapp.business_account.updated', createTime: new Date().toISOString(), whatsappBusinessAccount: { id: WABA, updateEvent, partnerCustomerId: W, ...over } })
+const connections = () => rows('SELECT workshop_id, phone FROM whatsapp_connections ORDER BY phone')
+// Press the button, scan the code: YCloud then tells us which account it was.
+const connect = async (over, who = 'owner') => { assert.match((await ask({ action: 'connect', agreed: true }, who)).url, /^https:\/\/connect\.ycloud\.com\//); assert.equal(await deliver(account('PARTNER_ADDED', over)), 204); ycloud.calls = [] }
 const fill = (n, phone = SHOP) => db.exec(`INSERT INTO whatsapp_replies (id, phone, sent_at) SELECT 'f${phone}' || g, '${phone}', now() FROM generate_series(1, ${n}) g`)
 const send = (body = 'Dah siap, boleh ambil.', id = randomUUID()) => ask({ action: 'send', phone: CUSTOMER, text: body, id }).then(r => ({ ...r, id }))
 
 test('only YCloud can put a message in', async () => {
+  assert.equal(await deliver(incoming('a')), 401, 'before anything is set up')
   await connect()
   const raw = JSON.stringify(incoming('a'))
   const now = Math.floor(Date.now() / 1000)
   for (const header of ['', 'nonsense', sign(raw, now, 'wrong'), sign(raw, now - 900), sign(raw + ' '), sign(raw).replace('t=', 't=1'), `t=${now},s=`]) assert.equal(await deliver(incoming('a'), { header }), 401, header)
-  assert.equal(await deliver(incoming('a'), { ws: W2 }), 401)
-  assert.equal(await deliver(incoming('a'), { ws: "' or 1=1" }), 401)
   assert.equal((await rows('SELECT * FROM whatsapp_messages')).length, 0)
   assert.equal(await deliver(incoming('a')), 204)
   assert.equal((await rows('SELECT * FROM whatsapp_messages')).length, 1)
@@ -199,8 +204,8 @@ test('disconnecting and connecting again does not bring the free replies back; a
   assert.equal(ycloud.calls.filter(c => c.path.endsWith('sendDirectly')).length, 0)
   await deliver(update(id, 'delivered', { pricingType: 'regular' })); await ask({ action: 'disconnect' }); await connect(); await deliver(incoming('c'))
   assert.equal((await send()).error, 'limit')
-  ycloud.numbers = [{ phoneNumber: '+60100000050', verifiedName: 'B' }]
-  await connect(); await deliver(incoming('d', { to: '+60100000050' }))
+  ycloud.numbers = [{ phoneNumber: '+60100000050', verifiedName: 'B', wabaId: WABA }]
+  await ask({ action: 'disconnect' }); await connect(); await deliver(incoming('d', { to: '+60100000050' }))
   assert.equal((await send()).sent, true)
 })
 
@@ -224,7 +229,7 @@ test('the first sign of a charge, or an empty wallet, stops replies from here', 
   await db.exec('DELETE FROM whatsapp_replies')
   ycloud.send = () => Response.json({ error: { code: 'BALANCE_INSUFFICIENT', message: 'private detail' } }, { status: 403 })
   const refused = await send()
-  assert.deepEqual([refused.error, (await rows(`SELECT status FROM whatsapp_messages WHERE id = '${refused.id}'`))[0].status], ['limit', 'failed'])
+  assert.deepEqual([refused.error, (await rows(`SELECT status FROM whatsapp_messages WHERE id = '${refused.id}'`))[0].status], ['paused', 'failed'])
   assert.doesNotMatch(JSON.stringify(refused), /private/)
   assert.equal((await rows(`SELECT whatsapp_used('${W}') AS n`))[0].n, 0, 'a refused reply does not count')
   // No answer at all: it may have been sent, so it is not called a failure or sent again.
@@ -233,29 +238,103 @@ test('the first sign of a charge, or an empty wallet, stops replies from here', 
   assert.deepEqual([unsure.sent, (await rows(`SELECT status FROM whatsapp_messages WHERE id = '${unsure.id}'`))[0].status], [true, 'sending'])
 })
 
-test('connecting checks the key, picks the number and keeps one address at YCloud', async () => {
-  assert.equal((await ask({ action: 'connect', key: 'short' })).error, 'key')
-  assert.equal((await ask({ action: 'connect', key: 'wrong_key_00000000000000' })).error, 'key')
-  assert.equal(JSON.stringify(ycloud.calls).includes('short'), false)
-  ycloud.numbers = []
-  assert.equal((await ask({ action: 'connect', key: KEY })).error, 'no_number')
-  ycloud.numbers = [{ phoneNumber: `+${SHOP}`, verifiedName: 'A' }, { phoneNumber: '+60100000050', verifiedName: 'B' }]
-  assert.deepEqual((await ask({ action: 'connect', key: KEY })).numbers, [{ phone: SHOP, name: 'A' }, { phone: '60100000050', name: 'B' }])
-  assert.equal((await rows('SELECT * FROM whatsapp_connections')).length, 0)
-  ycloud.hooks = [{ id: 'someone-else', url: 'https://other.test/hook' }]
-  for (let i = 0; i < 2; i++) assert.equal((await ask({ action: 'connect', key: KEY, phone: SHOP })).connected, true)
-  assert.deepEqual(ycloud.hooks.map(h => h.url).sort(), ['https://other.test/hook', `https://project.test/functions/v1/whatsapp?w=${W}`])
-  // The second number in the same account is not ours to show.
-  await deliver(incoming('a', { to: '+60100000050' }))
-  assert.equal(await chat(), undefined)
+test('connecting: press, scan, connected; one address at YCloud for every workshop', async () => {
+  assert.equal((await ask({ action: 'connect' })).error, 'invalid', 'not without the tick')
+  assert.equal(ycloud.calls.length, 0)
+  const first = await ask({ action: 'connect', agreed: true })
+  assert.deepEqual(first, { status: 200, url: 'https://connect.ycloud.com/open/whatsapp/onboard#token=t' })
+  assert.deepEqual(ycloud.calls.find(c => c.path.startsWith('/partner')).body, { partnerCustomerId: W, onboardingType: 'WHATSAPP_BUSINESS_APP', locale: 'en_US' })
+  assert.deepEqual(await ask({ action: 'status' }), { status: 200, waiting: true, numbers: [] })
+  assert.equal((await connections()).length, 0)
+  assert.equal(await deliver(account('PARTNER_ADDED')), 204)
+  assert.deepEqual(await connections(), [{ workshop_id: W, phone: SHOP }])
+  assert.equal((await ask({ action: 'status' })).connected, true)
+  assert.equal((await ask({ action: 'connect', agreed: true })).connected, true, 'already connected: no second link')
+
+  // A second workshop shares the address, and each only sees its own number.
+  await connect({ id: 'waba-2', partnerCustomerId: W2 }, 'other')
+  assert.deepEqual(ycloud.hooks.map(h => h.url), [HOOK])
+  await deliver(incoming('a')); await deliver(incoming('b', { to: '+60100000070', text: { body: 'Untuk bengkel lain' } })); await deliver(incoming('c', { to: '+60100000050' }))
+  assert.deepEqual((await rows('SELECT workshop_id, last_text FROM whatsapp_chats ORDER BY workshop_id')).map(c => [c.workshop_id, c.last_text]), [[W, 'Kereta dah siap?'], [W2, 'Untuk bengkel lain']])
+
+  // Removed or changed at YCloud: put back on the next connect, without touching anyone else's.
+  await ask({ action: 'disconnect' })
+  ycloud.hooks = [{ id: 'someone-else', url: 'https://other.test/hook' }, { ...ycloud.hooks[0], enabledEvents: [] }]
+  await connect()
+  assert.deepEqual(ycloud.hooks.map(h => [h.url, h.enabledEvents?.length > 5]), [['https://other.test/hook', false], [HOOK, true]])
 })
 
-test('disconnecting stops messages, removes the key and our copy, and leaves ToyyibPay alone', async () => {
+test('nobody is connected without having asked, or to a number that is not theirs', async () => {
+  await connect(); await ask({ action: 'disconnect' })
+  assert.equal(await deliver(account('PARTNER_ADDED')), 204) // an old notice again
+  assert.equal(await deliver(account('PARTNER_ADDED', { partnerCustomerId: W2 })), 204)
+  assert.equal(await deliver(account('PARTNER_ADDED', { partnerCustomerId: "' or 1=1" })), 204)
+  assert.equal((await connections()).length, 0)
+  // Asked, but the link ran out hours ago.
+  await ask({ action: 'connect', agreed: true }); await db.exec(`UPDATE workshop_secrets SET ycloud_asked_at = now() - interval '4 hours'`)
+  await deliver(account('PARTNER_ADDED'))
+  assert.equal((await connections()).length, 0)
+  assert.equal((await ask({ action: 'status' })).waiting, false)
+
+  // The number already belongs to another workshop here.
+  await connect()
+  await ask({ action: 'connect', agreed: true }, 'other'); await deliver(account('PARTNER_ADDED', { partnerCustomerId: W2 }))
+  assert.deepEqual(await connections(), [{ workshop_id: W, phone: SHOP }])
+  assert.equal((await ask({ action: 'status', phone: SHOP }, 'other')).error, 'taken')
+  assert.equal((await ask({ action: 'status', phone: '60100000070' }, 'other')).connected, undefined, 'not in the account they scanned')
+})
+
+test('a number that is late, or one of two, is finished from the page', async () => {
+  const both = [...ycloud.numbers, { phoneNumber: '+60100000050', verifiedName: 'B', wabaId: WABA }]
+  await ask({ action: 'connect', agreed: true })
+  ycloud.down = true
+  assert.equal(await deliver(account('PARTNER_ADDED')), 204)
+  assert.equal((await ask({ action: 'status' })).error, 'ycloud')
+  ycloud.down = false; ycloud.numbers = both
+  const { numbers, waiting } = await ask({ action: 'status' })
+  assert.deepEqual([numbers, waiting], [[{ phone: SHOP, name: 'Bengkel Contoh' }, { phone: '60100000050', name: 'B' }], false])
+  assert.equal((await ask({ action: 'status', phone: '60100000050' })).connected, true)
+  // Disconnected: the same number can come back without scanning again.
+  await ask({ action: 'disconnect' })
+  assert.equal((await ask({ action: 'status' })).numbers.length, 2)
+  assert.equal((await connections()).length, 0)
+})
+
+test('connecting is refused when it cannot work, and says why', async () => {
+  const why = async () => (await ask({ action: 'connect', agreed: true })).error
+  await db.exec(`UPDATE workshops SET trial_ends_at = now() - interval '1 day' WHERE id = '${W}'`)
+  assert.equal(await why(), 'plan')
+  await db.exec(`UPDATE workshops SET paid_until = now() + interval '1 day' WHERE id = '${W}'`)
+  ycloud.wabas = 10
+  assert.equal(await why(), 'full')
+  ycloud.wabas = 9
+  ycloud.link = () => Response.json({ onboardingUrl: 'https://connect.ycloud.com.evil.test/#token=t' })
+  assert.equal(await why(), 'ycloud')
+  ycloud.link = () => new Response('', { status: 429 })
+  assert.equal(await why(), 'ycloud')
+  ycloud.link = undefined; ycloud.key = 'wrong_key_00000000000000'
+  assert.equal(await why(), 'ycloud')
+  ycloud.key = ''
+  assert.equal(await why(), 'ycloud')
+  assert.equal((await ask({ action: 'status' })).waiting, false)
+})
+
+test('disconnecting, here or on the phone, removes our copy at once and stops new messages', async () => {
   await connect(); await deliver(incoming('a'))
   assert.equal((await ask({ action: 'disconnect' })).connected, false)
-  assert.deepEqual([ycloud.hooks.length, (await rows('SELECT * FROM whatsapp_chats')).length, (await rows('SELECT * FROM whatsapp_messages')).length], [0, 0, 0])
-  assert.deepEqual(await rows(`SELECT toyyibpay_secret_key, ycloud_api_key, ycloud_webhook_secret FROM workshop_secrets WHERE workshop_id = '${W}'`), [{ toyyibpay_secret_key: 'keep-me', ycloud_api_key: null, ycloud_webhook_secret: null }])
-  assert.equal(await deliver(incoming('b')), 401)
+  assert.deepEqual([(await connections()).length, (await rows('SELECT * FROM whatsapp_chats')).length, (await rows('SELECT * FROM whatsapp_messages')).length], [0, 0, 0])
+  assert.equal(await deliver(incoming('b')), 204)
+  assert.equal((await rows('SELECT * FROM whatsapp_messages')).length, 0)
+  assert.equal((await rows(`SELECT toyyibpay_secret_key FROM workshop_secrets WHERE workshop_id = '${W}'`))[0].toyyibpay_secret_key, 'keep-me')
+
+  for (const gone of [account('PARTNER_REMOVED'), { ...account(), type: 'whatsapp.business_account.deleted' }, { type: 'whatsapp.phone_number.deleted', createTime: new Date(Date.now() + 1000).toISOString(), whatsappPhoneNumber: { phoneNumber: `+${SHOP}` } }]) {
+    await connect(); await deliver(incoming('c'))
+    assert.equal(await deliver({ ...gone, createTime: hoursAgo(1) }), 204) // from before this connection
+    assert.equal((await connections()).length, 1, gone.type)
+    assert.equal(await deliver({ ...gone, createTime: new Date(Date.now() + 1000).toISOString() }), 204)
+    assert.deepEqual([(await connections()).length, (await rows('SELECT * FROM whatsapp_messages')).length], [0, 0], gone.type)
+    if (gone.type.includes('business_account')) assert.deepEqual((await ask({ action: 'status' })).numbers, [], 'coming back needs a new scan')
+  }
 })
 
 test('pictures come through us with the key, and the key goes nowhere else', async () => {
@@ -289,11 +368,11 @@ test('only the owner, and only their own workshop', async () => {
   assert.equal((await as('authenticated', OWNER, 'UPDATE whatsapp_chats SET unread = 0 RETURNING unread')).length, 1)
   assert.equal((await as('authenticated', OTHER, 'UPDATE whatsapp_chats SET unread = 5 RETURNING phone')).length, 0)
   for (const [role, bad] of [['anon', seen], ['anon', 'SELECT * FROM whatsapp_connections'], ['anon', `SELECT whatsapp_used('${W}')`], ['authenticated', 'SELECT media_url FROM whatsapp_messages'],
-    ['authenticated', "UPDATE whatsapp_chats SET last_in_at = now()"], ['authenticated', 'UPDATE whatsapp_chats SET hidden = true'], ['anon', `SELECT whatsapp_hide('${W}', '${CUSTOMER}')`], ['authenticated', 'DELETE FROM whatsapp_messages'], ['authenticated', 'DELETE FROM whatsapp_replies'], ['authenticated', 'SELECT * FROM whatsapp_replies'],
+    ['authenticated', "UPDATE whatsapp_chats SET last_in_at = now()"], ['authenticated', 'UPDATE whatsapp_chats SET hidden = true'], ['anon', `SELECT whatsapp_hide('${W}', '${CUSTOMER}')`], ['authenticated', 'DELETE FROM whatsapp_messages'], ['authenticated', 'DELETE FROM whatsapp_replies'], ['authenticated', 'SELECT * FROM whatsapp_replies'], ['authenticated', 'SELECT * FROM whatsapp_account'], ['anon', 'SELECT * FROM whatsapp_account'],
     ['authenticated', `SELECT whatsapp_book('${W}', 'x', '${CUSTOMER}', 'x')`], ['authenticated', `SELECT whatsapp_known('${W}', '${CUSTOMER}')`]]) {
     await assert.rejects(as(role, OWNER, bad), /permission denied/, bad)
   }
-  assert.deepEqual(await as('authenticated', OWNER, 'SELECT ycloud_api_key FROM workshop_secrets'), [])
+  assert.deepEqual(await as('authenticated', OWNER, 'SELECT ycloud_waba_id FROM workshop_secrets'), [])
 })
 
 test('every kind of message has something sensible to show', () => {

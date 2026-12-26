@@ -475,7 +475,7 @@ export function WorkshopSettings() {
     ['peringkat',  t('st_nav_stages')],
     ['langganan',  t('st_nav_billing')],
     ['pembayaran', t('st_nav_gateway')],
-    whatsapp !== false && ['whatsapp', 'WhatsApp'],
+    whatsapp && ['whatsapp', 'WhatsApp'],
     ['link',       t('st_nav_link')],
     ['privasi',    t('st_nav_privacy')],
   ].filter(Boolean)
@@ -640,7 +640,7 @@ export function WorkshopSettings() {
       <div id="pembayaran"><PaymentGatewayCard /></div>
 
       {/* Hidden until its tables are in the database. */}
-      {whatsapp !== false && <div id="whatsapp"><WhatsAppCard /></div>}
+      {whatsapp && <div id="whatsapp"><WhatsAppCard /></div>}
 
       {/* Customer link */}
       <div id="link" className="bg-surface-bone border border-hairline rounded-lg px-5 py-4">
