@@ -49,7 +49,7 @@ export function useChats(workshopId, phone) {
     // The latest 100; anything older is still in WhatsApp.
     const { data } = await supabase.from('whatsapp_messages')
       .select('id, from_me, via, kind, body, media_type, status, sent_at')
-      .eq('workshop_id', workshopId).eq('phone', phone).neq('kind', 'removed').order('sent_at', { ascending: false }).limit(100)
+      .eq('workshop_id', workshopId).eq('phone', phone).order('sent_at', { ascending: false }).limit(100)
     if (data) setThread({ phone, messages: data.reverse() })
   }, [workshopId, phone])
 

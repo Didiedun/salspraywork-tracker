@@ -65,7 +65,7 @@ export const LEGAL = {
         { id: 'simpan', title: 'Berapa lama kami menyimpannya', blocks: [
           [
             'Selagi akaun bengkel aktif. Bengkel boleh memadam rekod mereka pada bila-bila masa; gambar atau resit yang dipadam dikeluarkan dari storan pada masa itu juga.',
-            'Salinan chat WhatsApp kami dipadam sebaik sahaja bengkel memutuskan sambungan. Chat dalam telefon bengkel tidak terjejas.',
+            'Salinan chat WhatsApp kami dipadam sebaik sahaja bengkel memutuskan sambungan. Chat dalam telefon bengkel tidak terjejas. Kiraan balasan yang dihantar, tanpa isi mesej atau nombor pelanggan, disimpan lebih kurang sebulan lagi untuk mengira balasan percuma.',
             'Apabila akaun diminta untuk dipadam, kami memadam bengkel itu dan semua datanya dalam masa 30 hari selepas mengesahkan permintaan, kecuali rekod yang wajib disimpan mengikut undang-undang (contohnya rekod bayaran langganan untuk tujuan cukai, sehingga 7 tahun).',
             'Salinan sandaran dipadam mengikut kitaran sandaran penyedia kami.',
           ],
@@ -159,7 +159,7 @@ export const LEGAL = {
         { id: 'simpan', title: 'How long we keep it', blocks: [
           [
             'For as long as the workshop account is active. Workshops can delete their records at any time; deleted photos and receipts are removed from storage at the same time.',
-            'Our copy of WhatsApp chats is deleted as soon as the workshop disconnects. The chats on the workshop\'s phone are not affected.',
+            'Our copy of WhatsApp chats is deleted as soon as the workshop disconnects. The chats on the workshop\'s phone are not affected. A count of the replies sent, without their text or the customer\'s number, is kept for about another month to count the free replies.',
             'When an account is to be deleted, we delete the workshop and all its data within 30 days of confirming the request, except records the law requires us to keep (for example subscription payment records for tax purposes, for up to 7 years).',
             'Backup copies are deleted on our providers\' backup cycle.',
           ],

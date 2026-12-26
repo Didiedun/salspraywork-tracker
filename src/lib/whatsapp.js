@@ -24,7 +24,8 @@ export const listChats = (chats, jobs) => chats.filter(chat => !chat.hidden).map
 })
 
 // Why a reply cannot go out from here, or null when it can.
-export function replyBlock(chat, used, now = Date.now()) {
+export function replyBlock(chat, used, planEnded = false) {
+  if (planEnded) return 'plan'
   if (used >= FREE_REPLIES) return 'limit'
-  return chat.last_in_at && now - Date.parse(chat.last_in_at) < WINDOW ? null : 'closed'
+  return chat.last_in_at && Date.now() - Date.parse(chat.last_in_at) < WINDOW ? null : 'closed'
 }

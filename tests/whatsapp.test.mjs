@@ -22,20 +22,20 @@ before(async () => {
     CREATE SCHEMA auth;
     CREATE FUNCTION auth.uid() RETURNS uuid LANGUAGE sql STABLE AS $$ SELECT nullif(current_setting('test.uid', true), '')::uuid $$;
     GRANT USAGE ON SCHEMA public, auth TO anon, authenticated, service_role;
-    CREATE TABLE workshops (id uuid PRIMARY KEY, owner_id uuid, name text);
+    CREATE TABLE workshops (id uuid PRIMARY KEY, owner_id uuid, name text, trial_ends_at timestamptz, paid_until timestamptz);
     CREATE TABLE workshop_secrets (workshop_id uuid PRIMARY KEY REFERENCES workshops ON DELETE CASCADE, toyyibpay_secret_key text, updated_at timestamptz);
     ALTER TABLE workshop_secrets ENABLE ROW LEVEL SECURITY;
     CREATE TABLE jobs (id uuid PRIMARY KEY DEFAULT gen_random_uuid(), workshop_id uuid REFERENCES workshops, phone text);
     CREATE TABLE quotations (id uuid PRIMARY KEY DEFAULT gen_random_uuid(), workshop_id uuid REFERENCES workshops, customer_phone text);
     GRANT ALL ON ALL TABLES IN SCHEMA public TO service_role, authenticated;
-    INSERT INTO workshops VALUES ('${W}', '${OWNER}', 'Bengkel Contoh'), ('${W2}', '${OTHER}', 'Bengkel Lain');
+    INSERT INTO workshops (id, owner_id, name) VALUES ('${W}', '${OWNER}', 'Bengkel Contoh'), ('${W2}', '${OTHER}', 'Bengkel Lain');
   `)
   await db.exec(await sql('20261227200000_whatsapp_inbox.sql'))
   await db.exec(await sql('20261227200000_whatsapp_inbox.sql')) // safe to run twice
 })
 beforeEach(async () => {
   await db.exec(`RESET ROLE; SELECT set_config('test.uid', '', false);
-    DELETE FROM whatsapp_connections; DELETE FROM workshop_secrets; DELETE FROM jobs; DELETE FROM quotations;
+    DELETE FROM whatsapp_connections; DELETE FROM whatsapp_replies; UPDATE workshops SET trial_ends_at = NULL, paid_until = NULL; DELETE FROM workshop_secrets; DELETE FROM jobs; DELETE FROM quotations;
     INSERT INTO workshop_secrets (workshop_id, toyyibpay_secret_key) VALUES ('${W}', 'keep-me');
     INSERT INTO jobs (workshop_id, phone) VALUES ('${W}', '010-000 0001');`)
   ycloud = { calls: [], hooks: [], numbers: [{ phoneNumber: `+${SHOP}`, verifiedName: 'Bengkel Contoh' }], send: () => Response.json({ id: 'yc1', status: 'accepted' }) }
@@ -86,6 +86,7 @@ const update = (id, status, over = {}) => ({ id: `evt_${id}_${status}`, type: 'w
 const rows = async (statement) => (await db.query(statement)).rows
 const chat = async (phone = CUSTOMER) => (await rows(`SELECT * FROM whatsapp_chats WHERE phone = '${phone}'`))[0]
 const connect = async () => { assert.equal((await ask({ action: 'connect', key: KEY })).connected, true); ycloud.calls = [] }
+const fill = (n, phone = SHOP) => db.exec(`INSERT INTO whatsapp_replies (id, phone, sent_at) SELECT 'f${phone}' || g, '${phone}', now() FROM generate_series(1, ${n}) g`)
 const send = (body = 'Dah siap, boleh ambil.', id = randomUUID()) => ask({ action: 'send', phone: CUSTOMER, text: body, id }).then(r => ({ ...r, id }))
 
 test('only YCloud can put a message in', async () => {
@@ -175,14 +176,43 @@ test('no reply after 24 hours, to someone who never wrote, or when nothing is co
 
 test('reply 1,001 is never sent, even when two people press at once', async () => {
   await connect(); await deliver(incoming('a'))
-  const fill = (n, status, via = 'crm') => db.exec(`INSERT INTO whatsapp_messages (workshop_id, id, phone, from_me, via, kind, status, sent_at) SELECT '${W}', '${status}${via}' || g, '${CUSTOMER}', true, '${via}', 'text', '${status}', now() FROM generate_series(1, ${n}) g`)
-  await fill(999, 'delivered'); await fill(50, 'failed'); await fill(50, 'sent', 'phone')
+  await fill(999)
+  await deliver(fromPhone('p')) // typed on the phone: free, not counted
   const both = await Promise.all([send(), send()])
   assert.deepEqual(both.map(r => r.error ?? 'sent').sort(), ['limit', 'sent'])
   assert.equal(ycloud.calls.filter(c => c.path.endsWith('sendDirectly')).length, 1)
   // Two months ago does not count.
-  await db.exec(`UPDATE whatsapp_messages SET sent_at = now() - interval '62 days' WHERE via = 'crm'`)
+  await db.exec(`UPDATE whatsapp_replies SET sent_at = now() - interval '62 days'`)
   assert.equal((await send()).sent, true)
+})
+
+test('disconnecting and connecting again does not bring the free replies back; another number has its own', async () => {
+  await connect(); await deliver(incoming('a')); await fill(999)
+  const { id, sent } = await send()
+  assert.equal(sent, true)
+  for (let i = 0; i < 2; i++) { await ask({ action: 'disconnect' }); await connect(); await deliver(incoming(`b${i}`)) }
+  assert.equal((await rows(`SELECT whatsapp_used('${W}') AS n`))[0].n, 1000)
+  assert.equal((await send()).error, 'limit')
+  // Nor does sending with an old id, or a charge seen before disconnecting.
+  await db.exec(`DELETE FROM whatsapp_replies WHERE id <> '${id}'`)
+  await send('Lagi sekali', id)
+  assert.equal(ycloud.calls.filter(c => c.path.endsWith('sendDirectly')).length, 0)
+  await deliver(update(id, 'delivered', { pricingType: 'regular' })); await ask({ action: 'disconnect' }); await connect(); await deliver(incoming('c'))
+  assert.equal((await send()).error, 'limit')
+  ycloud.numbers = [{ phoneNumber: '+60100000050', verifiedName: 'B' }]
+  await connect(); await deliver(incoming('d', { to: '+60100000050' }))
+  assert.equal((await send()).sent, true)
+})
+
+test('when the plan has ended chats can still be read, but not answered from here', async () => {
+  await connect(); await deliver(incoming('a'))
+  const plan = (trial, paid) => db.exec(`UPDATE workshops SET trial_ends_at = ${trial}, paid_until = ${paid} WHERE id = '${W}'`)
+  const past = "now() - interval '1 day'", later = "now() + interval '1 day'"
+  await plan(past, past)
+  assert.equal((await send()).error, 'plan')
+  await deliver(incoming('b', { text: { body: 'Masih boleh baca' } }))
+  assert.equal((await chat()).last_text, 'Masih boleh baca')
+  for (const [trial, paid] of [[later, 'NULL'], [past, later], ['NULL', 'NULL']]) { await plan(trial, paid); assert.equal((await send()).sent, true, `${trial} ${paid}`) }
 })
 
 test('the first sign of a charge, or an empty wallet, stops replies from here', async () => {
@@ -190,11 +220,13 @@ test('the first sign of a charge, or an empty wallet, stops replies from here', 
   const { id } = await send()
   await deliver(update(id, 'delivered', { pricingType: 'regular' }))
   assert.equal((await send()).error, 'limit')
-  await db.exec('UPDATE whatsapp_connections SET charged_at = NULL')
+  assert.equal((await rows(`SELECT whatsapp_used('${W}') AS n`))[0].n, 1000)
+  await db.exec('DELETE FROM whatsapp_replies')
   ycloud.send = () => Response.json({ error: { code: 'BALANCE_INSUFFICIENT', message: 'private detail' } }, { status: 403 })
   const refused = await send()
   assert.deepEqual([refused.error, (await rows(`SELECT status FROM whatsapp_messages WHERE id = '${refused.id}'`))[0].status], ['limit', 'failed'])
   assert.doesNotMatch(JSON.stringify(refused), /private/)
+  assert.equal((await rows(`SELECT whatsapp_used('${W}') AS n`))[0].n, 0, 'a refused reply does not count')
   // No answer at all: it may have been sent, so it is not called a failure or sent again.
   ycloud.send = () => { throw new Error('timeout') }
   const unsure = await send()
@@ -257,7 +289,7 @@ test('only the owner, and only their own workshop', async () => {
   assert.equal((await as('authenticated', OWNER, 'UPDATE whatsapp_chats SET unread = 0 RETURNING unread')).length, 1)
   assert.equal((await as('authenticated', OTHER, 'UPDATE whatsapp_chats SET unread = 5 RETURNING phone')).length, 0)
   for (const [role, bad] of [['anon', seen], ['anon', 'SELECT * FROM whatsapp_connections'], ['anon', `SELECT whatsapp_used('${W}')`], ['authenticated', 'SELECT media_url FROM whatsapp_messages'],
-    ['authenticated', "UPDATE whatsapp_chats SET last_in_at = now()"], ['authenticated', 'UPDATE whatsapp_chats SET hidden = true'], ['anon', `SELECT whatsapp_hide('${W}', '${CUSTOMER}')`], ['authenticated', 'DELETE FROM whatsapp_messages'], ['authenticated', `UPDATE whatsapp_connections SET charged_at = NULL`],
+    ['authenticated', "UPDATE whatsapp_chats SET last_in_at = now()"], ['authenticated', 'UPDATE whatsapp_chats SET hidden = true'], ['anon', `SELECT whatsapp_hide('${W}', '${CUSTOMER}')`], ['authenticated', 'DELETE FROM whatsapp_messages'], ['authenticated', 'DELETE FROM whatsapp_replies'], ['authenticated', 'SELECT * FROM whatsapp_replies'],
     ['authenticated', `SELECT whatsapp_book('${W}', 'x', '${CUSTOMER}', 'x')`], ['authenticated', `SELECT whatsapp_known('${W}', '${CUSTOMER}')`]]) {
     await assert.rejects(as(role, OWNER, bad), /permission denied/, bad)
   }
@@ -288,6 +320,7 @@ test('the chat page: everyone in one list, whose car, who waits, and when a repl
   assert.equal(replyBlock({ last_in_at: at(1) }, 1000), 'limit')
   assert.equal(replyBlock({ last_in_at: at(24) }, 0), 'closed')
   assert.equal(replyBlock({ last_in_at: null }, 0), 'closed')
+  assert.equal(replyBlock({ last_in_at: at(1) }, 0, true), 'plan')
 })
 
 test('the menu shows Chats only once a number is connected, and always five tabs', () => {

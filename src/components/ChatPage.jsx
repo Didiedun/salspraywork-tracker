@@ -159,12 +159,13 @@ function Bubble({ message: m, phone, onZoom }) {
 function Composer({ chat, used, send }) {
   const { t } = useLang()
   const { toast } = useNotify()
+  const { workshop } = useApp()
   const [text, setText] = useState('')
   const [busy, setBusy] = useState(false)
   const [refused, setRefused] = useState(null)
   // Typing the same reply again after a lost answer must not send it twice.
   const attempt = useRef({ id: null, text: '' })
-  const block = replyBlock(chat, used) || refused
+  const block = replyBlock(chat, used, planStatus(workshop).state === 'expired') || refused
   const message = text.trim()
   const left = Math.max(0, FREE_REPLIES - used)
 
@@ -178,7 +179,7 @@ function Composer({ chat, used, send }) {
     // Refused by WhatsApp: the message itself now says so, with a way to send it.
     if (!problem || problem === 'refused') { attempt.current = { id: null, text: '' }; return setText('') }
     if (problem !== 'failed') attempt.current = { id: null, text: '' }
-    if (['closed', 'limit'].includes(problem)) setRefused(problem)
+    if (['closed', 'limit', 'plan'].includes(problem)) setRefused(problem)
     else toast.error(t('ch_not_sent'))
   }
   const onKeyDown = (e) => {
@@ -187,7 +188,8 @@ function Composer({ chat, used, send }) {
 
   return (
     <form onSubmit={submit} className="flex-shrink-0 border-t border-hairline bg-surface-card px-3 pt-2.5 lg:rounded-b-2xl lg:px-4" style={{ paddingBottom: 'calc(.625rem + env(safe-area-inset-bottom))' }}>
-      {block && <p className="mb-2 rounded-xl bg-amber-50 px-3 py-2 text-sm leading-snug text-amber-800" role="status">{t(`ch_block_${block}`)}</p>}
+      {block && <p className="mb-2 rounded-xl bg-amber-50 px-3 py-2 text-sm leading-snug text-amber-800" role="status">{t(`ch_block_${block}`)}
+        {block === 'plan' && <> <Link to="/settings#langganan" className="inline-flex min-h-11 items-center font-semibold underline underline-offset-2">{t('plan_banner_cta')}</Link></>}</p>}
       <div className="flex items-end gap-2">
         <textarea value={text} onChange={e => setText(e.target.value)} onKeyDown={onKeyDown} maxLength={4096} rows={Math.min(5, text.split('\n').length)}
           aria-label={t('ch_write')} placeholder={t('ch_write')}
