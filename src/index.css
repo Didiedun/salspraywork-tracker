@@ -93,7 +93,6 @@ body {
   .tone-green  { --from: #55CF76; --to: #1F8F3E; }
   .tone-orange { --from: #FFB24A; --to: #E07700; }
   .tone-red    { --from: #FF7B70; --to: #D42B22; }
-  .tone-pink   { --from: #FF8AB5; --to: #CF2F70; }
   .tone-gray   { --from: #A6A6AC; --to: #67676C; }
   /* Status label: a dot and a word on a light tint */
   .pill { @apply inline-flex items-center gap-1.5 whitespace-nowrap rounded-full px-2.5 py-1 text-xs font-semibold leading-none; }

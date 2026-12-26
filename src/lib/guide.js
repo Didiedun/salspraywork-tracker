@@ -7,6 +7,7 @@ const tour = (name) => `[data-tour="${name}"]`
 export const GUIDE = [
   { page: 'dashboard', to: '/dashboard', title: 'nav_dashboard', steps: [
     { key: 'new',    at: tour('new-job') },
+    { key: 'due',    at: tour('money') },
     { key: 'tiles',  at: tour('attention') },
     { key: 'search', at: tour('job-search') },
     { key: 'card',   at: '.stage-controls' },
@@ -15,14 +16,9 @@ export const GUIDE = [
     { key: 'report', at: tour('daily-report') },
     { key: 'link',   at: tour('customer-link') },
   ] },
-  { page: 'leads', to: '/leads', title: 'nav_leads', steps: [
-    { key: 'add',   at: tour('lead-add') },
-    { key: 'list',  at: tour('lead-list') },
-    { key: 'reply', at: tour('lead-reply') },
-    { key: 'next',  at: tour('lead-next') },
-  ] },
   { page: 'quotations', to: '/quotations', title: 'nav_quotations', steps: [
     { key: 'new',    at: tour('new-quote') },
+    { key: 'due',    at: tour('quote-due') },
     { key: 'filter', at: tour('quote-filter') },
     { key: 'card',   at: tour('quote-card') },
   ] },
@@ -60,5 +56,5 @@ export const WORKER_GUIDE = { page: 'worker', title: 'wv_title', steps: [
 
 // Shown at the top of the Guide page. For the next batch: replace the list and raise the
 // date; the dashboard then points everyone to the guide once.
-export const WHATS_NEW = '2026-12e'
-export const NEW_FEATURES = ['receipts', 'leads', 'staff', 'email', 'poster', 'bank', 'phone', 'photos', 'warranty', 'feedback']
+export const WHATS_NEW = '2026-12f'
+export const NEW_FEATURES = ['followup', 'receipts', 'staff', 'email', 'poster', 'bank', 'phone', 'photos', 'warranty', 'feedback']

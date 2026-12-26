@@ -1,12 +1,11 @@
 import { useState, useMemo, useRef, useEffect } from 'react'
-import { Plus, Search, X, FileText, Eye, Wrench, RotateCcw, CheckCircle2, Trash2 } from 'lucide-react'
-import { useLocation, useNavigate } from 'react-router-dom'
+import { Plus, Search, X, FileText, Eye, Wrench, RotateCcw, CheckCircle2, Clock, Trash2 } from 'lucide-react'
+import { useLocation } from 'react-router-dom'
 import { useApp } from '../context/AppContext'
 import { useLang } from '../context/LanguageContext'
 import { useNotify } from '../context/NotifyContext'
 import { useQuotations } from '../hooks/useQuotations'
 import { useJobs } from '../hooks/useJobs'
-import { closeLead } from '../hooks/useLeads'
 import { useStages } from '../hooks/useStages'
 import { usePlanGate } from '../hooks/usePlanGate'
 import { useDialogFocus } from '../hooks/useDialogFocus'
@@ -15,14 +14,17 @@ import { QuotationForm } from './QuotationForm'
 import { QuotationViewer } from './QuotationViewer'
 import { QuoteStatus } from './QuoteStatus'
 import { WhatsAppIcon } from './icons'
+import { Nudge } from './ui'
 import { planStatus, isLimitedTrial, TRIAL_LIMITS } from '../lib/plan'
 import {
   QUOTE_STATUSES, quoteNumber, quoteTotal, isExpired, quoteToJob, normalisePlate,
-  whatsappText, whatsappLink, formatRM,
+  whatsappText, whatsappLink, formatRM, needsFollowUp, followUpText,
 } from '../lib/quotations'
 
 const CHIPS = ['all', ...QUOTE_STATUSES]
-const DOT = { draft: 'tone-gray', sent: 'tone-blue', accepted: 'tone-green', rejected: 'tone-red' }
+const DOT = { due: 'tone-orange', draft: 'tone-gray', sent: 'tone-blue', accepted: 'tone-green', rejected: 'tone-red' }
+
+const inFilter = (quote, key) => key === 'all' || (key === 'due' ? needsFollowUp(quote) : quote.status === key)
 
 // Asks for the plate and model when the quotation has none (a job needs both).
 function ConvertDialog({ quote, busy, onConfirm, onClose }) {
@@ -83,7 +85,7 @@ function ConvertDialog({ quote, busy, onConfirm, onClose }) {
   )
 }
 
-function QuoteCard({ quote, locale, waHref, onWhatsApp, onView, onConvert, onReopen }) {
+function QuoteCard({ quote, due, locale, waHref, onWhatsApp, onView, onConvert, onReopen }) {
   const { t } = useLang()
   const items = quote.items || []
   const open = quote.status === 'draft' || quote.status === 'sent'
@@ -130,7 +132,7 @@ function QuoteCard({ quote, locale, waHref, onWhatsApp, onView, onConvert, onReo
       <div className="job-card-actions flex border-t border-hairline">
         {open && (
           <a href={waHref} target="_blank" rel="noreferrer" onClick={onWhatsApp} className="job-action text-badge-success hover:bg-emerald-50">
-            <WhatsAppIcon className="w-4 h-4" /> {t('card_whatsapp')}
+            <WhatsAppIcon className="w-4 h-4" /> {t(due ? 'qt_ask' : 'card_whatsapp')}
           </a>
         )}
         <button type="button" onClick={onView} className="job-action">
@@ -162,13 +164,8 @@ export function QuotationsPage() {
   const locale = lang === 'ms' ? 'ms-MY' : 'en-MY'
 
   const [search, setSearch]         = useState('')
-  const [filter, setFilter]         = useState('all')
-  // Arriving from a lead opens a new quotation with that person filled in.
-  const { state } = useLocation()
-  const navigate = useNavigate()
-  const [lead, setLead]             = useState(state?.lead || null)
-  const [editing, setEditing]       = useState(lead ? 'new' : null)   // 'new' | quotation
-  useEffect(() => { if (state?.lead) navigate('.', { replace: true, state: null }) }, [state, navigate])
+  const [filter, setFilter]         = useState(useLocation().state?.due ? 'due' : 'all') // from the dashboard's money list
+  const [editing, setEditing]       = useState(null)   // 'new' | quotation
   const [viewingId, setViewingId]   = useState(null)
   const [converting, setConverting] = useState(null)
   const [busy, setBusy]             = useState(false)
@@ -184,12 +181,13 @@ export function QuotationsPage() {
     row.scrollTo({ left: x - (row.clientWidth - chip.offsetWidth) / 2 })
   }, [filter])
 
-  const count = (key) => key === 'all' ? quotes.length : quotes.filter(q => q.status === key).length
+  const count = (key) => quotes.filter(q => inFilter(q, key)).length
+  const dueCount = count('due')
   const filtered = useMemo(() => {
     const q = search.trim().toLowerCase()
     const digits = q.replace(/\D/g, '')
     return quotes.filter(quote => {
-      if (filter !== 'all' && quote.status !== filter) return false
+      if (!inFilter(quote, filter)) return false
       if (!q) return true
       return (quote.customer_name || '').toLowerCase().includes(q)
         || (quote.plate || '').toLowerCase().includes(q.replace(/\s+/g, ''))
@@ -200,7 +198,8 @@ export function QuotationsPage() {
   }, [quotes, filter, search])
 
   const formatDate = (d) => new Date(`${d}T00:00:00`).toLocaleDateString(locale, { day: 'numeric', month: 'short', year: 'numeric' })
-  const waHref = (quote) => whatsappLink(quote, whatsappText(quote, { t, workshopName: workshop?.name || '', formatDate }))
+  const words = { t, workshopName: workshop?.name || '', formatDate }
+  const waHref = (quote) => whatsappLink(quote, whatsappText(quote, words))
 
   const setStatus = async (quote, status, message) => {
     setBusy(true)
@@ -211,16 +210,15 @@ export function QuotationsPage() {
     finally { setBusy(false) }
   }
   // Sending it on WhatsApp is what "sent" means for most workshops.
-  const onWhatsApp = (quote) => { if (quote.status === 'draft') setStatus(quote, 'sent', t('qt_sent_toast')) }
+  // Saving an unanswered one again starts its three days over (see needsFollowUp).
+  const onWhatsApp = (quote) => {
+    if (quote.status === 'draft') setStatus(quote, 'sent', t('qt_sent_toast'))
+    else if (needsFollowUp(quote)) setStatus(quote, 'sent', t('qt_asked_toast'))
+  }
 
   const saveQuote = async (fields) => {
     if (editing === 'new') {
       const created = await addQuote(fields)
-      if (lead) {
-        // The quotation is safe either way; the lead then only shows as not quoted yet.
-        await closeLead(lead.id, { quotation_id: created.id, status: 'contacted', contacted_at: new Date().toISOString() }).catch(e => toast.error(e.message))
-        setLead(null)
-      }
       setEditing(null); setViewingId(created.id)
     } else {
       await updateQuote(editing.id, fields)
@@ -274,6 +272,7 @@ export function QuotationsPage() {
 
   const openNew = () => setEditing('new')
   const filtering = search || filter !== 'all'
+  const allAsked = filter === 'due' && !dueCount
   const lastNotes = quotes.find(q => q.notes)?.notes || ''
   const chipLabel = (key) => key === 'all' ? t('qt_chip_all') : t(`qt_status_${key}`)
 
@@ -297,6 +296,10 @@ export function QuotationsPage() {
       ) : (
         <section aria-labelledby="quotes-heading" className="space-y-4">
           <h2 id="quotes-heading" className="sr-only">{t('nav_quotations')}</h2>
+          {dueCount > 0 && filter !== 'due' && (
+            <Nudge icon={Clock} tone="orange" data-tour="quote-due" action={t('qt_due_see')} onClick={() => { setSearch(''); setFilter('due') }}
+              title={t(dueCount === 1 ? 'qt_due_one' : 'qt_due_n', { n: dueCount })} sub={t('qt_due_sub')} />
+          )}
           <div className="card space-y-3 p-4 sm:p-5">
           <div className="relative">
             <Search className="pointer-events-none absolute left-4 top-1/2 -translate-y-1/2 text-ash w-4 h-4" aria-hidden="true" />
@@ -312,7 +315,7 @@ export function QuotationsPage() {
           </div>
 
           <div ref={chipRowRef} data-tour="quote-filter" className="chip-row" role="group" aria-label={t('qt_filter_label')}>
-            {CHIPS.map(key => (
+            {(dueCount || filter === 'due' ? ['all', 'due', ...QUOTE_STATUSES] : CHIPS).map(key => (
               <button key={key} type="button" aria-pressed={filter === key} onClick={() => setFilter(key)}
                 data-dot={DOT[key] && ''} className={`chip ${DOT[key] || ''} ${filter === key ? 'chip-on' : ''}`}>
                 {chipLabel(key)} <span className="chip-count">{count(key)}</span>
@@ -331,19 +334,20 @@ export function QuotationsPage() {
           ) : filtered.length === 0 ? (
             <div className="ui-empty">
               <FileText className="w-10 h-10 mx-auto mb-3 text-ash opacity-40" aria-hidden="true" />
-              <p className="font-semibold text-charcoal">{t('qt_no_results')}</p>
-              {filtering && <><p className="mt-2 text-sm text-mute">{t('qt_no_results_sub')}</p>
-                <button className="ui-secondary mt-5" onClick={() => { setSearch(''); setFilter('all') }}>{t('ui_clear')}</button></>}
+              <p className="font-semibold text-charcoal">{t(allAsked ? 'qt_due_none' : 'qt_no_results')}</p>
+              {filtering && <>{!allAsked && <p className="mt-2 text-sm text-mute">{t('qt_no_results_sub')}</p>}
+                <button className="ui-secondary mt-5" onClick={() => { setSearch(''); setFilter('all') }}>{t(allAsked ? 'qt_see_all' : 'ui_clear')}</button></>}
             </div>
           ) : (
             <div className="grid gap-4 lg:grid-cols-2">
-              {filtered.map(quote => (
-                <QuoteCard key={quote.id} quote={quote} locale={locale} waHref={waHref(quote)}
+              {filtered.map(quote => { const due = needsFollowUp(quote); return (
+                <QuoteCard key={quote.id} quote={quote} due={due} locale={locale}
+                  waHref={due ? whatsappLink(quote, followUpText(quote, words)) : waHref(quote)}
                   onWhatsApp={() => onWhatsApp(quote)}
                   onView={() => setViewingId(quote.id)}
                   onConvert={() => startConvert(quote)}
                   onReopen={() => setStatus(quote, 'sent', t('qt_reopened_toast'))} />
-              ))}
+              ) })}
             </div>
           )}
         </section>
@@ -363,10 +367,10 @@ export function QuotationsPage() {
           onDelete={() => deleteFromViewer(viewing)} />
       )}
       {editing && (
-        <QuotationForm initial={editing === 'new' ? null : editing} prefill={editing === 'new' && lead ? { customer_name: lead.name, customer_phone: lead.phone, car: lead.car || '' } : null} lastNotes={lastNotes} jobs={jobs}
+        <QuotationForm initial={editing === 'new' ? null : editing} lastNotes={lastNotes} jobs={jobs}
           onSave={saveQuote}
           onDelete={editing === 'new' ? null : () => removeQuote(editing)}
-          onClose={() => { setEditing(null); setLead(null) }} />
+          onClose={() => setEditing(null)} />
       )}
       {converting && (
         <ConvertDialog quote={converting} busy={busy} onConfirm={convert} onClose={() => { if (!busy) setConverting(null) }} />

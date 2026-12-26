@@ -3,7 +3,7 @@ import assert from 'node:assert/strict'
 import { translations } from '../src/i18n.js'
 import {
   addDays, cleanItems, quoteSubtotal, quoteTotal, quoteNumber, isExpired, quoteToJob,
-  waNumber, whatsappText, whatsappLink,
+  waNumber, whatsappText, whatsappLink, needsFollowUp, followUpText,
 } from '../src/lib/quotations.js'
 
 // Same substitution as LanguageContext's t().
@@ -109,4 +109,24 @@ test('the WhatsApp message is written by the workshop to the customer, in both l
 test('the WhatsApp link opens the customer chat, or lets the owner pick one', () => {
   assert.equal(whatsappLink(quote, 'a b&c'), 'https://wa.me/60123456789?text=a%20b%26c')
   assert.equal(whatsappLink({ ...quote, customer_phone: '' }, 'x'), 'https://wa.me/?text=x')
+})
+
+test('a sent quotation asks for a follow-up after three quiet days, for a month', () => {
+  const now = Date.parse('2026-12-27T04:00:00Z'), ago = (days) => new Date(now - days * 86400_000).toISOString()
+  const due = (fields) => needsFollowUp({ status: 'sent', created_at: ago(10), updated_at: ago(3), ...fields }, now)
+  assert.equal(due({}), true)
+  assert.equal(due({ updated_at: ago(2.9) }), false) // asked again, or edited, since
+  assert.equal(due({ updated_at: null }), true)
+  assert.equal(due({ created_at: ago(31), updated_at: ago(31) }), false)
+  for (const status of ['draft', 'accepted', 'rejected']) assert.equal(due({ status }), false, status)
+})
+
+test('the follow-up message is short, and never repeats an expired price', () => {
+  for (const lang of ['ms', 'en']) {
+    const say = (fields, today) => followUpText({ ...quote, valid_until: '2026-10-14', ...fields }, { t: tFor(lang), workshopName: 'Bengkel Contoh', today })
+    const fresh = say({}, '2026-10-05'), old = say({}, '2026-10-15')
+    assert.match(fresh, / Ahmad, .*Bengkel Contoh.*WXX1234 · Perodua Myvi\?\n.*RM.*2026-10-14/)
+    assert.doesNotMatch(old, /RM/)
+    for (const text of [fresh, old, say({ plate: '', car: '', customer_name: '', valid_until: null })]) assert.doesNotMatch(text, /[{}]|qt_|undefined|null/)
+  }
 })

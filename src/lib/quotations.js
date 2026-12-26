@@ -90,12 +90,19 @@ export function quoteToJob(quote, { stage, today = localDate(), note = '' } = {}
   }
 }
 
-// Malaysian numbers for wa.me: 012-345 6789 -> 60123456789. A number typed with its own
-// country code (+65 ...) is kept.
+// Sent, and nothing since for three days: worth asking the customer again. Every change to a
+// quotation, asking again included, starts the three days over. After a month it is old news.
+export const DAY = 86400_000
+export function needsFollowUp(quote, now = Date.now()) {
+  return quote.status === 'sent'
+    && now - Date.parse(quote.updated_at || quote.created_at) >= 3 * DAY
+    && now - Date.parse(quote.created_at) <= 30 * DAY
+}
+
+// Malaysian numbers for wa.me: 012-345 6789 -> 60123456789.
 export function waNumber(phone) {
   const digits = (phone || '').replace(/\D/g, '')
   if (!digits) return null
-  if (/^\s*\+[1-9]/.test(phone)) return digits
   return digits.startsWith('60') ? digits : '60' + digits.replace(/^0/, '')
 }
 
@@ -124,6 +131,19 @@ export function whatsappText(quote, { t, workshopName = '', formatDate = (d) => 
   if (notes) lines.push('', notes)
   lines.push('', t('qt_wa_reply'))
   return lines.join('\n')
+}
+
+// A short "still interested?" for a quotation nobody answered. An expired price is not repeated.
+export function followUpText(quote, { t, workshopName = '', formatDate = (d) => d, today }) {
+  const name = (quote.customer_name || '').trim()
+  const car = [normalisePlate(quote.plate), (quote.car || '').trim()].filter(Boolean).join(' · ')
+  const total = formatRM(quoteTotal(quote))
+  return [
+    t('qt_ask_intro', { name: name ? ` ${name}` : '', workshop: workshopName, no: quoteNumber(quote), car: car || t('qt_ask_car') }),
+    isExpired(quote, today) ? t('qt_ask_expired')
+      : quote.valid_until ? t('qt_ask_valid', { total, date: formatDate(quote.valid_until) }) : t('qt_wa_total', { total }),
+    '', t('qt_ask_reply'),
+  ].join('\n')
 }
 
 export function whatsappLink(quote, text) {

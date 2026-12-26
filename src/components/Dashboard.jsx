@@ -1,16 +1,15 @@
 import { useState, useMemo, useRef, useEffect, useDeferredValue } from 'react'
-import { Link, useLocation, useNavigate } from 'react-router-dom'
+import { Link, useNavigate } from 'react-router-dom'
 import { useApp } from '../context/AppContext'
 import { useLang } from '../context/LanguageContext'
-import { useNotify } from '../context/NotifyContext'
 import { useJobs } from '../hooks/useJobs'
-import { closeLead, useDueLeads } from '../hooks/useLeads'
 import { useInventory } from '../hooks/useInventory'
 import { useStages } from '../hooks/useStages'
 import { useBatches } from '../hooks/useBatches'
 import { usePlanGate } from '../hooks/usePlanGate'
 import { JobCard } from './JobCard'
 import { JobForm } from './JobForm'
+import { MoneyWaiting } from './MoneyWaiting'
 import { RevenueChart } from './RevenueChart'
 import { EODReport } from './EODReport'
 import { WHATS_NEW } from '../lib/guide'
@@ -18,7 +17,7 @@ import { PageHeader } from './PageHeader'
 import { AppIcon, Stat } from './ui'
 import { paymentStatus, isStale, OVERDUE_DAYS } from '../constants'
 import { planStatus, isLimitedTrial, TRIAL_LIMITS } from '../lib/plan'
-import { Plus, Search, X, Archive, ChevronRight, MessagesSquare, BarChart2, Copy, Check, AlertTriangle, Bell, Download,
+import { Plus, Search, X, Archive, BarChart2, Copy, Check, AlertTriangle, Bell, Download,
   ClipboardList, Package, ExternalLink, Car, FileText, Sparkles, CircleCheckBig, Clock, BellRing, Wallet } from 'lucide-react'
 
 const parseLocalDate = (s) => { const [y, m, d] = s.split('-').map(Number); return new Date(y, m - 1, d) }
@@ -42,10 +41,8 @@ const DOT = { overdue: 'tone-red', stale: 'tone-orange', ready: 'tone-green', ow
 export function Dashboard() {
   const { workshop } = useApp()
   const { t, lang } = useLang()
-  const { toast } = useNotify()
   const planGate = usePlanGate()
   const { jobs, loading, error, offline, fetchJobs, addJob, updateJob, refreshJob, deleteJob, addAttachment, deleteAttachment } = useJobs(workshop?.id)
-  const dueLeads = useDueLeads(workshop?.id)
   const { items: stockItems } = useInventory(workshop?.id)
   const lowStockItems = stockItems.filter(i => i.reorder_level > 0 && i.quantity <= i.reorder_level)
   const stageHelpers = useStages()
@@ -54,7 +51,6 @@ export function Dashboard() {
   const [search,    setSearch]    = useState('')
   const [filter,    setFilter]    = useState('all')
   const [adding,    setAdding]    = useState(false)
-  const [lead,      setLead]      = useState(null)   // the enquiry this new job came from
   const [showChart, setShowChart] = useState(false)
   const [showEOD,   setShowEOD]   = useState(false)
   const [copied,    setCopied]    = useState(false)
@@ -85,17 +81,7 @@ export function Dashboard() {
     if (planStatus(workshop).state === 'expired') { planGate('plan_expired_block', 'plan_expired_title'); return }
     if (isLimitedTrial(workshop) && activeJobs.length >= TRIAL_LIMITS.jobs) { planGate('plan_limit_jobs'); return }
     setAdding(true)
-    return true
   }
-
-  // Arriving from a lead opens a new job with that person filled in, once the jobs are here to count.
-  const { state } = useLocation()
-  useEffect(() => {
-    if (!state?.lead || loading) return
-    if (openAddJob()) setLead(state.lead)
-    navigate('.', { replace: true, state: null })
-    // eslint-disable-next-line react-hooks/exhaustive-deps -- once per arrival
-  }, [state, loading])
 
   const inTab = useMemo(() => jobs.filter(j => !!j.archived === (tab === 'archived')), [jobs, tab])
   const chipKeys = tab === 'archived' ? ARCHIVED_CHIPS : ACTIVE_CHIPS
@@ -132,6 +118,10 @@ export function Dashboard() {
     const next = filter === key && tab === 'active' ? 'all' : key
     setTab('active'); setFilter(next)
     if (next !== 'all') listRef.current?.scrollIntoView({ behavior: reduceMotion() ? 'auto' : 'smooth', block: 'start' })
+  }
+  const showJob = (job) => {
+    setTab(job.archived ? 'archived' : 'active'); setFilter('all'); setSearch(job.plate)
+    listRef.current?.scrollIntoView({ behavior: reduceMotion() ? 'auto' : 'smooth', block: 'start' })
   }
   const switchTab = (key) => {
     setTab(key)
@@ -218,11 +208,12 @@ export function Dashboard() {
         title={t('ui_overview')}
         description={loading ? t('ui_overview_sub') : t('dash_summary', { active: activeJobs.length, today: newToday })}
         actions={<>
-          <Link to="/leads" className="ui-secondary"><MessagesSquare className="w-4 h-4" aria-hidden="true" /> {t('nav_leads')}</Link>
           <Link to="/quotations" className="ui-secondary"><FileText className="w-4 h-4" aria-hidden="true" /> {t('dash_quotes')}</Link>
           <button data-tour="new-job" onClick={openAddJob} className="ui-primary hidden sm:inline-flex"><Plus className="w-4 h-4" /> {t('dash_new_job')}</button>
         </>}
       />
+
+      <MoneyWaiting workshop={workshop} jobs={jobs} lastStage={stageHelpers.lastValue} onOpenJob={showJob} />
 
       {hasNews && (
         <div className="card flex items-center gap-3 px-4 py-3 text-sm">
@@ -235,13 +226,6 @@ export function Dashboard() {
             <X className="h-4 w-4" />
           </button>
         </div>
-      )}
-      {dueLeads > 0 && (
-        <Link to="/leads" className="card flex items-center gap-3 px-4 py-3 text-sm transition-colors hover:bg-canvas">
-          <AppIcon icon={MessagesSquare} tone="pink" />
-          <span className="min-w-0 flex-1 font-semibold text-ink">{t('lead_due_n', { n: dueLeads })}</span>
-          <ChevronRight className="h-4 w-4 flex-shrink-0 text-ash" aria-hidden="true" />
-        </Link>
       )}
       {showEOD && <EODReport jobs={jobs} workshop={workshop} onClose={() => setShowEOD(false)} />}
 
@@ -464,13 +448,7 @@ export function Dashboard() {
         <Plus className="w-5 h-5" aria-hidden="true" /> {t('dash_new_job')}
       </button>
 
-      {adding && <JobForm jobs={jobs} onClose={() => { setAdding(false); setLead(null) }}
-        prefill={lead && { owner: lead.name, phone: lead.phone, car: lead.car || '', notes: lead.message || '' }}
-        onSave={async (fields) => {
-          const job = await addJob(fields)
-          if (lead) closeLead(lead.id, { status: 'won' }).catch(e => toast.error(e.message))
-          return job
-        }} />}
+      {adding && <JobForm onSave={addJob} onClose={() => setAdding(false)} jobs={jobs} />}
     </div>
   )
 }
