@@ -4,7 +4,6 @@ import { useApp } from '../context/AppContext'
 import { useLang } from '../context/LanguageContext'
 import { LegalBanner } from './LegalBanner'
 import { planStatus } from '../lib/plan'
-import { DemoBar } from './DemoBar'
 import { HelpButton, Walkthrough } from './Walkthrough'
 import { FeedbackWidget, openFeedback } from './FeedbackWidget'
 import { PAGES } from '../lib/pages'
@@ -209,7 +208,6 @@ export function Layout({ children }) {
           </div>
           {pathname !== '/guide' && <HelpButton className="-mr-3 bg-transparent" />}
         </header>
-        <DemoBar />
         <LegalBanner />
         <PlanBanner workshop={workshop} />
         <main id="main-content" tabIndex={-1} className="flex-1 focus:outline-none">

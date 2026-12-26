@@ -2,7 +2,6 @@ import { useState, useEffect, useRef } from 'react'
 import { Link, useParams } from 'react-router-dom'
 import { supabase } from '../lib/supabase'
 import { PaymentBadge, TypeBadge } from './StatusBadge'
-import { DemoBar } from './DemoBar'
 import { AppIcon } from './ui'
 import { ReceiptModal } from './ReceiptModal'
 import { paymentStatus, SPRAY_STAGES } from '../constants'
@@ -205,7 +204,6 @@ export function CustomerView() {
 
   return (
     <div className="min-h-dvh bg-canvas flex flex-col">
-      <DemoBar customer />
       <header className="mx-auto flex w-full max-w-xl items-center gap-3 px-4 pt-3">
         {job ? (
           <button type="button" onClick={back} className="-ml-1 inline-flex min-h-11 items-center gap-1.5 rounded-full px-1 text-sm font-semibold text-primary">
