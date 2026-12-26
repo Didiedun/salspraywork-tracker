@@ -8,7 +8,7 @@ export const LANDING = {
     title: ['“Dah siap ke?”', 'Biar pelanggan semak sendiri.'],
     sub: 'Digital Depot merekod setiap kereta dari masuk sampai siap. Pelanggan semak peringkat dan baki bayaran di telefon mereka. Anda fokus buat kerja.',
     see: 'Lihat sistem',
-    cta: { loading: 'Daftar percuma', early: 'Daftar percuma 12 bulan', trial: 'Cuba percuma 14 hari' },
+    cta: { loading: 'Daftar percuma', early: 'Daftar percuma 3 bulan', trial: 'Cuba percuma 14 hari' },
     left: n => `Tinggal ${n} daripada 10 tempat percuma. Tiada kad kredit.`,
     noCard: 'Tiada kad kredit.',
     whatsapp: 'Tanya di WhatsApp',
@@ -51,7 +51,7 @@ export const LANDING = {
       ['Masukkan kereta pertama', 'Hantar pautan kepada pemiliknya. Jemput pekerja bila anda sedia.'],
     ],
     price: {
-      early: { title: 'Percuma 12 bulan. Kemudian RM20 sebulan.', sub: n => `Untuk 10 bengkel pertama. Tinggal ${n} tempat.`, unit: '12 bulan pertama', then: 'Selepas itu RM20 sebulan, atau RM200 setahun (jimat RM40). Kurang 70 sen sehari.', note: 'Harga ini kekal selagi langganan anda diteruskan.' },
+      early: { title: 'Percuma 3 bulan. Kemudian RM20 sebulan.', sub: n => `Untuk 10 bengkel pertama. Tinggal ${n} tempat.`, unit: '3 bulan pertama', then: 'Selepas itu RM20 sebulan, atau RM200 setahun (jimat RM40). Kurang 70 sen sehari.', note: 'Harga ini kekal selagi langganan anda diteruskan.' },
       trial: { title: 'Cuba percuma 14 hari. Kemudian RM30 sebulan.', sub: () => 'Naik taraf hanya jika ia sesuai untuk bengkel anda.', unit: '14 hari pertama', then: 'Selepas itu RM30 sebulan, atau RM300 setahun (jimat RM60).', note: 'Semasa percubaan: 30 kerja aktif, 1 akaun pekerja dan 20 item stok. Selepas naik taraf: tanpa had.' },
       list: ['Kerja dan rekod kereta', 'Halaman status untuk pelanggan', 'Sebut harga dan invois', 'Pekerja, gaji dan slip gaji', 'Stok dan katalog', 'Untung rugi dan laporan harian', 'Resit dan ringkasan cukai tahunan', 'Eksport data anda bila-bila masa'],
       unlimited: 'Semua ciri, tanpa had',
@@ -61,7 +61,7 @@ export const LANDING = {
     },
     faqTitle: 'Soalan lazim',
     faq: [
-      ['Apa jadi selepas tempoh percuma?', 'Anda akan nampak peringatan sebelum ia tamat. 10 bengkel pertama membayar RM20 sebulan selepas 12 bulan percuma. Bengkel lain membayar RM30 sebulan selepas 14 hari percubaan. Jika tidak langgan, anda masih boleh buka dan urus kerja sedia ada, cuma tidak boleh tambah kerja baharu. Data anda tidak dipadam.'],
+      ['Apa jadi selepas tempoh percuma?', 'Anda akan nampak peringatan sebelum ia tamat. 10 bengkel pertama membayar RM20 sebulan selepas 3 bulan percuma. Bengkel lain membayar RM30 sebulan selepas 14 hari percubaan. Jika tidak langgan, anda masih boleh buka dan urus kerja sedia ada, cuma tidak boleh tambah kerja baharu. Data anda tidak dipadam.'],
       ['Sesuai untuk bengkel jenis apa?', 'Bengkel cat dan spray, ketuk dan tarik, polish, servis umum dan lain-lain. Anda tetapkan peringkat kerja sendiri.'],
       ['Boleh guna di telefon?', 'Ya. Buka di pelayar telefon, tablet atau komputer. Tiada aplikasi untuk dimuat turun, dan anda boleh letak ikonnya di skrin telefon.'],
       ['Pekerja saya nampak apa?', 'Pekerja nampak senarai kerja dan maklumat mereka sendiri sahaja. Kewangan bengkel dan gaji orang lain hanya untuk pemilik.'],
@@ -77,7 +77,7 @@ export const LANDING = {
     title: ['“Is my car ready?”', 'Let customers check for themselves.'],
     sub: 'Digital Depot tracks every car from drop-off to ready. Customers check the stage and balance on their own phone. You get on with the work.',
     see: 'See the system',
-    cta: { loading: 'Sign up free', early: 'Get 12 months free', trial: 'Try free for 14 days' },
+    cta: { loading: 'Sign up free', early: 'Get 3 months free', trial: 'Try free for 14 days' },
     left: n => `${n} of 10 free places left. No credit card.`,
     noCard: 'No credit card.',
     whatsapp: 'Ask on WhatsApp',
@@ -120,7 +120,7 @@ export const LANDING = {
       ['Add the first car', 'Send its owner the link. Invite staff when you are ready.'],
     ],
     price: {
-      early: { title: 'Free for 12 months. Then RM20 a month.', sub: n => `For the first 10 workshops. ${n} places left.`, unit: 'first 12 months', then: 'After that RM20 a month, or RM200 a year (save RM40). Under 70 sen a day.', note: 'This price stays for as long as you keep your subscription going.' },
+      early: { title: 'Free for 3 months. Then RM20 a month.', sub: n => `For the first 10 workshops. ${n} places left.`, unit: 'first 3 months', then: 'After that RM20 a month, or RM200 a year (save RM40). Under 70 sen a day.', note: 'This price stays for as long as you keep your subscription going.' },
       trial: { title: 'Free for 14 days. Then RM30 a month.', sub: () => 'Upgrade only if it suits your workshop.', unit: 'first 14 days', then: 'After that RM30 a month, or RM300 a year (save RM60).', note: 'During the trial: 30 active jobs, 1 staff account and 20 stock items. After upgrading: no limits.' },
       list: ['Jobs and car records', 'Status page for customers', 'Quotations and invoices', 'Staff, payroll and payslips', 'Stock and catalogue', 'Profit and loss, daily report', 'Receipts and yearly tax summary', 'Export your data at any time'],
       unlimited: 'Every feature, no limits',
@@ -130,7 +130,7 @@ export const LANDING = {
     },
     faqTitle: 'Common questions',
     faq: [
-      ['What happens after the free period?', 'You will see a reminder before it ends. The first 10 workshops pay RM20 a month after 12 free months. Other workshops pay RM30 a month after a 14-day trial. If you do not subscribe, you can still open and manage existing jobs but not add new ones. Your data is not deleted.'],
+      ['What happens after the free period?', 'You will see a reminder before it ends. The first 10 workshops pay RM20 a month after 3 free months. Other workshops pay RM30 a month after a 14-day trial. If you do not subscribe, you can still open and manage existing jobs but not add new ones. Your data is not deleted.'],
       ['What kind of workshop is it for?', 'Paint and spray, panel beating, polishing, general servicing and more. You set your own work stages.'],
       ['Does it work on a phone?', 'Yes. Open it in the browser on a phone, tablet or computer. There is no app to download, and you can put its icon on your home screen.'],
       ['What can my staff see?', 'Staff see the job list and their own details only. Workshop finances and other people’s pay are for the owner.'],

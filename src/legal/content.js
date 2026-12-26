@@ -213,7 +213,7 @@ export const LEGAL = {
         { id: 'harga', title: 'Pelan dan harga', blocks: [
           [
             '**Percubaan percuma 14 hari**, dengan had 30 kerja aktif, 1 akaun pekerja dan 20 item inventori. Tiada kad diperlukan.',
-            '**Early bird** (10 bengkel pertama): percuma 12 bulan, kemudian RM20 sebulan atau RM200 setahun. Harga early bird kekal untuk bengkel itu selagi langganannya diperbaharui tanpa terputus lebih daripada 30 hari.',
+            '**Early bird** (10 bengkel pertama): percuma 3 bulan, kemudian RM20 sebulan atau RM200 setahun. Bengkel yang mendaftar semasa tawaran terdahulu kekal dengan 12 bulan percuma. Harga early bird kekal untuk bengkel itu selagi langganannya diperbaharui tanpa terputus lebih daripada 30 hari.',
             '**Pro:** RM30 sebulan atau RM300 setahun, tanpa had kerja, pekerja atau inventori.',
           ],
           'Harga dalam Ringgit Malaysia ialah jumlah penuh yang anda bayar; tiada caj tambahan. Kami akan memberi notis sekurang-kurangnya 30 hari sebelum mengubah harga, dan perubahan hanya terpakai mulai tempoh langganan anda yang seterusnya.',
@@ -298,7 +298,7 @@ export const LEGAL = {
         { id: 'harga', title: 'Plans and prices', blocks: [
           [
             '**14-day free trial**, limited to 30 active jobs, 1 staff account and 20 inventory items. No card needed.',
-            '**Early bird** (first 10 workshops): free for 12 months, then RM20 a month or RM200 a year. The early-bird price stays for that workshop as long as its subscription is renewed without a gap of more than 30 days.',
+            '**Early bird** (first 10 workshops): free for 3 months, then RM20 a month or RM200 a year. Workshops that signed up under the earlier offer keep their 12 free months. The early-bird price stays for that workshop as long as its subscription is renewed without a gap of more than 30 days.',
             '**Pro:** RM30 a month or RM300 a year, with no limit on jobs, staff or inventory.',
           ],
           'Prices in Malaysian Ringgit are the full amount you pay; there are no extra charges. We will give at least 30 days\' notice before changing prices, and changes only apply from your next subscription period.',
