@@ -90,12 +90,10 @@ export function quoteToJob(quote, { stage, today = localDate(), note = '' } = {}
   }
 }
 
-// Malaysian numbers for wa.me: 012-345 6789 -> 60123456789. A number typed with its own
-// country code (+65 ...) is kept.
+// Malaysian numbers for wa.me: 012-345 6789 -> 60123456789.
 export function waNumber(phone) {
   const digits = (phone || '').replace(/\D/g, '')
   if (!digits) return null
-  if (/^\s*\+[1-9]/.test(phone)) return digits
   return digits.startsWith('60') ? digits : '60' + digits.replace(/^0/, '')
 }
 

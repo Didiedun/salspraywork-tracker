@@ -21,8 +21,6 @@ const WorkshopSettings = lazy(() => import('./components/WorkshopSettings').then
 const FinancePage      = lazy(() => import('./components/FinancePage').then(m => ({ default: m.FinancePage })))
 const PayrollPage      = lazy(() => import('./components/PayrollPage').then(m => ({ default: m.PayrollPage })))
 const QuotationsPage   = lazy(() => import('./components/QuotationsPage').then(m => ({ default: m.QuotationsPage })))
-const LeadsPage        = lazy(() => import('./components/LeadsPage').then(m => ({ default: m.LeadsPage })))
-const EnquiryPage      = lazy(() => import('./components/EnquiryPage').then(m => ({ default: m.EnquiryPage })))
 const GuidePage        = lazy(() => import('./components/GuidePage').then(m => ({ default: m.GuidePage })))
 const LegalPage        = lazy(() => import('./components/LegalPage').then(m => ({ default: m.LegalPage })))
 
@@ -45,8 +43,6 @@ function AppRoutes() {
     <Routes>
       {/* Always-public: customer status page per workshop */}
       <Route path="/w/:slug" element={<CustomerView />} />
-      {/* Always-public: ask that workshop for a price */}
-      <Route path="/w/:slug/tanya" element={<EnquiryPage />} />
 
       {/* Always-public: Privacy Notice and Terms of Service (BM / EN) */}
       <Route path="/privasi" element={<LegalPage kind="privacy" />} />
@@ -81,7 +77,6 @@ function AppRoutes() {
       {user && workshop && role === 'owner' && (
         <>
           <Route path="/dashboard" element={<Layout><Dashboard /></Layout>} />
-          <Route path="/leads" element={<Layout><LeadsPage /></Layout>} />
           <Route path="/quotations" element={<Layout><QuotationsPage /></Layout>} />
           <Route path="/inventory" element={<Layout><InventoryPage /></Layout>} />
           <Route path="/finance"   element={<Layout><FinancePage /></Layout>} />
