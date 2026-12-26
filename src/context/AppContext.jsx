@@ -1,5 +1,5 @@
 import { createContext, useContext, useState, useEffect, useCallback } from 'react'
-import { supabase } from '../lib/supabase'
+import { isDemo, supabase } from '../lib/supabase'
 import { DEFAULT_STAGES } from '../constants'
 import { confirmOpenPayments } from '../lib/payments'
 import { useNotify } from './NotifyContext'
@@ -64,6 +64,7 @@ export function AppProvider({ children }) {
     supabase.auth.signUp({ email, password })
 
   const signOut = async () => {
+    if (isDemo) { window.location.assign('/'); return }
     await supabase.auth.signOut()
     setWorkshop(null); setRole(null); setMember(null)
   }

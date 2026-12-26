@@ -100,6 +100,7 @@ export function AuthScreen() {
               <p className="text-center text-xs text-mute leading-relaxed">
                 <LegalText text={t('auth_consent')} newTab />
               </p>
+              <a href="/demo" className="flex min-h-11 items-center justify-center text-sm font-semibold text-primary">{t('demo_link')}</a>
 
               {error && (
                 <p role="alert" className="text-red-700 text-xs bg-red-50 border border-red-200 rounded-lg px-3 py-2 text-center">

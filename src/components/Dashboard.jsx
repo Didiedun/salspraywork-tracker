@@ -13,6 +13,7 @@ import { MoneyWaiting } from './MoneyWaiting'
 import { RevenueChart } from './RevenueChart'
 import { EODReport } from './EODReport'
 import { WHATS_NEW } from '../lib/guide'
+import { isDemo } from '../lib/supabase'
 import { PageHeader } from './PageHeader'
 import { AppIcon, Stat } from './ui'
 import { paymentStatus, isStale, OVERDUE_DAYS } from '../constants'
@@ -58,7 +59,7 @@ export function Dashboard() {
   const navigate = useNavigate()
   // First visit ever: walk them through this page.
   useEffect(() => {
-    if (localStorage.getItem('onboarding_done')) return
+    if (isDemo || localStorage.getItem('onboarding_done')) return // the demo is for looking around
     localStorage.setItem('onboarding_done', 'true')
     localStorage.setItem('whats_new', WHATS_NEW)
     navigate('/dashboard', { replace: true, state: { tour: true } })
