@@ -1,5 +1,5 @@
 import { useState, useMemo, useRef, useEffect } from 'react'
-import { Plus, Search, X, FileText, Eye, Wrench, RotateCcw, CheckCircle2, Trash2 } from 'lucide-react'
+import { Plus, Search, X, FileText, Eye, Wrench, RotateCcw, CheckCircle2, Clock, Trash2 } from 'lucide-react'
 import { useLocation } from 'react-router-dom'
 import { useApp } from '../context/AppContext'
 import { useLang } from '../context/LanguageContext'
@@ -14,7 +14,7 @@ import { QuotationForm } from './QuotationForm'
 import { QuotationViewer } from './QuotationViewer'
 import { QuoteStatus } from './QuoteStatus'
 import { WhatsAppIcon } from './icons'
-import { QuotesDue } from './QuotesDue'
+import { Nudge } from './ui'
 import { planStatus, isLimitedTrial, TRIAL_LIMITS } from '../lib/plan'
 import {
   QUOTE_STATUSES, quoteNumber, quoteTotal, isExpired, quoteToJob, normalisePlate,
@@ -164,7 +164,7 @@ export function QuotationsPage() {
   const locale = lang === 'ms' ? 'ms-MY' : 'en-MY'
 
   const [search, setSearch]         = useState('')
-  const [filter, setFilter]         = useState(useLocation().state?.due ? 'due' : 'all') // from the dashboard's reminder
+  const [filter, setFilter]         = useState(useLocation().state?.due ? 'due' : 'all') // from the dashboard's money list
   const [editing, setEditing]       = useState(null)   // 'new' | quotation
   const [viewingId, setViewingId]   = useState(null)
   const [converting, setConverting] = useState(null)
@@ -296,7 +296,10 @@ export function QuotationsPage() {
       ) : (
         <section aria-labelledby="quotes-heading" className="space-y-4">
           <h2 id="quotes-heading" className="sr-only">{t('nav_quotations')}</h2>
-          {filter !== 'due' && <QuotesDue count={dueCount} onClick={() => { setSearch(''); setFilter('due') }} />}
+          {dueCount > 0 && filter !== 'due' && (
+            <Nudge icon={Clock} tone="orange" data-tour="quote-due" action={t('qt_due_see')} onClick={() => { setSearch(''); setFilter('due') }}
+              title={t(dueCount === 1 ? 'qt_due_one' : 'qt_due_n', { n: dueCount })} sub={t('qt_due_sub')} />
+          )}
           <div className="card space-y-3 p-4 sm:p-5">
           <div className="relative">
             <Search className="pointer-events-none absolute left-4 top-1/2 -translate-y-1/2 text-ash w-4 h-4" aria-hidden="true" />

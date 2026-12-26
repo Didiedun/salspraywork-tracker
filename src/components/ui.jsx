@@ -24,6 +24,20 @@ export function Stat({ icon, tone, label, value, sub, active, onClick, className
   )
 }
 
+// One line that says what to do next, and takes you there.
+export function Nudge({ icon, tone, title, sub, action, ...props }) {
+  return (
+    <button type="button" {...props} className="card flex w-full items-center gap-3.5 p-4 text-left sm:p-5">
+      <AppIcon icon={icon} tone={tone} />
+      <span className="min-w-0 flex-1">
+        <span className="block font-semibold text-ink">{title}</span>
+        <span className="mt-0.5 block text-sm text-mute">{sub}</span>
+      </span>
+      <span className="flex-shrink-0 text-sm font-semibold text-primary">{action}</span>
+    </button>
+  )
+}
+
 // Steps through months or years. `last` turns off the way forward.
 export function Stepper({ label, onPrev, onNext, last, children, ...rest }) {
   const { t } = useLang()

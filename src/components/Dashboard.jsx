@@ -6,11 +6,10 @@ import { useJobs } from '../hooks/useJobs'
 import { useInventory } from '../hooks/useInventory'
 import { useStages } from '../hooks/useStages'
 import { useBatches } from '../hooks/useBatches'
-import { useQuotesDue } from '../hooks/useQuotations'
 import { usePlanGate } from '../hooks/usePlanGate'
 import { JobCard } from './JobCard'
 import { JobForm } from './JobForm'
-import { QuotesDue } from './QuotesDue'
+import { MoneyWaiting } from './MoneyWaiting'
 import { RevenueChart } from './RevenueChart'
 import { EODReport } from './EODReport'
 import { WHATS_NEW } from '../lib/guide'
@@ -46,7 +45,6 @@ export function Dashboard() {
   const { jobs, loading, error, offline, fetchJobs, addJob, updateJob, refreshJob, deleteJob, addAttachment, deleteAttachment } = useJobs(workshop?.id)
   const { items: stockItems } = useInventory(workshop?.id)
   const lowStockItems = stockItems.filter(i => i.reorder_level > 0 && i.quantity <= i.reorder_level)
-  const quotesDue = useQuotesDue(workshop?.id)
   const stageHelpers = useStages()
 
   const [tab,       setTab]       = useState('active')
@@ -120,6 +118,10 @@ export function Dashboard() {
     const next = filter === key && tab === 'active' ? 'all' : key
     setTab('active'); setFilter(next)
     if (next !== 'all') listRef.current?.scrollIntoView({ behavior: reduceMotion() ? 'auto' : 'smooth', block: 'start' })
+  }
+  const showJob = (job) => {
+    setTab(job.archived ? 'archived' : 'active'); setFilter('all'); setSearch(job.plate)
+    listRef.current?.scrollIntoView({ behavior: reduceMotion() ? 'auto' : 'smooth', block: 'start' })
   }
   const switchTab = (key) => {
     setTab(key)
@@ -211,7 +213,7 @@ export function Dashboard() {
         </>}
       />
 
-      <QuotesDue count={quotesDue} to="/quotations" state={{ due: true }} />
+      <MoneyWaiting workshop={workshop} jobs={jobs} lastStage={stageHelpers.lastValue} onOpenJob={showJob} />
 
       {hasNews && (
         <div className="card flex items-center gap-3 px-4 py-3 text-sm">

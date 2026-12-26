@@ -1,6 +1,5 @@
 import { useState, useEffect, useCallback } from 'react'
 import { supabase } from '../lib/supabase'
-import { needsFollowUp } from '../lib/quotations'
 
 // Quotations are owner-only (see the quotations migration). No offline copy:
 // a quotation is only useful once the customer has it, which needs a connection anyway.
@@ -64,18 +63,4 @@ export function useQuotations(workshopId) {
   }
 
   return { quotes, loading, error, fetchQuotes, addQuote, updateQuote, deleteQuote }
-}
-
-// How many customers to ask again, for the dashboard. 0 when it can't be read: the
-// quotations page itself shows the error.
-export function useQuotesDue(workshopId) {
-  const [count, setCount] = useState(0)
-  useEffect(() => {
-    if (!workshopId) return
-    let current = true
-    supabase.from('quotations').select('status, created_at, updated_at').eq('workshop_id', workshopId).eq('status', 'sent')
-      .then(({ data }) => { if (current) setCount((data || []).filter(q => needsFollowUp(q)).length) }, () => {})
-    return () => { current = false }
-  }, [workshopId])
-  return count
 }
