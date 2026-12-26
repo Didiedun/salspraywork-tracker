@@ -35,10 +35,9 @@ export function fitWithin(width, height) {
   return [width, height].map(n => Math.max(1, Math.round(n * scale)))
 }
 
-// Redraws the photo smaller as a JPEG, which also drops the camera's hidden data such as
-// GPS location (the bucket is public). An <img> is used because it applies the phone's
-// rotation.
-async function shrinkPhoto(file) {
+// The photo on a canvas, at most MAX_SIDE long. An <img> is used because it applies the
+// phone's rotation.
+export async function drawSmall(file) {
   const url = URL.createObjectURL(file)
   try {
     const img = new Image()
@@ -47,9 +46,16 @@ async function shrinkPhoto(file) {
     const canvas = document.createElement('canvas')
     ;[canvas.width, canvas.height] = fitWithin(img.naturalWidth, img.naturalHeight)
     canvas.getContext('2d').drawImage(img, 0, 0, canvas.width, canvas.height)
-    const small = await new Promise(done => canvas.toBlob(done, 'image/jpeg', 0.8))
-    return small && small.size < file.size ? small : file
+    return canvas
   } finally { URL.revokeObjectURL(url) }
+}
+
+// The photo smaller, as a JPEG, which also drops the camera's hidden data such as GPS
+// location (the attachments bucket is public).
+async function shrinkPhoto(file) {
+  const canvas = await drawSmall(file)
+  const small = await new Promise(done => canvas.toBlob(done, 'image/jpeg', 0.8))
+  return small && small.size < file.size ? small : file
 }
 
 // The smaller photo and its file ending. A file the browser cannot shrink (e.g. HEIC
