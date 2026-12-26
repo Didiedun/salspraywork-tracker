@@ -425,7 +425,10 @@ export function JobForm({ initial, onSave, onDelete, onClose, title, jobs = [] }
                   <ChevronRight className="h-4 w-4 transition-transform group-open:rotate-90" aria-hidden="true" /> {t('form_more_options')}
                 </summary>
                 <div className="mt-2 space-y-4">
-                  {textField('customer_email', t('form_email'), { type: 'email', inputMode: 'email', placeholder: t('form_email_ph') })}
+                  <div>
+                    {textField('customer_email', t('form_email'), { type: 'email', inputMode: 'email', placeholder: t('form_email_ph') })}
+                    <p className="text-xs text-mute mt-1 px-1">{t('form_email_hint')}</p>
+                  </div>
                   <div>
                     <label htmlFor="job-next" className={labelCls}>{t('form_next_service')}</label>
                     <input id="job-next" type="date" value={form.next_service_date || ''} onChange={set('next_service_date')} className={dateCls} />

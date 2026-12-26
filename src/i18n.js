@@ -156,7 +156,8 @@ export const translations = {
     form_owner_ph:   'Nama penuh',
     form_phone:      'No. Telefon',
     form_phone_ph:   '01X-XXXXXXX',
-    form_email:      'Email Pelanggan (untuk notifikasi)',
+    form_email:      'E-mel Pelanggan',
+    form_email_hint: 'Pelanggan dapat e-mel automatik setiap kali kereta masuk peringkat baharu.',
     form_email_ph:   'cth: pelanggan@email.com',
     form_car:        'Model Kenderaan',
     form_car_ph:     'cth: Perodua Myvi 2022',
@@ -214,10 +215,6 @@ export const translations = {
     remind_wa_msg:    'Hi, sudah tiba masa untuk servis kenderaan anda',
 
     /* email notification */
-    email_prompt:     'Hantar update status kepada pelanggan?',
-    email_send:       'Hantar Email',
-    email_subject:    'Kemas Kini Status Kenderaan',
-    email_body_stage: 'Peringkat terkini',
 
     /* dashboard export + monthly */
     dash_export:       'Eksport CSV',
@@ -1004,6 +1001,8 @@ export const translations = {
     sr_log_empty_sub: "Setiap perubahan gaji, kontrak dan status akan direkod di sini.",
     sr_on: "Ya",
     sr_off: "Tidak",
+    new_email: "E-mel Automatik kepada Pelanggan",
+    new_email_d: "Isi e-mel pelanggan dalam borang kerja, di bawah \"Pilihan lain\". Setiap kali kereta masuk peringkat baharu, pelanggan dapat e-mel dengan pautan status.",
     new_staff: "Rekod Staf Lengkap",
     new_staff_d: "Halaman Pekerja kini menunjukkan kos sebulan, kontrak yang hampir tamat dan rekod yang belum lengkap. Hanya pemilik boleh melihatnya.",
     guide_payroll_stats: "Ringkasan staf",
@@ -1169,7 +1168,8 @@ export const translations = {
     form_owner_ph:   'Full name',
     form_phone:      'Phone No.',
     form_phone_ph:   '01X-XXXXXXX',
-    form_email:      'Customer Email (for notifications)',
+    form_email:      'Customer Email',
+    form_email_hint: 'The customer gets an automatic email each time the car reaches a new stage.',
     form_email_ph:   'e.g. customer@email.com',
     form_car:        'Vehicle Model',
     form_car_ph:     'e.g. Perodua Myvi 2022',
@@ -1227,10 +1227,6 @@ export const translations = {
     remind_wa_msg:    'Hi, it\'s time to service your vehicle',
 
     /* email notification */
-    email_prompt:     'Send a status update to the customer?',
-    email_send:       'Send Email',
-    email_subject:    'Vehicle Status Update',
-    email_body_stage: 'Current stage',
 
     /* dashboard export + monthly */
     dash_export:       'Export CSV',
@@ -2017,6 +2013,8 @@ export const translations = {
     sr_log_empty_sub: "Every change to pay, contract and status will be kept here.",
     sr_on: "Yes",
     sr_off: "No",
+    new_email: "Automatic Emails to Customers",
+    new_email_d: "Fill in the customer's email in the job form, under \"More options\". Each time the car reaches a new stage, they get an email with a link to its status.",
     new_staff: "Full Staff Records",
     new_staff_d: "The Staff page now shows the monthly cost, contracts about to end and records that are not complete. Only the owner can see it.",
     guide_payroll_stats: "Staff at a glance",

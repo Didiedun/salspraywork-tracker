@@ -54,4 +54,4 @@ export const WORKER_GUIDE = { page: 'worker', title: 'wv_title', steps: [
 // Shown at the top of the Guide page. For the next batch: replace the list and raise the
 // date; the dashboard then points everyone to the guide once.
 export const WHATS_NEW = '2026-12c'
-export const NEW_FEATURES = ['staff', 'poster', 'bank', 'phone', 'photos', 'warranty', 'feedback']
+export const NEW_FEATURES = ['staff', 'email', 'poster', 'bank', 'phone', 'photos', 'warranty', 'feedback']
