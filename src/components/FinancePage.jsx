@@ -46,12 +46,12 @@ function AddExpenseModal({ onSave, onClose }) {
     finally { setSaving(false) }
   }
 
-  const inp = 'w-full bg-canvas border border-hairline rounded-full px-4 py-2.5 text-ink placeholder-ash focus:outline-none focus:ring-2 focus:ring-primary/20 focus:border-primary text-sm'
+  const inp = 'w-full bg-canvas border border-hairline rounded-xl px-4 py-2.5 text-ink placeholder-ash focus:outline-none focus:ring-2 focus:ring-primary/20 focus:border-primary text-sm'
   const sel = 'w-full bg-canvas border border-hairline rounded-lg px-4 py-2.5 text-ink text-sm focus:outline-none focus:ring-2 focus:ring-primary/20 focus:border-primary'
 
   return (
-    <div className="fixed inset-0 bg-ink/40 backdrop-blur-sm z-[60] flex items-end sm:items-center justify-center pt-16 px-0 pb-0 sm:p-4">
-      <div className="bg-surface-card rounded-t-2xl sm:rounded-2xl border border-hairline w-full sm:max-w-sm flex flex-col">
+    <div className="sheet-backdrop fixed inset-0 bg-ink/40 z-[60] flex items-end sm:items-center justify-center pt-16 px-0 pb-0 sm:p-4">
+      <div className="sheet bg-surface-card rounded-t-2xl sm:rounded-2xl border border-hairline w-full sm:max-w-sm flex flex-col">
         <div className="flex items-center justify-between p-5 border-b border-hairline">
           <h3 className="font-display font-bold text-ink">{t('fin_add_expense')}</h3>
           <button aria-label={t('ui_close')} onClick={onClose} className="w-8 h-8 flex items-center justify-center rounded-full hover:bg-canvas transition-colors">
@@ -80,7 +80,7 @@ function AddExpenseModal({ onSave, onClose }) {
             <div className="relative">
               <span className="absolute left-4 top-1/2 -translate-y-1/2 text-sm text-mute pointer-events-none font-medium">RM</span>
               <input id="expense-amount" type="text" inputMode="decimal" value={form.amount} onChange={set('amount')} placeholder="0.00"
-                className="w-full bg-canvas border border-hairline rounded-full pl-12 pr-4 py-2.5 text-sm text-ink font-bold focus:outline-none focus:ring-2 focus:ring-primary/20 focus:border-primary" />
+                className="w-full bg-canvas border border-hairline rounded-xl pl-12 pr-4 py-2.5 text-sm text-ink font-bold focus:outline-none focus:ring-2 focus:ring-primary/20 focus:border-primary" />
             </div>
           </div>
           {err && <p className="text-red-700 text-xs bg-red-50 border border-red-200 rounded-md px-3 py-2">{err}</p>}
@@ -221,16 +221,16 @@ CREATE POLICY "owners_manage_expenses" ON expenses
       )}
 
       {/* Profit & loss for the month: what came in, what went out, what's left */}
-      <dl className="grid grid-cols-3 gap-2 sm:gap-3">
+      <dl className="grid grid-cols-2 gap-3 sm:grid-cols-3">
         {[
           { label: t('fin_revenue'),        value: fmt(monthRevenue),  tone: 'text-badge-success', Icon: TrendingUp },
           { label: t('fin_expenses_total'), value: fmt(totalExpenses), tone: 'text-red-700',       Icon: TrendingDown },
           { label: isProfit ? t('fin_profit') : t('fin_loss'), value: `${isProfit ? '' : '−'}${fmt(profit)}`, tone: isProfit ? 'text-badge-success' : 'text-red-700', Icon: Wallet,
-            box: isProfit ? 'bg-emerald-50 border-emerald-200' : 'bg-red-50 border-red-200' },
+            box: `col-span-2 sm:col-span-1 ${isProfit ? 'bg-emerald-50 border-emerald-200' : 'bg-red-50 border-red-200'}` },
         ].map(({ label, value, tone, Icon, box }) => (
-          <div key={label} className={`rounded-2xl border p-3 sm:p-5 ${box || 'bg-surface-card border-hairline'}`}>
+          <div key={label} className={`rounded-2xl border p-4 sm:p-5 ${box || 'bg-surface-card border-hairline'}`}>
             <dt className="flex items-center gap-1.5 text-xs font-medium text-charcoal"><Icon className={`w-3.5 h-3.5 flex-shrink-0 ${tone}`} aria-hidden="true" /> {label}</dt>
-            <dd className={`mt-1.5 font-display font-bold text-base leading-tight sm:text-2xl ${tone}`}>{value}</dd>
+            <dd className={`mt-1.5 whitespace-nowrap font-display text-lg font-bold leading-tight sm:text-2xl ${tone}`}>{value}</dd>
           </div>
         ))}
       </dl>
@@ -250,15 +250,15 @@ CREATE POLICY "owners_manage_expenses" ON expenses
       {/* Expenses tab */}
       {tab === 'expenses' && (
         <div className="space-y-3">
-          <div className="flex items-center justify-between">
-            <p className="text-xs text-mute font-medium">{t('fin_expenses_total')}: <span className="font-bold text-red-700">{fmt(totalExpenses)}</span></p>
+          <div className="flex items-center justify-end sm:justify-between">
+            <p className="hidden text-xs text-mute font-medium sm:block">{t('fin_expenses_total')}: <span className="font-bold text-red-700">{fmt(totalExpenses)}</span></p>
             <div className="flex items-center gap-2">
               <button onClick={exportCSV}
-                className="flex items-center gap-1.5 text-xs font-semibold bg-canvas border border-hairline hover:bg-surface-bone text-charcoal px-3 py-2 rounded-full transition-colors">
+                className="flex min-h-11 items-center gap-1.5 whitespace-nowrap rounded-full bg-surface-card px-4 text-xs font-semibold text-primary transition-colors hover:bg-surface-bone">
                 <Download className="w-3.5 h-3.5" /> {t('fin_export')}
               </button>
               <button onClick={() => setAdding(true)}
-                className="flex items-center gap-1.5 text-xs font-semibold bg-primary hover:bg-primary-deep text-white px-3 py-2 rounded-full transition-colors">
+                className="flex min-h-11 items-center gap-1.5 whitespace-nowrap rounded-full bg-primary px-4 text-xs font-semibold text-white transition-colors hover:bg-primary-deep">
                 <Plus className="w-3.5 h-3.5" /> {t('fin_add_expense')}
               </button>
             </div>

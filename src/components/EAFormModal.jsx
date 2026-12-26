@@ -63,8 +63,8 @@ export function EAFormModal({ workshopId, workshop, year, onClose }) {
   }, [workshopId, year])
 
   return (
-    <div className="fixed inset-0 bg-ink/40 backdrop-blur-sm z-[70] flex items-center justify-center p-4">
-      <div className="bg-white rounded-2xl w-full max-w-md shadow-xl flex flex-col max-h-[90vh]">
+    <div className="sheet-backdrop fixed inset-0 bg-ink/40 z-[70] flex items-center justify-center p-4">
+      <div className="sheet bg-white rounded-2xl w-full max-w-md shadow-xl flex flex-col max-h-[90vh]">
         <div className="flex items-center justify-between px-5 pt-4 pb-3 border-b border-hairline print:hidden">
           <div className="flex items-center gap-2">
             {selected && (

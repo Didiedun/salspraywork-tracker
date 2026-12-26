@@ -4,85 +4,83 @@ name: Digital Depot — workshop tool
 description: |
   Digital Depot is a job tracker for Malaysian body-and-paint workshops (bengkel).
   It is used on phones in bright workshop light by owners, workers and customers,
-  so the system is built for legibility first: ink on primer-grey, one petrol
-  accent for actions and progress, and status colours that only ever mean money
-  or time. Headings, figures and number plates are set in Barlow Semi Condensed,
-  a face drawn from licence plates and road signs; interface text is Archivo.
+  so it follows Apple's iOS conventions people already know: grouped grey
+  background, white cards, large titles, bottom sheets and the phone's own font.
+  One petrol tint for actions and progress; status colours only ever mean money
+  or time. Nothing decorative may cost speed on a cheap phone.
   Tokens live in tailwind.config.js; shared component classes live in src/index.css.
 
 colors:
   primary: "#0B5E78"
   primary-deep: "#084A5F"
   on-primary: "#ffffff"
-  ink: "#141B1F"
-  body: "#2A3337"
-  charcoal: "#3F4A50"
-  mute: "#56626A"
-  ash: "#616D75"
-  stone: "#A9B4BA"
-  canvas: "#EEF1F2"
-  surface-bone: "#E3E8EA"
+  ink: "#1C1C1E"
+  body: "#2C2C2E"
+  charcoal: "#3A3A3C"
+  mute: "#636368"
+  ash: "#6C6C70"
+  stone: "#AEAEB2"
+  canvas: "#F2F2F7"
+  surface-bone: "#E9E9ED"
   surface-card: "#ffffff"
-  surface-dark: "#1A2327"
-  surface-deep: "#11181B"
-  on-dark: "#F2F5F6"
-  on-dark-mute: "rgba(242,245,246,0.72)"
-  hairline: "#D7DEE1"
-  hairline-strong: "#141B1F"
-  divider-dark: "rgba(242,245,246,0.14)"
+  surface-dark: "#2C2C2E"
+  surface-deep: "#1C1C1E"
+  on-dark: "#F5F5F7"
+  on-dark-mute: "rgba(245,245,247,0.72)"
+  hairline: "#E0E0E5"
+  hairline-strong: "#1C1C1E"
+  divider-dark: "rgba(245,245,247,0.14)"
   success: "#146C45"
   warning: "#B45309"
   danger: "#B91C1C"
 
 typography:
   display-hero:
-    fontFamily: Barlow Semi Condensed
+    fontFamily: system (San Francisco / Roboto)
     fontSize: clamp(40px, 4.8vw, 67px)
     fontWeight: 700
     lineHeight: 1.02
     letterSpacing: -0.01em
   display-page:
-    fontFamily: Barlow Semi Condensed
-    fontSize: 30px / 36px from sm
+    fontFamily: system (San Francisco / Roboto)
+    fontSize: 34px
     fontWeight: 700
     lineHeight: 1.2
     letterSpacing: -0.01em
   title:
-    fontFamily: Barlow Semi Condensed
+    fontFamily: system (San Francisco / Roboto)
     fontSize: 16px–20px
     fontWeight: 700
     lineHeight: 1.3
   figure:
-    fontFamily: Barlow Semi Condensed
+    fontFamily: system (San Francisco / Roboto)
     fontSize: 24px–30px
     fontWeight: 700
     lineHeight: 1
     fontFeature: tabular-nums
   body-md:
-    fontFamily: Archivo
-    fontSize: 14px
+    fontFamily: system (San Francisco / Roboto)
+    fontSize: 15px
     fontWeight: 400
     lineHeight: 1.5
   body-lg:
-    fontFamily: Archivo
-    fontSize: 16px–18px
+    fontFamily: system (San Francisco / Roboto)
+    fontSize: 17px
     fontWeight: 400
     lineHeight: 1.55
   label:
-    fontFamily: Archivo
-    fontSize: 12px
+    fontFamily: system (San Francisco / Roboto)
+    fontSize: 13px
     fontWeight: 600
     lineHeight: 1.35
   kicker:
-    fontFamily: Archivo
-    fontSize: 12px
-    fontWeight: 700
-    letterSpacing: 0.14em
-    textTransform: uppercase
+    fontFamily: system (San Francisco / Roboto)
+    fontSize: 15px
+    fontWeight: 500
   plate:
-    fontFamily: Barlow Semi Condensed
+    fontFamily: system (San Francisco / Roboto)
     fontWeight: 700
-    letterSpacing: 0.06em
+    letterSpacing: 0.04em
     textTransform: uppercase
 
 rounded:
@@ -106,15 +104,15 @@ components:
     use: primary action on surface-deep bands (landing close, footer)
   button-secondary:
     backgroundColor: "{colors.surface-card}"
-    textColor: "{colors.charcoal}"
+    textColor: "{colors.primary}"
     border: 1px solid {colors.hairline}
   button-advance:
     backgroundColor: primary at 10%
     textColor: "{colors.primary}"
     border: 1px solid primary at 25%
   segmented-control:
-    track: "{colors.surface-bone} with {colors.hairline} border"
-    selected: "{colors.surface-dark} background, {colors.on-dark} text"
+    track: rgb(118 118 128 / .14)
+    selected: white thumb, {colors.ink} text, soft shadow
   text-input:
     backgroundColor: "{colors.canvas}"
     border: 1px solid {colors.hairline}
@@ -133,17 +131,17 @@ components:
     backgroundColor: primary at 5%
     border: 1px solid primary at 20%
   sidebar:
-    backgroundColor: "{colors.surface-deep}"
-    item: "{colors.on-dark} at 70%"
-    item-active: "{colors.on-dark} background, {colors.ink} text"
+    backgroundColor: "#F9F9FB"
+    item: "{colors.charcoal}"
+    item-active: primary at 10%, {colors.primary} text
 ---
 
 ## Overview
 
 The interface should feel like a well-made workshop tool, not a startup landing
 page. It digitises the paper job card that hangs on a car in the bay, so it
-borrows from that world: ink on grey primer, a single enamel-blue accent, and
-number plates that look like number plates.
+keeps number plates that look like number plates. Everything else behaves like
+the apps that came with the phone.
 
 ## Colour
 
@@ -153,9 +151,9 @@ number plates that look like number plates.
 - **Status colours carry meaning, never decoration.** Red = unpaid, overdue,
   destructive, error. Amber = deposit / partly paid, stale, warning. Green = paid,
   ready, success. Do not use them for icons, categories or emphasis.
-- **Neutrals** are primer greys with a faint petrol cast. `canvas` is the page,
+- **Neutrals** are Apple's system greys. `canvas` is the page,
   `surface-card` (white) holds content, `surface-bone` is for insets and tracks.
-- **Dark bands** (`surface-deep`: sidebar, footer, closing CTA, auth panel) use
+- **Dark bands** (`surface-deep`: footer, closing CTA, auth panel) use
   light buttons and light focus rings; petrol on near-black is only 2.5:1.
 - Categories (expense types, EPF/SOCSO/EIS) are told apart by their label, not
   by colour — use the neutral chip (`bg-surface-bone text-charcoal`).
@@ -175,15 +173,12 @@ Rules that keep it so:
 
 ## Typography
 
-- **Barlow Semi Condensed 700** — page and section headings, big figures,
-  number plates, logo marks. It is narrow, so step it up one size next to
-  Archivo (a 14px Archivo label pairs with a 16px Barlow title).
-- **Archivo 400–700** — everything else. Numbers use tabular figures (set
-  globally on `body`).
+- **The phone's own font** everywhere: San Francisco on Apple devices, Roboto on
+  Android. Bold for titles and figures, medium/semibold for controls. Numbers use
+  tabular figures (set globally on `body`).
 - **System monospace** — only for literal codes (invite codes, URLs, IC/EPF
   numbers, SQL).
-- Kickers (`.page-kicker`) are small, bold, tracked uppercase Archivo in `mute`.
-  They label; they do not decorate.
+- `.page-kicker` is a small grey line above a large title, in sentence case.
 
 ## Number plates
 
@@ -194,9 +189,9 @@ worker to match a card to a car, so keep them prominent on job cards.
 
 ## Shape and depth
 
-Cards are white on the grey canvas with a 1px `hairline` border and at most a
-hairline shadow. Controls are pills; cards use 12–16px corners. Overlays dim with
-`ink` at 40% and a small blur. There are no gradients, glows or dotted textures.
+Cards are white on the grey canvas with at most a 1px `hairline` border.
+Controls are pills, inputs 12px, cards 16px. Dialogs are bottom sheets on phones
+(`.sheet` inside `.sheet-backdrop`) and centred from `sm` up. There are no gradients, glows or dotted textures.
 
 ## Patterns
 
@@ -223,6 +218,24 @@ rare path is one level down.
   fields with `*`, link every visible label to its field (`htmlFor`/`id`),
   and give label-less fields (search, inline edits) an `aria-label`.
 
+## Speed on phones
+
+The app must stay smooth on a cheap Android phone with hundreds of jobs.
+
+- Long lists go through `useBatches` (20 at a time, more on scroll), and filter
+  text through `useDeferredValue` so typing never waits for the list.
+- `.job-card` uses `content-visibility: auto`; keep it on any repeated card.
+- Photos in lists are `loading="lazy" decoding="async"`, and are shrunk to 1600px
+  before upload (`src/lib/storage.js`).
+- No `backdrop-filter`, no `transition-all`. Animate `transform` and `opacity` only.
+- Workflows longer than six stages show a one-line progress bar, not circles.
+- Everyday touch targets are at least 44px; `:hover` styles apply only where a mouse exists.
+
+## New features and the guide
+
+When a feature is added, add a step to `TutorialModal.jsx` and raise `WHATS_NEW`:
+everyone who already did the tour then sees only the new steps, once.
+
 ## Do and don't
 
 - Do keep one accent. If two petrol elements compete, make one secondary.
@@ -231,4 +244,4 @@ rare path is one level down.
 - Do use `.plate` for plates, `.ui-primary` / `.ui-secondary` for buttons.
 - Don't add tinted icon wells in several colours ("rainbow" features, tutorials).
 - Don't use emoji as UI icons — use lucide-react icons.
-- Don't introduce new font families; Barlow Semi Condensed + Archivo cover it.
+- Don't add web fonts; the system font is instant and already looks native.

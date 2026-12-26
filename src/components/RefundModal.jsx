@@ -46,11 +46,11 @@ export function RefundModal({ job, onSave, onClose }) {
     finally { setSaving(false) }
   }
 
-  const inputCls = 'w-full bg-canvas border border-hairline rounded-full px-4 py-2.5 text-ink placeholder-ash focus:outline-none focus:ring-2 focus:ring-primary/20 focus:border-primary text-sm'
+  const inputCls = 'w-full bg-canvas border border-hairline rounded-xl px-4 py-2.5 text-ink placeholder-ash focus:outline-none focus:ring-2 focus:ring-primary/20 focus:border-primary text-sm'
 
   return (
-    <div className="fixed inset-0 bg-ink/40 backdrop-blur-sm z-[70] flex items-end sm:items-center justify-center p-0 sm:p-4">
-      <div className="bg-surface-card rounded-t-2xl sm:rounded-2xl w-full sm:max-w-sm flex flex-col">
+    <div className="sheet-backdrop fixed inset-0 bg-ink/40 z-[70] flex items-end sm:items-center justify-center p-0 sm:p-4">
+      <div className="sheet bg-surface-card rounded-t-2xl sm:rounded-2xl w-full sm:max-w-sm flex flex-col">
         <div className="flex items-center justify-between px-5 pt-5 pb-4 border-b border-hairline">
           <div className="flex items-center gap-2">
             <Undo2 className="w-4 h-4 text-amber-700" />

@@ -79,7 +79,7 @@ export function Onboarding() {
     } finally { setSavingName(false) }
   }
 
-  const inputCls = 'w-full bg-canvas border border-hairline rounded-full px-5 py-3 text-ink placeholder-ash focus:outline-none focus:ring-2 focus:ring-primary/20 focus:border-primary text-sm transition-colors'
+  const inputCls = 'w-full bg-canvas border border-hairline rounded-xl px-5 py-3 text-ink placeholder-ash focus:outline-none focus:ring-2 focus:ring-primary/20 focus:border-primary text-sm transition-colors'
   const btnCls   = 'w-full bg-primary hover:bg-primary-deep disabled:bg-stone disabled:cursor-not-allowed text-white font-semibold rounded-full py-3 flex items-center justify-center gap-2 transition-colors text-sm border-2 border-primary hover:border-primary-deep disabled:border-stone'
 
   // Same checkbox on both tabs. The links open in a new tab so the form stays filled in.
@@ -140,12 +140,10 @@ export function Onboarding() {
           <p className="text-mute text-sm mt-1">{t('ob_pick')}</p>
         </div>
 
-        <div className="flex gap-1 bg-surface-bone border border-hairline rounded-full p-1 mb-4">
+        <div className="segmented mb-4 w-full">
           {[['create', t('ob_create')], ['join', t('ob_join')]].map(([key, label]) => (
             <button key={key} onClick={() => { setTab(key); setError('') }}
-              className={`flex-1 py-2.5 rounded-full text-sm font-semibold transition-all ${
-                tab === key ? 'bg-surface-dark text-on-dark' : 'text-mute hover:text-charcoal'
-              }`}>{label}</button>
+              className={`segmented-item flex-1 ${tab === key ? 'segmented-item-on' : ''}`}>{label}</button>
           ))}
         </div>
 

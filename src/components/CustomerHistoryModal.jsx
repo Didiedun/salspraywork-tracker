@@ -5,6 +5,7 @@ import { useLang } from '../context/LanguageContext'
 import { useApp } from '../context/AppContext'
 import { paymentStatus, PAYMENT_COLOR } from '../constants'
 import { X, Clock, RefreshCw } from 'lucide-react'
+import { underWarranty } from '../lib/warranty'
 
 function fmtDate(d) {
   if (!d) return '-'
@@ -34,7 +35,7 @@ export function CustomerHistoryModal({ plate, onClose }) {
     const normalized = plate.replace(/\s/g, '').toUpperCase()
     supabase
       .from('jobs')
-      .select('id, created_at, date_in, stage, paid, total_amount, discount, downpayment, services, owner, car, plate, notes')
+      .select('*')
       .eq('workshop_id', workshop.id)
       .ilike('plate', normalized)
       .order('created_at', { ascending: false })
@@ -47,8 +48,8 @@ export function CustomerHistoryModal({ plate, onClose }) {
   const PAYMENT_LABEL = { unpaid: t('pay_unpaid'), deposit: t('pay_deposit'), paid: t('pay_paid') }
 
   return createPortal(
-    <div className="fixed inset-0 bg-ink/40 backdrop-blur-sm z-50 flex items-end sm:items-center justify-center p-4">
-      <div className="bg-white rounded-2xl w-full max-w-lg max-h-[85vh] flex flex-col shadow-2xl border border-hairline">
+    <div className="sheet-backdrop fixed inset-0 bg-ink/40 z-50 flex items-end sm:items-center justify-center p-4">
+      <div className="sheet bg-white rounded-2xl w-full max-w-lg max-h-[85vh] flex flex-col shadow-2xl border border-hairline">
 
         <div className="flex items-center justify-between px-5 py-3.5 border-b border-hairline flex-shrink-0">
           <div>
@@ -90,6 +91,9 @@ export function CustomerHistoryModal({ plate, onClose }) {
                         </span>
                         {isCurrent && (
                           <span className="text-xs bg-primary/10 text-primary font-semibold px-2 py-0.5 rounded-full">{t('hist_current')}</span>
+                        )}
+                        {underWarranty(job) && (
+                          <span className="text-xs bg-emerald-50 text-badge-success font-semibold px-2 py-0.5 rounded-full">{t('form_warranty')} {fmtDate(job.warranty_until)}</span>
                         )}
                       </div>
                       <span className="text-xs font-semibold px-2.5 py-1 rounded-full text-white flex-shrink-0" style={{ background: pColor }}>

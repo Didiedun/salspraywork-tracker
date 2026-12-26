@@ -139,8 +139,8 @@ function EmployeeModal({ initial, onSave, onClose }) {
   }
 
   return (
-    <div className="fixed inset-0 bg-ink/40 backdrop-blur-sm z-[60] flex items-end sm:items-center justify-center pt-10 px-0 pb-0 sm:p-4">
-      <div className="bg-surface-card rounded-t-2xl sm:rounded-2xl w-full sm:max-w-md flex flex-col max-h-[90vh]">
+    <div className="sheet-backdrop fixed inset-0 bg-ink/40 z-[60] flex items-end sm:items-center justify-center pt-10 px-0 pb-0 sm:p-4">
+      <div className="sheet bg-surface-card rounded-t-2xl sm:rounded-2xl w-full sm:max-w-md flex flex-col max-h-[90vh]">
         <div className="flex items-center justify-between px-5 pt-5 pb-4 border-b border-hairline flex-shrink-0">
           <h3 className="font-display font-bold text-ink">{initial ? t('pr_edit_emp') : t('pr_add_emp')}</h3>
           <button aria-label={t('ui_close')} onClick={onClose} className="w-8 h-8 flex items-center justify-center rounded-full hover:bg-canvas transition-colors">

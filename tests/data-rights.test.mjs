@@ -33,7 +33,7 @@ test('jobsToCsv: BOM, one header row, one row per job, in the chosen language', 
   assert.ok(ms.startsWith('﻿"Tarikh masuk","No. plat"'))
   const lines = ms.split('\r\n')
   assert.equal(lines.length, 2)
-  assert.match(lines[1], /^"2026-10-01","WXY1234","Vios","Ahmad","012-345 6789","a@b.my","Cat Spray","900.00","0.00","200.00","Tidak","cash","Cat \(RM 900.00\)","Warna asal","","","Ya",/)
+  assert.match(lines[1], /^"2026-10-01","WXY1234","Vios","Ahmad","012-345 6789","a@b.my","Cat Spray","900.00","0.00","200.00","Tidak","cash","Cat \(RM 900.00\)","Warna asal","","","","Ya",/)
   assert.ok(jobsToCsv(jobs, { lang: 'en' }).includes('"Date in","Plate"'))
   assert.ok(jobsToCsv(jobs, { lang: 'en' }).includes('"No","cash"'))
 })

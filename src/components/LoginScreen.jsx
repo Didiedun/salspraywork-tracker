@@ -50,7 +50,7 @@ export function LoginScreen({ onLogin }) {
                 onChange={e => setPassword(e.target.value)}
                 disabled={locked}
                 placeholder="Masukkan kata laluan..."
-                className="w-full bg-canvas border border-hairline rounded-full px-5 py-3 pr-12 text-ink placeholder-ash focus:outline-none focus:ring-2 focus:ring-primary/20 focus:border-primary text-sm disabled:opacity-50 transition-colors"
+                className="w-full bg-canvas border border-hairline rounded-xl px-5 py-3 pr-12 text-ink placeholder-ash focus:outline-none focus:ring-2 focus:ring-primary/20 focus:border-primary text-sm disabled:opacity-50 transition-colors"
               />
               <button type="button" onClick={() => setShow(s => !s)}
                 className="absolute right-4 top-1/2 -translate-y-1/2 text-ash hover:text-ink transition-colors">

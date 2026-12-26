@@ -1,6 +1,6 @@
 import test from 'node:test'
 import assert from 'node:assert/strict'
-import { attachmentPath, removeAttachmentFiles, uploadJobFile } from '../src/lib/storage.js'
+import { attachmentPath, fitWithin, removeAttachmentFiles, uploadJobFile } from '../src/lib/storage.js'
 
 const base = 'https://abc.supabase.co/storage/v1/object/public/attachments/'
 const fakeBucket = ({ uploadError = null, removeThrows = false } = {}) => {
@@ -56,4 +56,29 @@ test('uploadJobFile: if recording fails, the uploaded file is removed again', as
   const failing = fakeBucket({ uploadError: new Error('too big') })
   await assert.rejects(uploadJobFile(failing, { id: 'j1' }, { name: 'a.jpg' }, 'photo', async () => ({})), /too big/)
   assert.equal(failing.calls.remove.length, 0)
+})
+
+test('fitWithin: longest side becomes 1600, shape kept, small photos never enlarged', () => {
+  assert.deepEqual(fitWithin(4032, 3024), [1600, 1200])
+  assert.deepEqual(fitWithin(3024, 4032), [1200, 1600])
+  assert.deepEqual(fitWithin(1600, 900), [1600, 900])
+  assert.deepEqual(fitWithin(640, 480), [640, 480])
+  assert.deepEqual(fitWithin(20000, 3), [1600, 1])   // never a zero-sized canvas
+})
+
+test('uploadJobFile: uploads the shrunk photo as .jpg, or the original when it cannot be shrunk', async () => {
+  const original = { name: 'IMG_1.PNG', size: 4_000_000 }
+  const small = { size: 300_000, type: 'image/jpeg' }
+  const add = async () => ({})
+  const shrunk = fakeBucket()
+  await uploadJobFile(shrunk, { id: 'j1' }, original, 'photo', add, async () => small)
+  assert.match(shrunk.calls.upload[0][0], /^photos\/j1\/\d+\.jpg$/)
+  assert.equal(shrunk.calls.upload[0][1], small)
+
+  for (const shrink of [async () => original, async () => { throw new Error('cannot decode HEIC') }]) {
+    const bucket = fakeBucket()
+    await uploadJobFile(bucket, { id: 'j1' }, original, 'photo', add, shrink)
+    assert.match(bucket.calls.upload[0][0], /\.png$/)
+    assert.equal(bucket.calls.upload[0][1], original)
+  }
 })

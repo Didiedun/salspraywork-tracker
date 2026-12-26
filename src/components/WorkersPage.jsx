@@ -141,7 +141,7 @@ export function WorkersPage() {
                         onChange={e => setEditName(e.target.value)}
                         onKeyDown={e => { if (e.key === 'Enter') saveWorkerName(w.id); if (e.key === 'Escape') setEditingId(null) }}
                         placeholder={w.email?.split('@')[0]}
-                        className="flex-1 bg-canvas border border-hairline rounded-full px-3 py-1.5 text-sm text-ink focus:outline-none focus:ring-2 focus:ring-primary/20 focus:border-primary"
+                        className="flex-1 bg-canvas border border-hairline rounded-xl px-3 py-1.5 text-sm text-ink focus:outline-none focus:ring-2 focus:ring-primary/20 focus:border-primary"
                       />
                       <button aria-label={t('save')} onClick={() => saveWorkerName(w.id)} disabled={savingEdit}
                         className="w-7 h-7 rounded-full bg-primary flex items-center justify-center flex-shrink-0 disabled:opacity-50">

@@ -49,7 +49,7 @@ export function LegalPage({ kind }) {
 
   return (
     <div className="min-h-dvh bg-canvas">
-      <header className="sticky top-0 z-30 bg-canvas/95 backdrop-blur border-b border-hairline">
+      <header className="sticky top-0 z-30 bg-canvas border-b border-hairline">
         <div className="max-w-3xl mx-auto px-4 sm:px-6 py-3 flex items-center justify-between gap-3">
           <Link to="/" className="inline-flex items-center gap-2.5 min-h-11">
             <span className="w-8 h-8 rounded-lg bg-primary flex items-center justify-center flex-shrink-0">

@@ -9,7 +9,7 @@ function makeInvNo(job) {
   return `INV-${d.getFullYear()}${String(d.getMonth()+1).padStart(2,'0')}${String(d.getDate()).padStart(2,'0')}-${(job.id||'').slice(-4).toUpperCase()}`
 }
 
-const DISPLAY = '"Barlow Semi Condensed", "Arial Narrow", sans-serif'
+const DISPLAY = '-apple-system, BlinkMacSystemFont, system-ui, "Segoe UI", Roboto, sans-serif'
 
 function InvoiceBody({ job, workshop, t }) {
   const subtotal = Number(job.total_amount) || 0
@@ -38,7 +38,7 @@ function InvoiceBody({ job, workshop, t }) {
   }
 
   return (
-    <div style={{ fontFamily: 'Archivo, system-ui, -apple-system, sans-serif', color: '#141B1F', background: 'white', padding: '32px' }}>
+    <div style={{ fontFamily: DISPLAY, color: '#141B1F', background: 'white', padding: '32px' }}>
 
       {/* Header */}
       <div style={{ display: 'flex', alignItems: 'flex-start', justifyContent: 'space-between', marginBottom: 24 }}>
@@ -166,6 +166,9 @@ function InvoiceBody({ job, workshop, t }) {
       <p style={{ fontSize: 13, color: '#2A3337' }}>
         {t('rc_thanks')} <strong>{workshop?.name || 'Digital Depot'}</strong>!
       </p>
+      {job.warranty_until && (
+        <p style={{ fontSize: 13, color: '#2A3337', marginTop: 6 }}>{t('form_warranty')} <strong>{fmtDate(job.warranty_until)}</strong></p>
+      )}
 
       {/* Footer */}
       <div style={{ marginTop: 32, paddingTop: 14, borderTop: '1px solid #D7DEE1', display: 'flex', justifyContent: 'space-between', alignItems: 'center' }}>
@@ -197,8 +200,8 @@ export function ReceiptModal({ job, workshop, onClose }) {
       `}</style>
 
       {/* Screen modal — hidden in print via .receipt-screen-overlay */}
-      <div className="receipt-screen-overlay fixed inset-0 bg-ink/40 backdrop-blur-sm z-50 flex items-end sm:items-center justify-center p-4">
-        <div className="bg-white rounded-2xl w-full max-w-xl max-h-[90vh] flex flex-col shadow-2xl border border-hairline">
+      <div className="receipt-screen-overlay sheet-backdrop fixed inset-0 bg-ink/40 z-50 flex items-end sm:items-center justify-center p-4">
+        <div className="sheet bg-white rounded-2xl w-full max-w-xl max-h-[90vh] flex flex-col shadow-2xl border border-hairline">
 
           <div className="flex items-center justify-between px-5 py-3.5 border-b border-hairline flex-shrink-0">
             <p className="font-semibold text-ink text-sm">{t('rc_title')}</p>

@@ -1,16 +1,17 @@
-import { useState, useMemo, useRef, useEffect } from 'react'
+import { useState, useMemo, useRef, useEffect, useDeferredValue } from 'react'
 import { Link } from 'react-router-dom'
 import { useApp } from '../context/AppContext'
 import { useLang } from '../context/LanguageContext'
 import { useJobs } from '../hooks/useJobs'
 import { useInventory } from '../hooks/useInventory'
 import { useStages } from '../hooks/useStages'
+import { useBatches } from '../hooks/useBatches'
 import { usePlanGate } from '../hooks/usePlanGate'
 import { JobCard } from './JobCard'
 import { JobForm } from './JobForm'
 import { RevenueChart } from './RevenueChart'
 import { EODReport } from './EODReport'
-import { TutorialModal } from './TutorialModal'
+import { TutorialModal, WHATS_NEW } from './TutorialModal'
 import { PageHeader } from './PageHeader'
 import { paymentStatus, isStale, OVERDUE_DAYS } from '../constants'
 import { planStatus, isLimitedTrial, TRIAL_LIMITS } from '../lib/plan'
@@ -43,8 +44,8 @@ function AttentionTile({ tone, value, label, sub, active, onClick }) {
     <button type="button" onClick={onClick} aria-pressed={active}
       className={`attention-tile ${active ? 'attention-tile-active' : ''}`}>
       <span className={`font-display text-3xl font-bold leading-none ${empty ? 'text-ash' : colour}`}>{value}</span>
-      <span className="mt-2 text-sm font-semibold leading-snug text-ink">{label}</span>
-      <span className="mt-0.5 min-h-4 truncate text-xs text-mute">{sub}</span>
+      <span className="mt-2 text-[0.875rem] font-semibold leading-snug text-ink sm:text-sm">{label}</span>
+      <span className="mt-0.5 min-h-4 max-w-full truncate text-xs text-mute">{sub}</span>
     </button>
   )
 }
@@ -65,7 +66,9 @@ export function Dashboard() {
   const [showChart, setShowChart] = useState(false)
   const [showEOD,   setShowEOD]   = useState(false)
   const [copied,    setCopied]    = useState(false)
-  const [showOnboarding, setShowOnboarding] = useState(() => !localStorage.getItem('onboarding_done'))
+  // null, 'tour' (first visit) or 'new' (features added since they did the tour)
+  const [guide, setGuide] = useState(() => !localStorage.getItem('onboarding_done') ? 'tour'
+    : localStorage.getItem('whats_new') !== WHATS_NEW ? 'new' : null)
   const listRef = useRef(null)
   const chipRowRef = useRef(null)
   // On phones the chip row scrolls sideways; keep the active filter in view.
@@ -77,9 +80,10 @@ export function Dashboard() {
     row.scrollTo({ left: x - (row.clientWidth - chip.offsetWidth) / 2 })
   }, [filter, tab])
 
-  const closeOnboarding = () => {
+  const closeGuide = () => {
     localStorage.setItem('onboarding_done', 'true')
-    setShowOnboarding(false)
+    localStorage.setItem('whats_new', WHATS_NEW)
+    setGuide(null)
   }
 
   const activeJobs = jobs.filter(j => !j.archived)
@@ -93,15 +97,18 @@ export function Dashboard() {
   const chipKeys = tab === 'archived' ? ARCHIVED_CHIPS : ACTIVE_CHIPS
   const count = (key) => inTab.filter(j => FILTERS[key](j, stageHelpers)).length
 
+  // The box updates at once; the list catches up when the phone has time.
+  const query = useDeferredValue(search)
   const filtered = useMemo(() => inTab.filter(j => {
     if (!FILTERS[filter](j, stageHelpers)) return false
-    if (!search) return true
-    const q = search.toLowerCase()
+    if (!query) return true
+    const q = query.toLowerCase()
     return j.plate.toLowerCase().includes(q) ||
       j.owner.toLowerCase().includes(q) ||
       (j.car || '').toLowerCase().includes(q) ||
       (j.phone || '').includes(q)
-  }), [inTab, filter, search, stageHelpers])
+  }), [inTab, filter, query, stageHelpers])
+  const { shown, hasMore, endRef } = useBatches(filtered, `${tab}|${filter}|${query}`)
 
   // Attention tiles always describe the live (non-archived) workload.
   const attention = useMemo(() => {
@@ -212,7 +219,7 @@ export function Dashboard() {
         </>}
       />
 
-      {showOnboarding && <TutorialModal onClose={closeOnboarding} />}
+      {guide && <TutorialModal onClose={closeGuide} onlyNew={guide === 'new'} />}
       {showEOD && <EODReport jobs={jobs} workshop={workshop} onClose={() => setShowEOD(false)} />}
 
       {offline && (
@@ -284,7 +291,7 @@ export function Dashboard() {
                   </div>
                   {waUrl && (
                     <a href={waUrl} target="_blank" rel="noreferrer"
-                      className="flex-shrink-0 text-xs font-semibold text-badge-success hover:text-emerald-800 bg-emerald-50 hover:bg-emerald-100 px-3 py-2 rounded-full transition-colors whitespace-nowrap">
+                      className="min-h-11 flex-shrink-0 text-xs font-semibold text-badge-success hover:text-emerald-800 bg-emerald-50 hover:bg-emerald-100 px-3 py-2 rounded-full transition-colors whitespace-nowrap">
                       {t('remind_wa')}
                     </a>
                   )}
@@ -307,7 +314,7 @@ export function Dashboard() {
               <Search className="pointer-events-none absolute left-4 top-1/2 -translate-y-1/2 text-ash w-4 h-4" aria-hidden="true" />
               <input type="search" aria-label={t('dash_search_ph')} value={search} onChange={e => setSearch(e.target.value)}
                 placeholder={t('dash_search_ph')} enterKeyHint="search"
-                className="w-full min-h-11 bg-surface-card border border-hairline rounded-full pl-11 pr-11 text-ink placeholder-ash focus:outline-none focus:ring-2 focus:ring-primary/20 focus:border-primary text-sm transition-colors" />
+                className="w-full min-h-11 bg-surface-card border border-hairline rounded-xl pl-11 pr-11 text-ink placeholder-ash focus:outline-none focus:ring-2 focus:ring-primary/20 focus:border-primary text-sm transition-colors" />
               {search && (
                 <button type="button" onClick={() => setSearch('')} aria-label={t('dash_search_clear')}
                   className="absolute right-1.5 top-1/2 -translate-y-1/2 flex h-8 w-8 items-center justify-center rounded-full text-mute hover:bg-canvas hover:text-ink">
@@ -367,12 +374,13 @@ export function Dashboard() {
             </div>
           ) : (
             <div className="grid gap-4 lg:grid-cols-2">
-              {filtered.map(job => (
+              {shown.map(job => (
                 <JobCard key={job.id} job={job}
                   visitCount={visitCounts[job.plate.replace(/\s/g, '').toUpperCase()] || 1}
                   onUpdate={updateJob} onRefresh={refreshJob} onDelete={deleteJob}
                   onAddAttachment={addAttachment} onDeleteAttachment={deleteAttachment} />
               ))}
+              {hasMore && <div key={shown.length} ref={endRef} aria-hidden="true" />}
             </div>
           )}
         </section>

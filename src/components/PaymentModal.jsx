@@ -141,8 +141,8 @@ export function PaymentModal({ job, onSave, onRefresh, onClose }) {
   }
 
   return (
-    <div className="fixed inset-0 bg-ink/40 backdrop-blur-sm z-[70] flex items-end sm:items-center justify-center pt-16 px-0 pb-0 sm:p-4">
-      <div ref={dialogRef} tabIndex={-1} role="dialog" aria-modal="true" aria-labelledby="payment-modal-title" className="bg-surface-card rounded-t-2xl sm:rounded-2xl w-full sm:max-w-md max-h-[calc(100dvh-4rem)] flex flex-col shadow-xl">
+    <div className="sheet-backdrop fixed inset-0 bg-ink/40 z-[70] flex items-end sm:items-center justify-center pt-16 px-0 pb-0 sm:p-4">
+      <div ref={dialogRef} tabIndex={-1} role="dialog" aria-modal="true" aria-labelledby="payment-modal-title" className="sheet bg-surface-card rounded-t-2xl sm:rounded-2xl w-full sm:max-w-md max-h-[calc(100dvh-4rem)] flex flex-col shadow-xl">
 
         <div className="flex items-center justify-between px-5 pt-5 pb-4 border-b border-hairline flex-shrink-0">
           <div className="flex items-center gap-2">
@@ -299,7 +299,7 @@ export function PaymentModal({ job, onSave, onRefresh, onClose }) {
                     aria-label={t('pay_amount')} value={amount}
                     onChange={e => setAmount(e.target.value)}
                     placeholder="0.00"
-                    className="w-full bg-canvas border border-hairline rounded-full pl-12 pr-4 py-3 text-ink text-sm font-bold focus:outline-none focus:ring-2 focus:ring-primary/20 focus:border-primary"
+                    className="w-full bg-canvas border border-hairline rounded-xl pl-12 pr-4 py-3 text-ink text-sm font-bold focus:outline-none focus:ring-2 focus:ring-primary/20 focus:border-primary"
                   />
                 </div>
                 {collected > 0 && (
@@ -322,7 +322,7 @@ export function PaymentModal({ job, onSave, onRefresh, onClose }) {
                       aria-label={t('pay_customer_pays')} value={customerPays}
                       onChange={e => setCustomerPays(e.target.value)}
                       placeholder="0.00"
-                      className="w-full bg-canvas border border-hairline rounded-full pl-12 pr-4 py-3 text-ink text-sm focus:outline-none focus:ring-2 focus:ring-primary/20 focus:border-primary"
+                      className="w-full bg-canvas border border-hairline rounded-xl pl-12 pr-4 py-3 text-ink text-sm focus:outline-none focus:ring-2 focus:ring-primary/20 focus:border-primary"
                     />
                   </div>
                   {customerPaid > 0 && (

@@ -91,7 +91,7 @@ export function QuotationForm({ initial, lastNotes = '', jobs = [], onSave, onDe
     try { await onDelete() } catch (e) { setErr(e.message); setDeleting(false) }
   }
 
-  const inputCls = 'w-full bg-canvas border border-hairline rounded-full px-5 py-3 text-ink placeholder-ash focus:outline-none focus:ring-2 focus:ring-primary/20 focus:border-primary text-sm transition-colors'
+  const inputCls = 'w-full bg-canvas border border-hairline rounded-xl px-5 py-3 text-ink placeholder-ash focus:outline-none focus:ring-2 focus:ring-primary/20 focus:border-primary text-sm transition-colors'
   const labelCls = 'block text-charcoal text-xs font-semibold mb-1.5'
   const Req = () => <span className="text-red-700" aria-hidden="true"> *</span>
   const textField = (key, label, extra = {}) => (
@@ -107,8 +107,8 @@ export function QuotationForm({ initial, lastNotes = '', jobs = [], onSave, onDe
 
   return (
     <>
-    <div className="fixed inset-0 bg-ink/40 backdrop-blur-sm z-[60] flex items-end sm:items-center justify-center pt-16 px-0 pb-0 sm:p-4">
-      <div ref={dialogRef} tabIndex={-1} role="dialog" aria-modal="true" aria-labelledby="qt-form-title" className="bg-surface-card rounded-t-2xl sm:rounded-2xl border border-hairline w-full sm:max-w-xl max-h-[calc(100dvh-4rem)] sm:max-h-[90vh] flex flex-col">
+    <div className="sheet-backdrop fixed inset-0 bg-ink/40 z-[60] flex items-end sm:items-center justify-center pt-16 px-0 pb-0 sm:p-4">
+      <div ref={dialogRef} tabIndex={-1} role="dialog" aria-modal="true" aria-labelledby="qt-form-title" className="sheet bg-surface-card rounded-t-2xl sm:rounded-2xl border border-hairline w-full sm:max-w-xl max-h-[calc(100dvh-4rem)] sm:max-h-[90vh] flex flex-col">
         <div className="flex items-center justify-between px-5 py-4 border-b border-hairline flex-shrink-0">
           <div className="min-w-0">
             <h2 id="qt-form-title" className="font-display font-bold text-ink text-xl">{initial ? t('qt_edit_title') : t('qt_new')}</h2>
@@ -160,7 +160,7 @@ export function QuotationForm({ initial, lastNotes = '', jobs = [], onSave, onDe
                           <input type="text" value={item.description}
                             onChange={e => setItem(i, 'description', e.target.value)}
                             placeholder={t('form_svc_desc_ph')} aria-label={t('form_services')}
-                            className="flex-1 min-w-0 bg-canvas border border-hairline rounded-full px-4 py-2.5 text-ink placeholder-ash focus:outline-none focus:ring-2 focus:ring-primary/20 focus:border-primary text-sm transition-colors" />
+                            className="flex-1 min-w-0 bg-canvas border border-hairline rounded-xl px-4 py-2.5 text-ink placeholder-ash focus:outline-none focus:ring-2 focus:ring-primary/20 focus:border-primary text-sm transition-colors" />
                           <div className="flex items-center bg-canvas border border-hairline rounded-full px-2.5 py-2.5 gap-1 flex-shrink-0">
                             <span className="text-xs text-mute select-none" aria-hidden="true">×</span>
                             <input type="text" inputMode="decimal" value={item.qty ?? 1} aria-label={t('form_qty')}
@@ -169,7 +169,7 @@ export function QuotationForm({ initial, lastNotes = '', jobs = [], onSave, onDe
                           </div>
                           <input type="text" inputMode="decimal" value={item.unit_price ?? ''} aria-label={t('form_unit_price')}
                             onChange={e => setItem(i, 'unit_price', e.target.value)} placeholder="0.00"
-                            className="w-20 bg-canvas border border-hairline rounded-full px-3 py-2.5 text-ink placeholder-ash focus:outline-none focus:ring-2 focus:ring-primary/20 focus:border-primary text-sm transition-colors text-right" />
+                            className="w-20 bg-canvas border border-hairline rounded-xl px-3 py-2.5 text-ink placeholder-ash focus:outline-none focus:ring-2 focus:ring-primary/20 focus:border-primary text-sm transition-colors text-right" />
                           <button type="button" onClick={() => removeItem(i)} aria-label={t('delete')}
                             className="w-9 h-9 flex items-center justify-center rounded-full text-mute hover:text-red-700 hover:bg-red-50 transition-colors flex-shrink-0">
                             <Trash2 className="w-4 h-4" />
@@ -193,7 +193,7 @@ export function QuotationForm({ initial, lastNotes = '', jobs = [], onSave, onDe
                   <div className="relative">
                     <span className="pointer-events-none absolute left-4 top-1/2 -translate-y-1/2 text-xs font-semibold text-mute" aria-hidden="true">RM</span>
                     <input id="qt-discount" type="text" inputMode="decimal" value={form.discount} onChange={e => set('discount', e.target.value)} placeholder="0.00"
-                      className="w-full bg-canvas border border-hairline rounded-full pl-11 pr-4 py-3 text-ink placeholder-ash focus:outline-none focus:ring-2 focus:ring-primary/20 focus:border-primary text-sm transition-colors" />
+                      className="w-full bg-canvas border border-hairline rounded-xl pl-11 pr-4 py-3 text-ink placeholder-ash focus:outline-none focus:ring-2 focus:ring-primary/20 focus:border-primary text-sm transition-colors" />
                   </div>
                 </div>
               </div>

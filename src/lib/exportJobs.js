@@ -3,9 +3,9 @@
 
 const HEADERS = {
   ms: ['Tarikh masuk', 'No. plat', 'Kenderaan', 'Pemilik', 'Telefon', 'Emel', 'Peringkat', 'Jumlah (RM)', 'Diskaun (RM)',
-    'Deposit (RM)', 'Dibayar', 'Kaedah bayaran', 'Servis', 'Nota', 'Dijangka siap', 'Servis seterusnya', 'Diarkib', 'Dicipta', 'Dikemas kini'],
+    'Deposit (RM)', 'Dibayar', 'Kaedah bayaran', 'Servis', 'Nota', 'Dijangka siap', 'Servis seterusnya', 'Waranti hingga', 'Diarkib', 'Dicipta', 'Dikemas kini'],
   en: ['Date in', 'Plate', 'Vehicle', 'Owner', 'Phone', 'Email', 'Stage', 'Total (RM)', 'Discount (RM)',
-    'Deposit (RM)', 'Paid', 'Payment method', 'Services', 'Notes', 'Est. completion', 'Next service', 'Archived', 'Created', 'Updated'],
+    'Deposit (RM)', 'Paid', 'Payment method', 'Services', 'Notes', 'Est. completion', 'Next service', 'Warranty until', 'Archived', 'Created', 'Updated'],
 }
 
 // One quoted CSV cell. Text that a spreadsheet would run as a formula (=…, @…, or +/-
@@ -32,7 +32,7 @@ export function jobsToCsv(jobs, { lang = 'ms', stageLabel = (v) => v } = {}) {
   const rows = jobs.map(j => [
     j.date_in, j.plate, j.car, j.owner, j.phone, j.customer_email, j.stage ? stageLabel(j.stage) : '',
     money(j.total_amount), money(j.discount), money(j.downpayment), j.paid ? yes : no, j.payment_method,
-    servicesText(j.services), j.notes, j.est_completion, j.next_service_date, j.archived ? yes : no, j.created_at, j.updated_at,
+    servicesText(j.services), j.notes, j.est_completion, j.next_service_date, j.warranty_until, j.archived ? yes : no, j.created_at, j.updated_at,
   ])
   return '﻿' + [HEADERS[lang === 'en' ? 'en' : 'ms'], ...rows].map(r => r.map(csvCell).join(',')).join('\r\n')
 }
