@@ -47,7 +47,7 @@ const SERVICES = [
   ['Full Duco',     'Cat semula keseluruhan kereta', PaintBucket, 'indigo'],
 ]
 
-export function Logo({ workshop, className }) {
+function Logo({ workshop, className }) {
   return workshop.logo_url
     ? <img src={workshop.logo_url} alt="" className={`flex-shrink-0 rounded-[27%] bg-surface-card object-cover shadow-card ${className}`} />
     : <span className={`app-icon tone-blue ${className}`}><Wrench className="h-1/2 w-1/2" aria-hidden="true" /></span>

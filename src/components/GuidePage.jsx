@@ -1,6 +1,6 @@
 import { useEffect } from 'react'
 import { Link } from 'react-router-dom'
-import { ChevronDown, ExternalLink, Images, Landmark, Mail, MessageSquarePlus, MessagesSquare, Play, Receipt, ShieldCheck, Smartphone, Sparkles, Users } from 'lucide-react'
+import { ChevronDown, Clock, ExternalLink, Images, Landmark, Mail, MessageSquarePlus, Play, Receipt, ShieldCheck, Smartphone, Sparkles, Users } from 'lucide-react'
 import { PAGES } from '../lib/pages'
 import { AppIcon } from './ui'
 import { GUIDE, NEW_FEATURES, WHATS_NEW } from '../lib/guide'
@@ -8,7 +8,7 @@ import { PageHeader } from './PageHeader'
 import { useApp } from '../context/AppContext'
 import { useLang } from '../context/LanguageContext'
 
-const NEW_ICON = { receipts: [Receipt, 'green'], leads: [MessagesSquare, 'pink'], staff: [Users, 'teal'], email: [Mail, 'blue'], poster: [Sparkles, 'purple'], bank: [Landmark, 'green'], phone: [Smartphone, 'blue'], photos: [Images, 'indigo'], warranty: [ShieldCheck, 'orange'], feedback: [MessageSquarePlus, 'gray'] }
+const NEW_ICON = { followup: [Clock, 'orange'], receipts: [Receipt, 'green'], staff: [Users, 'teal'], email: [Mail, 'blue'], poster: [Sparkles, 'purple'], bank: [Landmark, 'green'], phone: [Smartphone, 'blue'], photos: [Images, 'indigo'], warranty: [ShieldCheck, 'orange'], feedback: [MessageSquarePlus, 'gray'] }
 
 export function GuidePage() {
   const { workshop } = useApp()
