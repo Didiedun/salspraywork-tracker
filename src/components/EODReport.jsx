@@ -1,8 +1,12 @@
-import { useState, useMemo, useEffect } from 'react'
+import { useState, useMemo, useEffect, useCallback } from 'react'
 import { createPortal, flushSync } from 'react-dom'
 import { X, Banknote, CreditCard, QrCode, Globe, TrendingUp, Printer, Calendar } from 'lucide-react'
 import { useLang } from '../context/LanguageContext'
 import { useDialogFocus } from '../hooks/useDialogFocus'
+import { dailyReport, localDay } from '../lib/daily'
+import { fetchAllRows } from '../lib/exportJobs'
+import { formatRM } from '../lib/quotations'
+import { supabase } from '../lib/supabase'
 
 const METHOD_META = {
   // Methods are told apart by icon and label; status colours stay reserved for paid/deposit.
@@ -13,12 +17,7 @@ const METHOD_META = {
   other:   { labelKey: 'eod_other',   Icon: TrendingUp, color: 'text-ink' },
 }
 
-// Calendar day in the user's time zone. toISOString() gives the UTC day, which
-// is still "yesterday" in Malaysia until 8am.
-const localDay = (value) => {
-  const d = new Date(value)
-  return `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`
-}
+const TYPE = { paid: ['pay_paid', 'text-badge-success'], deposit: ['pay_deposit', 'text-amber-700'], refund: ['eod_refund', 'text-red-700'] }
 
 export function EODReport({ jobs, workshop, onClose }) {
   const { t, lang } = useLang()
@@ -35,28 +34,26 @@ export function EODReport({ jobs, workshop, onClose }) {
     return () => window.removeEventListener('beforeprint', stamp)
   }, [])
 
-  const { summary, transactions, grandTotal } = useMemo(() => {
-    const relevant = jobs.filter(j => {
-      const stamp = j.updated_at || j.created_at
-      return stamp && localDay(stamp) === date && (j.paid || Number(j.downpayment) > 0)
-    })
+  // null while loading, false when it could not be read: never show RM 0.00 for either.
+  const [records, setRecords] = useState(null)
+  const load = useCallback(() => Promise.all([fetchAllRows(supabase, 'payments', workshop.id), fetchAllRows(supabase, 'refunds', workshop.id)])
+    .then(([payments, refunds]) => setRecords({ payments, refunds }), () => setRecords(false)), [workshop.id])
+  useEffect(() => { load() }, [load])
 
+  const { summary, transactions, total: grandTotal, undated } = useMemo(() => {
+    const report = dailyReport({ jobs, payments: [], ...records, date })
     const s = Object.fromEntries(Object.keys(METHOD_META).map(key => [key, { amt: 0, count: 0 }]))
-    let total = 0
-
-    const txns = relevant.map(j => {
-      const method = METHOD_META[j.payment_method] ? j.payment_method : 'other'
-      const amt    = j.paid ? ((Number(j.total_amount) || 0) - (Number(j.discount) || 0)) : (Number(j.downpayment) || 0)
-      s[method].amt   += amt
+    const rows = report.transactions.map(x => {
+      const method = METHOD_META[x.method] ? x.method : 'other'
+      s[method].amt += x.amt
       s[method].count += 1
-      total += amt
-      return { job: j, method, amt, type: j.paid ? 'paid' : 'deposit' }
+      return { ...x, method }
     })
+    return { ...report, summary: s, transactions: rows }
+  }, [jobs, records, date])
 
-    return { summary: s, transactions: txns, grandTotal: total }
-  }, [jobs, date])
-
-  const fmt = (v) => `RM ${Number(v).toFixed(2)}`
+  const fmt = (v) => `${v < 0 ? '− ' : ''}${formatRM(Math.abs(v))}`
+  const undatedNote = undated.n > 0 && t('eod_undated', { amount: formatRM(undated.amount), n: undated.n })
   const activeMethods = Object.entries(summary).filter(([, v]) => v.count > 0)
   const dateLabel = new Date(`${date}T00:00:00`).toLocaleDateString(locale, { weekday: 'long', day: 'numeric', month: 'long', year: 'numeric' })
 
@@ -100,6 +97,14 @@ export function EODReport({ jobs, workshop, onClose }) {
                 className="flex-1 bg-canvas border border-hairline rounded-lg px-3 py-2 text-sm text-ink focus:outline-none focus:ring-2 focus:ring-primary/20 focus:border-primary" />
             </div>
 
+            {!records ? (
+              <div className="px-5 py-16 text-center text-sm text-charcoal" role="status">
+                {records === null ? t('loading') : <>
+                  <p>{t('eod_load_error')}</p>
+                  <button type="button" onClick={() => { setRecords(null); load() }} className="ui-secondary mt-4">{t('retry')}</button>
+                </>}
+              </div>
+            ) : (
             <div className="p-5 space-y-5">
 
               {/* Grand total */}
@@ -108,6 +113,10 @@ export function EODReport({ jobs, workshop, onClose }) {
                 <p className="font-display font-bold text-4xl">{fmt(grandTotal)}</p>
                 <p className="text-sm opacity-80 mt-1">{transactions.length} {t('eod_transactions')}</p>
               </div>
+
+              {undatedNote && (
+                <p className="notice notice-warn text-xs leading-relaxed text-amber-800">{undatedNote}</p>
+              )}
 
               {/* Method breakdown */}
               {activeMethods.length > 0 && (
@@ -139,21 +148,19 @@ export function EODReport({ jobs, workshop, onClose }) {
                 <div>
                   <p className="text-xs font-bold text-charcoal uppercase tracking-wide mb-2">{t('eod_breakdown')}</p>
                   <div className="card overflow-hidden">
-                    {transactions.map(({ job, method, amt, type }, i) => {
+                    {transactions.map(({ id, job, method, amt, type }, i) => {
                       const { Icon, color } = METHOD_META[method]
                       return (
-                        <div key={job.id}
+                        <div key={id}
                           className={`flex items-center gap-3 px-4 py-3 ${i < transactions.length - 1 ? 'border-b border-hairline' : ''}`}>
                           <Icon className={`w-4 h-4 flex-shrink-0 ${color}`} />
                           <div className="flex-1 min-w-0">
-                            <p className="plate text-[13px] mb-1">{job.plate}</p>
-                            <p className="text-xs text-mute truncate">{job.owner} · {job.car}</p>
+                            <p className="plate text-[13px] mb-1">{job?.plate || '-'}</p>
+                            <p className="text-xs text-mute truncate">{[job?.owner, job?.car].filter(Boolean).join(' · ')}</p>
                           </div>
                           <div className="text-right flex-shrink-0">
                             <p className="text-sm font-bold text-ink">{fmt(amt)}</p>
-                            <p className={`text-xs font-semibold ${type === 'paid' ? 'text-badge-success' : 'text-amber-700'}`}>
-                              {type === 'paid' ? t('pay_paid') : t('pay_deposit')}
-                            </p>
+                            <p className={`text-xs font-semibold ${TYPE[type][1]}`}>{t(TYPE[type][0])}</p>
                           </div>
                         </div>
                       )
@@ -164,11 +171,12 @@ export function EODReport({ jobs, workshop, onClose }) {
 
               <p className="text-xs text-ash text-center leading-relaxed">{t('eod_note')}</p>
             </div>
+            )}
           </div>
 
           <div className="px-5 pb-5 pt-3 border-t border-hairline flex-shrink-0">
-            <button onClick={() => window.print()}
-              className="w-full bg-primary hover:bg-primary-deep text-white font-semibold rounded-full py-3 flex items-center justify-center gap-2 transition-colors text-sm">
+            <button onClick={() => window.print()} disabled={!records}
+              className="w-full bg-primary hover:bg-primary-deep disabled:bg-stone disabled:cursor-not-allowed text-white font-semibold rounded-full py-3 flex items-center justify-center gap-2 transition-colors text-sm">
               <Printer className="w-4 h-4" /> {t('rc_print')}
             </button>
           </div>
@@ -177,7 +185,7 @@ export function EODReport({ jobs, workshop, onClose }) {
 
       {/* Print-only report — outside #root, shown only when printing */}
       <div id="eod-print-portal" style={{ display: 'none' }}>
-        <EODPrint workshop={workshop} dateLabel={dateLabel} printedAt={printedAt.toLocaleString(locale, { day: 'numeric', month: 'short', year: 'numeric', hour: '2-digit', minute: '2-digit' })}
+        <EODPrint workshop={workshop} note={records ? undatedNote : t(records === null ? 'loading' : 'eod_load_error')} dateLabel={dateLabel} printedAt={printedAt.toLocaleString(locale, { day: 'numeric', month: 'short', year: 'numeric', hour: '2-digit', minute: '2-digit' })}
           methods={activeMethods} transactions={transactions} grandTotal={grandTotal} fmt={fmt} t={t} />
       </div>
     </>,
@@ -187,7 +195,7 @@ export function EODReport({ jobs, workshop, onClose }) {
 
 // Plain black-on-white layout: browsers skip background colours when printing,
 // so nothing here relies on a fill (plates are bold monospace, not white-on-black chips).
-function EODPrint({ workshop, dateLabel, printedAt, methods, transactions, grandTotal, fmt, t }) {
+function EODPrint({ workshop, note, dateLabel, printedAt, methods, transactions, grandTotal, fmt, t }) {
   const cell = 'border-b border-stone py-1.5 px-2 text-left align-top'
   const num  = 'border-b border-stone py-1.5 px-2 text-right align-top tabular-nums whitespace-nowrap'
   return (
@@ -208,6 +216,8 @@ function EODPrint({ workshop, dateLabel, printedAt, methods, transactions, grand
         <span className="font-semibold">{t('eod_total_collected')} · {transactions.length} {t('eod_transactions')}</span>
         <span className="font-display font-bold text-[18pt] tabular-nums">{fmt(grandTotal)}</span>
       </div>
+
+      {note && <p className="mb-5 border border-stone rounded px-4 py-2">{note}</p>}
 
       {transactions.length === 0 ? (
         <p className="py-6 text-center">{t('eod_no_transactions')}</p>
@@ -246,13 +256,13 @@ function EODPrint({ workshop, dateLabel, printedAt, methods, transactions, grand
               </tr>
             </thead>
             <tbody>
-              {transactions.map(({ job, method, amt, type }, i) => (
-                <tr key={job.id} className="break-inside-avoid">
+              {transactions.map(({ id, job, method, amt, type }, i) => (
+                <tr key={id} className="break-inside-avoid">
                   <td className={`${num} text-left`}>{i + 1}</td>
-                  <td className={`${cell} font-mono font-bold whitespace-nowrap`}>{job.plate}</td>
-                  <td className={cell}>{job.owner}{job.car && <span className="text-charcoal"> · {job.car}</span>}</td>
+                  <td className={`${cell} font-mono font-bold whitespace-nowrap`}>{job?.plate || '-'}</td>
+                  <td className={cell}>{job?.owner}{job?.car && <span className="text-charcoal"> · {job.car}</span>}</td>
                   <td className={`${cell} whitespace-nowrap`}>{t(METHOD_META[method].labelKey)}</td>
-                  <td className={`${cell} whitespace-nowrap`}>{type === 'paid' ? t('pay_paid') : t('pay_deposit')}</td>
+                  <td className={`${cell} whitespace-nowrap`}>{t(TYPE[type][0])}</td>
                   <td className={num}>{fmt(amt)}</td>
                 </tr>
               ))}

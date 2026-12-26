@@ -241,6 +241,7 @@ export const translations = {
     form_deposit:    'Deposit (RM)',
     form_stage:      'Peringkat Kerja',
     form_paid:       'Lunas',
+    form_money_in:   '{amount} akan direkod sebagai diterima hari ini. Cara bayaran:',
     form_archive:    'Tandakan Selesai',
     form_required:   'Sila isi plat, nama & model kenderaan.',
     form_services:      'Perkhidmatan',
@@ -302,9 +303,12 @@ export const translations = {
     eod_txn_count:          'transaksi',
     eod_breakdown:          'Pecahan Transaksi',
     eod_other:              'Lain-lain',
-    eod_no_transactions:    'Tiada transaksi pada tarikh ini',
+    eod_no_transactions:    'Tiada bayaran direkod pada tarikh ini',
     eod_no_transactions_sub:'Cuba pilih tarikh lain atau rekod bayaran dahulu.',
-    eod_note:               'Berdasarkan rekod yang dikemaskini pada tarikh yang dipilih.',
+    eod_note:               'Setiap bayaran dikira pada hari ia dimasukkan dalam sistem. Bayaran online dikira pada hari pelanggan membayar.',
+    eod_refund:             'Bayar balik',
+    eod_undated:            'Belum termasuk {amount} daripada {n} kerja. Tarikh bayaran wang ini tidak pernah disimpan, jadi sistem tidak tahu sama ada ia diterima pada tarikh ini atau hari lain.',
+    eod_load_error:         'Rekod bayaran tidak dapat dibuka. Semak internet dan cuba lagi.',
 
 
     /* worker view */
@@ -1356,6 +1360,7 @@ export const translations = {
     form_deposit:    'Deposit (RM)',
     form_stage:      'Work Stage',
     form_paid:       'Paid',
+    form_money_in:   '{amount} will be recorded as received today. Paid by:',
     form_archive:    'Mark as Done',
     form_required:   'Please fill in plate, owner name & vehicle model.',
     form_services:      'Services',
@@ -1417,9 +1422,12 @@ export const translations = {
     eod_txn_count:          'transactions',
     eod_breakdown:          'Transaction Breakdown',
     eod_other:              'Other',
-    eod_no_transactions:    'No transactions on this date',
+    eod_no_transactions:    'No payments recorded on this date',
     eod_no_transactions_sub:'Try another date or record a payment first.',
-    eod_note:               'Based on records updated on the selected date.',
+    eod_note:               'Each payment counts on the day it was entered in the system. Online payments count on the day the customer paid.',
+    eod_refund:             'Refund',
+    eod_undated:            'Does not include {amount} from {n} job(s). No payment date was ever saved for this money, so the system cannot tell if it came in on this date or another day.',
+    eod_load_error:         'The payment records could not be opened. Check your internet and try again.',
 
 
     /* worker view */

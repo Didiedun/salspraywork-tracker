@@ -5,8 +5,8 @@ import { DAY, formatRM, needsFollowUp, normalisePlate, quoteTotal } from './quot
 export const jobBalance = (job) =>
   Math.round(((Number(job.total_amount) || 0) - (Number(job.discount) || 0) - (Number(job.downpayment) || 0)) * 100) / 100
 
-// `asked` is { jobId: time }. It is kept apart from the job on purpose: the daily report
-// reads a change to a job as money received that day.
+// `asked` is { jobId: time }. It is kept apart from the job on purpose: asking is not a change
+// to the job, and `updated_at` would then say the car was worked on.
 export function moneyWaiting({ quotes = [], jobs = [], lastStage, asked = {}, now = Date.now() }) {
   const byAmount = (a, b) => b.amount - a.amount
   const owed = jobs
