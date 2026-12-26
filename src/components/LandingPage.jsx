@@ -53,8 +53,6 @@ export function LandingPage() {
       {c.cta[offer]} <ArrowRight className="h-4 w-4" aria-hidden="true" />
     </Link>
   )
-  // A full page load: the demo is chosen by address (see supabase.js).
-  const tryIt = <a href="/demo" className="ui-secondary min-h-12 px-6 text-base">{c.see}</a>
   const whatsApp = waNumber && (
     <a href={`https://wa.me/${waNumber}?text=${encodeURIComponent(c.waText)}`} target="_blank" rel="noreferrer" className="ui-secondary min-h-12 px-6 text-base">
       <WhatsAppIcon className="h-5 w-5" /> {c.whatsapp}
@@ -89,7 +87,7 @@ export function LandingPage() {
           <p className="mx-auto mt-5 max-w-2xl text-lg leading-relaxed text-charcoal sm:text-xl">{c.sub}</p>
           <div className="mt-7 flex flex-col items-center justify-center gap-3 sm:flex-row">
             {signUp()}
-            {tryIt}{whatsApp}
+            {whatsApp || <button type="button" onClick={() => goTo('ciri')} className="ui-secondary min-h-12 px-6 text-base">{c.see}</button>}
           </div>
           <p className="mt-4 min-h-5 text-sm text-mute [text-wrap:balance]">{offer === 'early' ? c.left(left) : c.noCard}</p>
 
@@ -232,7 +230,7 @@ export function LandingPage() {
         <section className="mx-auto max-w-3xl px-5 pb-20 text-center sm:px-8 sm:pb-28">
           <h2 className={heading}>{c.lastTitle}</h2>
           <p className="mx-auto mt-3 max-w-xl text-base leading-relaxed text-charcoal sm:text-lg">{c.lastSub}</p>
-          <div className="mt-7 flex flex-col items-center justify-center gap-3 sm:flex-row">{signUp()}{tryIt}{whatsApp}</div>
+          <div className="mt-7 flex flex-col items-center justify-center gap-3 sm:flex-row">{signUp()}{whatsApp}</div>
         </section>
         <FeedbackWidget launcher />
       </main>
