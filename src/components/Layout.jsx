@@ -6,11 +6,13 @@ import { LegalBanner } from './LegalBanner'
 import { planStatus } from '../lib/plan'
 import { HelpButton, Walkthrough } from './Walkthrough'
 import { FeedbackWidget, openFeedback } from './FeedbackWidget'
-import { PAGES } from '../lib/pages'
+import { PAGES, pagesFor, tabsFor } from '../lib/pages'
+import { useUnread } from '../hooks/useChats'
 import { AppIcon } from './ui'
 import { LogOut, ExternalLink, Menu, X, Globe, ChevronLeft, ChevronRight, MessageSquarePlus } from 'lucide-react'
 
-function Sidebar({ workshop, signOut, onClose, collapsed, onToggleCollapsed }) {
+function Sidebar({ workshop, signOut, onClose, collapsed, onToggleCollapsed, unread }) {
+  const { whatsapp } = useApp()
   const { lang, setLang, t } = useLang()
 
   const logoEl = workshop?.logo_url
@@ -18,7 +20,7 @@ function Sidebar({ workshop, signOut, onClose, collapsed, onToggleCollapsed }) {
     : <span className="font-display font-bold text-white text-xs">{workshop?.name?.[0]?.toUpperCase() || 'D'}</span>
 
   const navCls = ({ isActive }) =>
-    `app-nav-link flex items-center rounded-xl text-sm font-semibold transition-colors ${
+    `app-nav-link relative flex items-center rounded-xl text-sm font-semibold transition-colors ${
       isActive ? 'bg-primary/10 text-primary' : 'text-charcoal hover:bg-ink/5'
     } ${collapsed ? 'justify-center p-2 gap-0' : 'gap-3 px-2.5 py-2'}`
 
@@ -80,10 +82,11 @@ function Sidebar({ workshop, signOut, onClose, collapsed, onToggleCollapsed }) {
 
       {/* Nav */}
       <nav aria-label={t('ui_workspace')} className="flex-1 px-3 py-3 space-y-1 overflow-y-auto">
-        {PAGES.map(({ to, key, icon, tone }) => (
+        {pagesFor(whatsapp).map(({ to, key, icon, tone, whatsapp: chats }) => (
           <NavLink key={to} to={to} {...iconOnly(t(key))} onClick={onClose} className={navCls}>
             <AppIcon icon={icon} tone={tone} size="sm" />
             {!collapsed && t(key)}
+            {chats && <Unread count={unread} className={collapsed ? 'absolute right-1 top-1' : 'ml-auto'} />}
           </NavLink>
         ))}
       </nav>
@@ -101,17 +104,25 @@ function Sidebar({ workshop, signOut, onClose, collapsed, onToggleCollapsed }) {
   )
 }
 
-// Phones: the five destinations sit under the thumb instead of behind the menu.
-function TabBar() {
+function Unread({ count, className }) {
   const { t } = useLang()
+  if (!count) return null
+  return <span aria-label={t('ch_unread', { n: count })} className={`flex h-[1.125rem] min-w-[1.125rem] items-center justify-center rounded-full bg-red-600 px-1 text-[11px] font-bold leading-none text-white ${className}`}>{count > 99 ? '99+' : count}</span>
+}
+
+// Phones: the five destinations sit under the thumb instead of behind the menu.
+function TabBar({ unread }) {
+  const { t } = useLang()
+  const { whatsapp } = useApp()
   return (
     <nav aria-label={t('ui_workspace')} className="app-tabbar sm:hidden">
       <ul className="grid grid-cols-5">
-        {PAGES.filter(n => n.tab !== false).map(({ to, key, icon: Icon }) => (
+        {tabsFor(whatsapp).map(({ to, key, icon: Icon, whatsapp: chats }) => (
           <li key={to}>
             <NavLink to={to} className={({ isActive }) => `app-tab${isActive ? ' app-tab-active' : ''}`}>
               <Icon className="h-6 w-6" strokeWidth={1.75} aria-hidden="true" />
               <span>{t(key)}</span>
+              {chats && <Unread count={unread} className="absolute left-1/2 top-1 ml-1.5" />}
             </NavLink>
           </li>
         ))}
@@ -146,7 +157,8 @@ function PlanBanner({ workshop }) {
 }
 
 export function Layout({ children }) {
-  const { workshop, signOut } = useApp()
+  const { workshop, signOut, whatsapp } = useApp()
+  const unread = useUnread(whatsapp ? workshop?.id : null)
   const [open,      setOpen]      = useState(false)
   const [collapsed, setCollapsed] = useState(() => localStorage.getItem('sidebar_collapsed') === 'true')
 
@@ -188,13 +200,13 @@ export function Layout({ children }) {
       <link rel="manifest" href="/manifest.webmanifest" />
       <a href="#main-content" className="skip-link">{t('ui_skip')}</a>
       <aside className={`hidden sm:flex fixed inset-y-0 left-0 z-30 ${sidebarW} transition-[width] duration-200`}>
-        <Sidebar workshop={workshop} signOut={signOut} onClose={null} collapsed={collapsed} onToggleCollapsed={toggleCollapsed} />
+        <Sidebar workshop={workshop} signOut={signOut} onClose={null} collapsed={collapsed} onToggleCollapsed={toggleCollapsed} unread={unread} />
       </aside>
 
       <dialog ref={drawer} className="app-drawer" aria-label={t('ui_workspace')}
         onCancel={() => setOpen(false)} onClose={() => setOpen(false)}
         onClick={e => { if (e.target === e.currentTarget) setOpen(false) }}>
-        <Sidebar workshop={workshop} signOut={signOut} onClose={() => setOpen(false)} collapsed={false} onToggleCollapsed={() => {}} />
+        <Sidebar workshop={workshop} signOut={signOut} onClose={() => setOpen(false)} collapsed={false} onToggleCollapsed={() => {}} unread={unread} />
       </dialog>
 
       <div className={`flex-1 flex flex-col min-w-0 ${contentMl} transition-[margin] duration-200`}>
@@ -214,7 +226,7 @@ export function Layout({ children }) {
           {children}
         </main>
       </div>
-      <TabBar />
+      <TabBar unread={unread} />
       <Walkthrough />
       <FeedbackWidget />
     </div>

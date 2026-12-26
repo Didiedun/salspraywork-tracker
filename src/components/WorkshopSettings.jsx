@@ -13,6 +13,7 @@ import { SPRAY_STAGES } from '../constants'
 import { planStatus, planPrices } from '../lib/plan'
 import { Upload, Save, Loader, Plus, Trash2, ChevronUp, ChevronDown, Eye, EyeOff, Globe, Zap, AlertTriangle, Check, KeyRound, Download, ShieldCheck } from 'lucide-react'
 import { PageHeader } from './PageHeader'
+import { WhatsAppCard } from './WhatsAppCard'
 
 // The owner's copy of every job, and the way to ask for the account to be deleted
 // (PDPA: access, portability, deletion). Deletion is confirmed by a person, by email.
@@ -323,7 +324,7 @@ const EXTRA = [['bank_name', 'text'], ['bank_account', 'numeric'], ['bank_holder
 const logoPath = (url) => attachmentPath(url, ['logos'])
 
 export function WorkshopSettings() {
-  const { workshop, reloadWorkshop } = useApp()
+  const { workshop, reloadWorkshop, whatsapp } = useApp()
   const { t } = useLang()
 
   const [name, setName]           = useState(workshop?.name      || '')
@@ -474,9 +475,10 @@ export function WorkshopSettings() {
     ['peringkat',  t('st_nav_stages')],
     ['langganan',  t('st_nav_billing')],
     ['pembayaran', t('st_nav_gateway')],
+    whatsapp && ['whatsapp', 'WhatsApp'],
     ['link',       t('st_nav_link')],
     ['privasi',    t('st_nav_privacy')],
-  ]
+  ].filter(Boolean)
 
   return (
     <div className="app-page app-page-narrow">
@@ -636,6 +638,9 @@ export function WorkshopSettings() {
 
       {/* Payment gateway */}
       <div id="pembayaran"><PaymentGatewayCard /></div>
+
+      {/* Hidden until its tables are in the database. */}
+      {whatsapp && <div id="whatsapp"><WhatsAppCard /></div>}
 
       {/* Customer link */}
       <div id="link" className="bg-surface-bone border border-hairline rounded-lg px-5 py-4">

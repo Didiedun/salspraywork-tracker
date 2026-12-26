@@ -4,6 +4,7 @@ import { useLocation, useNavigate } from 'react-router-dom'
 import { HelpCircle, X } from 'lucide-react'
 import { GUIDE, WORKER_GUIDE } from '../lib/guide'
 import { useDialogFocus } from '../hooks/useDialogFocus'
+import { useApp } from '../context/AppContext'
 import { useLang } from '../context/LanguageContext'
 
 const find = (selector) => [...document.querySelectorAll(selector)].find(el => el.getClientRects().length > 0)
@@ -14,6 +15,8 @@ export function HelpButton({ className = '' }) {
   const { t } = useLang()
   const navigate = useNavigate()
   const { pathname, search } = useLocation()
+  const { whatsapp } = useApp()
+  if (pathname === '/chats' && !whatsapp) return null // the page itself is the steps
   return (
     <button type="button" onClick={() => navigate(pathname + search, { replace: true, state: { tour: true } })}
       className={`inline-flex min-h-11 flex-shrink-0 items-center gap-1.5 rounded-full px-3 text-sm font-semibold text-primary transition-colors ${className.includes('bg-') ? '' : 'bg-primary/10 px-4'} hover:text-primary-deep ${className}`}>

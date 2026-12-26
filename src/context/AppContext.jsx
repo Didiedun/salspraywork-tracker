@@ -13,6 +13,8 @@ export function AppProvider({ children }) {
   const [role, setRole]         = useState(null)
   const [member, setMember]     = useState(null)
   const [loading, setLoading]   = useState(true)
+  // The connected WhatsApp number; null = none, false = not available, undefined = not known yet.
+  const [whatsapp, setWhatsapp] = useState(undefined)
   const { toast } = useNotify()
   const { t } = useLang()
 
@@ -46,6 +48,13 @@ export function AppProvider({ children }) {
   }, [loadWorkshop])
 
   const ownedId = role === 'owner' ? workshop?.id : null
+  const reloadWhatsapp = useCallback(async () => {
+    if (!ownedId) return setWhatsapp(undefined)
+    const { data, error } = await supabase.from('whatsapp_connections').select('phone, name').eq('workshop_id', ownedId).maybeSingle()
+    setWhatsapp(error ? false : data)
+  }, [ownedId])
+  useEffect(() => { reloadWhatsapp() }, [reloadWhatsapp])
+
   useEffect(() => {
     if (!ownedId || !user?.id) return
     confirmOpenPayments(supabase).then(amount => {
@@ -102,6 +111,7 @@ export function AppProvider({ children }) {
       user, workshop, role, member, loading,
       signIn, signUp, signOut, leaveWorkshop,
       createWorkshop, updateMemberName,
+      whatsapp, reloadWhatsapp,
       reloadWorkshop: () => loadWorkshop(user?.id),
     }}>
       {children}

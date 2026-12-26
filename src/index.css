@@ -157,6 +157,10 @@ body {
   .job-card > .job-card-body { @apply flex-1 p-4 sm:p-5; }
   /* Key facts in fixed positions so cards can be scanned down a column */
   .job-facts { @apply mt-4 grid grid-cols-2 gap-x-4 gap-y-3 text-sm sm:grid-cols-4; }
+  /* The same card in a narrow column (chat page), where the screen is wide but the card is not */
+  .job-narrow .job-facts { @apply grid-cols-2; }
+  .job-narrow h3.plate { @apply text-lg; }
+  .job-narrow .job-action { @apply gap-1 whitespace-nowrap px-1.5 text-[13px]; }
   .job-facts dt { @apply text-xs text-mute; }
   .job-facts dd { @apply mt-0.5 font-semibold text-ink; }
   .job-card-actions { @apply gap-1 p-2; }

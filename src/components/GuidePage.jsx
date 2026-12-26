@@ -11,7 +11,7 @@ import { useLang } from '../context/LanguageContext'
 const NEW_ICON = { followup: [Clock, 'orange'], receipts: [Receipt, 'green'], staff: [Users, 'teal'], email: [Mail, 'blue'], poster: [Sparkles, 'purple'], bank: [Landmark, 'green'], phone: [Smartphone, 'blue'], photos: [Images, 'indigo'], warranty: [ShieldCheck, 'orange'], feedback: [MessageSquarePlus, 'gray'] }
 
 export function GuidePage() {
-  const { workshop } = useApp()
+  const { workshop, whatsapp } = useApp()
   const { t } = useLang()
   useEffect(() => { localStorage.setItem('whats_new', WHATS_NEW) }, [])
 
@@ -21,7 +21,7 @@ export function GuidePage() {
 
       <section aria-labelledby="guide-pages" className="space-y-3">
         <h2 id="guide-pages" className="font-display text-xl font-bold text-ink">{t('guide_pages')}</h2>
-        {GUIDE.map(({ page, to, title, steps }) => {
+        {GUIDE.filter(g => whatsapp || !g.whatsapp).map(({ page, to, title, steps }) => {
           const { icon, tone } = PAGES.find(p => p.to === to)
           return (
             <details key={page} className="card group">
