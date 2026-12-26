@@ -4,7 +4,7 @@ export default {
   future: { hoverOnlyWhenSupported: true },
   content: ['./index.html', './src/**/*.{js,jsx,ts,tsx}'],
   // Built from a variable in ui.jsx, so Tailwind cannot see these names in the code.
-  safelist: ['blue', 'indigo', 'purple', 'teal', 'green', 'orange', 'red', 'gray'].map(c => `tone-${c}`),
+  safelist: ['blue', 'indigo', 'purple', 'teal', 'green', 'orange', 'red', 'pink', 'gray'].map(c => `tone-${c}`),
   theme: {
     extend: {
       colors: {

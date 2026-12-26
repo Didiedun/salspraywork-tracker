@@ -1,9 +1,10 @@
-import { BookOpen, FileText, LayoutDashboard, Package, Settings, Users, Wallet } from 'lucide-react'
+import { BookOpen, FileText, LayoutDashboard, MessagesSquare, Package, Settings, Users, Wallet } from 'lucide-react'
 
 // Every owner page with its icon and colour: the menu, the page headers and the guide all use this.
 // tab: false keeps a page out of the five-slot phone tab bar (it stays in the menu).
 export const PAGES = [
   { to: '/dashboard',  key: 'nav_dashboard',  icon: LayoutDashboard, tone: 'blue' },
+  { to: '/leads',      key: 'nav_leads',      icon: MessagesSquare,  tone: 'pink', tab: false },
   { to: '/quotations', key: 'nav_quotations', icon: FileText,        tone: 'indigo', tab: false },
   { to: '/inventory',  key: 'nav_inventory',  icon: Package,         tone: 'purple' },
   { to: '/finance',    key: 'nav_finance',    icon: Wallet,          tone: 'green' },

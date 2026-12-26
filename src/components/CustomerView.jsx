@@ -8,7 +8,7 @@ import { paymentStatus, SPRAY_STAGES } from '../constants'
 import { useLang } from '../context/LanguageContext'
 import { WhatsAppIcon } from './icons'
 import { Lightbox } from './Lightbox'
-import { ArrowLeft, CalendarCheck, CalendarClock, Car, Check, ChevronDown, ChevronRight, Clock, FileText, Globe, Hammer, Image, Layers, PaintBucket, Phone, Printer, RefreshCw, Search, Shield, Sparkles, SprayCan, Star, UserRound, Wallet, Wrench } from 'lucide-react'
+import { ArrowLeft, CalendarCheck, CalendarClock, Car, Check, ChevronDown, ChevronRight, Clock, FileText, Globe, Hammer, Image, Layers, MessagesSquare, PaintBucket, Phone, Printer, RefreshCw, Search, Shield, Sparkles, SprayCan, Star, UserRound, Wallet, Wrench } from 'lucide-react'
 
 function timeAgo(dateStr, lang) {
   if (!dateStr) return null
@@ -47,7 +47,7 @@ const SERVICES = [
   ['Full Duco',     'Cat semula keseluruhan kereta', PaintBucket, 'indigo'],
 ]
 
-function Logo({ workshop, className }) {
+export function Logo({ workshop, className }) {
   return workshop.logo_url
     ? <img src={workshop.logo_url} alt="" className={`flex-shrink-0 rounded-[27%] bg-surface-card object-cover shadow-card ${className}`} />
     : <span className={`app-icon tone-blue ${className}`}><Wrench className="h-1/2 w-1/2" aria-hidden="true" /></span>
@@ -287,6 +287,17 @@ export function CustomerView() {
             <p className="mt-3 font-semibold text-ink">{t('cv_not_found')}</p>
             <p className="mt-1 text-sm text-mute">{mode === 'plate' ? t('cv_check_plate') : t('cv_check_phone')}</p>
           </div>
+        )}
+
+        {!searched && !job && (
+          <Link to="tanya" className="card flex items-center gap-3 p-4 transition-colors hover:bg-surface-bone">
+            <AppIcon icon={MessagesSquare} tone="pink" />
+            <span className="min-w-0 flex-1">
+              <span className="block font-semibold text-ink">{t('cv_ask')}</span>
+              <span className="block text-sm text-charcoal">{t('cv_ask_sub')}</span>
+            </span>
+            <ChevronRight className="h-4 w-4 flex-shrink-0 text-ash" aria-hidden="true" />
+          </Link>
         )}
 
         {!searched && !job && (
