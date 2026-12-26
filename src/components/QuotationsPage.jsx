@@ -1,12 +1,10 @@
 import { useState, useMemo, useRef, useEffect } from 'react'
 import { Plus, Search, X, FileText, Eye, Wrench, RotateCcw, CheckCircle2, Trash2 } from 'lucide-react'
-import { useLocation, useNavigate } from 'react-router-dom'
 import { useApp } from '../context/AppContext'
 import { useLang } from '../context/LanguageContext'
 import { useNotify } from '../context/NotifyContext'
 import { useQuotations } from '../hooks/useQuotations'
 import { useJobs } from '../hooks/useJobs'
-import { closeLead } from '../hooks/useLeads'
 import { useStages } from '../hooks/useStages'
 import { usePlanGate } from '../hooks/usePlanGate'
 import { useDialogFocus } from '../hooks/useDialogFocus'
@@ -163,12 +161,7 @@ export function QuotationsPage() {
 
   const [search, setSearch]         = useState('')
   const [filter, setFilter]         = useState('all')
-  // Arriving from a lead opens a new quotation with that person filled in.
-  const { state } = useLocation()
-  const navigate = useNavigate()
-  const [lead, setLead]             = useState(state?.lead || null)
-  const [editing, setEditing]       = useState(lead ? 'new' : null)   // 'new' | quotation
-  useEffect(() => { if (state?.lead) navigate('.', { replace: true, state: null }) }, [state, navigate])
+  const [editing, setEditing]       = useState(null)   // 'new' | quotation
   const [viewingId, setViewingId]   = useState(null)
   const [converting, setConverting] = useState(null)
   const [busy, setBusy]             = useState(false)
@@ -216,11 +209,6 @@ export function QuotationsPage() {
   const saveQuote = async (fields) => {
     if (editing === 'new') {
       const created = await addQuote(fields)
-      if (lead) {
-        // The quotation is safe either way; the lead then only shows as not quoted yet.
-        await closeLead(lead.id, { quotation_id: created.id, status: 'contacted', contacted_at: new Date().toISOString() }).catch(e => toast.error(e.message))
-        setLead(null)
-      }
       setEditing(null); setViewingId(created.id)
     } else {
       await updateQuote(editing.id, fields)
@@ -363,10 +351,10 @@ export function QuotationsPage() {
           onDelete={() => deleteFromViewer(viewing)} />
       )}
       {editing && (
-        <QuotationForm initial={editing === 'new' ? null : editing} prefill={editing === 'new' && lead ? { customer_name: lead.name, customer_phone: lead.phone, car: lead.car || '' } : null} lastNotes={lastNotes} jobs={jobs}
+        <QuotationForm initial={editing === 'new' ? null : editing} lastNotes={lastNotes} jobs={jobs}
           onSave={saveQuote}
           onDelete={editing === 'new' ? null : () => removeQuote(editing)}
-          onClose={() => { setEditing(null); setLead(null) }} />
+          onClose={() => setEditing(null)} />
       )}
       {converting && (
         <ConvertDialog quote={converting} busy={busy} onConfirm={convert} onClose={() => { if (!busy) setConverting(null) }} />
