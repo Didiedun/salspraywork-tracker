@@ -69,6 +69,9 @@ body {
   }
   /* Press feedback like iOS: dim at once, no colour change to wait for. */
   :where(button, a):not(:disabled):active { opacity: .6; }
+  /* iPhones draw date boxes wider and taller than the space they are given. */
+  input[type="date"] { -webkit-appearance: none; appearance: none; min-width: 0; max-width: 100%; }
+  input[type="date"]::-webkit-date-and-time-value { min-height: 1.5em; text-align: left; }
   button:disabled { cursor: not-allowed; }
   ::selection { background: #CCE3FA; color: theme('colors.ink'); }
 }

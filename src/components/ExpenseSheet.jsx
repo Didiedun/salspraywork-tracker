@@ -1,13 +1,16 @@
-import { useEffect, useState } from 'react'
-import { Camera, Images, Receipt } from 'lucide-react'
+import { useEffect, useRef, useState } from 'react'
+import { Camera, Images, Loader, Receipt } from 'lucide-react'
 import { useLang } from '../context/LanguageContext'
+import { closeReader, readReceipt } from '../lib/receipt'
 import { CATEGORIES, isCost, parseAmount } from '../lib/tax'
+import { Lightbox } from './Lightbox'
 import { Sheet } from './ui'
 
 const field = 'w-full min-h-11 rounded-xl border-0 bg-surface-card px-4 py-2.5 text-base text-ink placeholder-mute focus:outline-none focus:ring-2 focus:ring-primary/40 sm:text-sm'
 const label = 'mb-1.5 block text-xs font-semibold text-charcoal'
 
-// Records or changes one expense. The receipt photo comes first: that is what's in their hand.
+// Records or changes one expense. The receipt photo comes first: that is what's in their
+// hand, and a new one is read so the rest is mostly filled in.
 export function ExpenseSheet({ expense, date, onSave, onView, onClose }) {
   const { t } = useLang()
   const blank = { date, category: '', description: '', amount: '' }
@@ -17,13 +20,31 @@ export function ExpenseSheet({ expense, date, onSave, onView, onClose }) {
   const [photo, setPhoto] = useState(null)
   const [saving, setSaving] = useState(false)
   const [error, setError] = useState('')
+  const [reading, setReading] = useState('') // busy, done, part (no date) or none (no amount)
+  const [zoom, setZoom] = useState(false)
+  const typed = useRef(new Set()) // what the person filled in: reading never changes it
+  const base = useRef(blank) // what the form starts from, for each receipt
+  const latest = useRef(null)
   useEffect(() => () => { if (photo) URL.revokeObjectURL(photo.url) }, [photo])
+  useEffect(() => () => { latest.current = null; closeReader() }, [])
 
-  const set = (k) => (e) => setForm(f => ({ ...f, [k]: e.target.value }))
+  const set = (k) => (e) => { typed.current.add(k); setForm(f => ({ ...f, [k]: e.target.value })) }
+  const read = async (file) => {
+    latest.current = file
+    setReading('busy')
+    const fill = (values) => setForm(f => ({ ...f, ...Object.fromEntries(Object.entries(values).filter(([k, v]) => v != null && !typed.current.has(k))) }))
+    fill(base.current) // the last photo's figures must not stay under this one
+    const found = await readReceipt(file).catch(() => ({}))
+    if (latest.current !== file) return // another photo, or already saved
+    fill(found)
+    setReading(!found.amount ? 'none' : found.date ? 'done' : 'part')
+  }
   const pick = (e) => {
     const file = e.target.files[0]
     e.target.value = ''
-    if (file) setPhoto({ file, url: URL.createObjectURL(file) })
+    if (!file) return
+    setPhoto({ file, url: URL.createObjectURL(file) })
+    if (!expense) read(file)
   }
 
   const submit = async (e) => {
@@ -36,7 +57,9 @@ export function ExpenseSheet({ expense, date, onSave, onView, onClose }) {
       await onSave({ ...form, description: form.description.trim() || null, amount }, photo?.file)
       if (!another) return onClose()
       // A pile of receipts is often from the same day and shop: keep those two.
-      setForm(f => ({ ...blank, date: f.date, category: f.category })); setPhoto(null)
+      base.current = { ...blank, date: form.date, category: form.category }
+      setForm(base.current); setPhoto(null); setReading('')
+      typed.current.clear(); latest.current = null
     } catch (ex) { setError(ex.message) }
     setSaving(false)
   }
@@ -56,7 +79,11 @@ export function ExpenseSheet({ expense, date, onSave, onView, onClose }) {
       <form id="expense-form" onSubmit={submit} className="space-y-4">
         <div role="group" aria-labelledby="receipt-label">
           <p id="receipt-label" className={label}>{t('fin_receipt')}</p>
-          {photo && <img src={photo.url} alt={t('fin_receipt')} className="mb-2 max-h-52 w-full rounded-xl bg-surface-card object-contain" />}
+          {photo && (
+            <button type="button" onClick={() => setZoom(true)} aria-label={t('fin_receipt_view')} className="mb-2 block w-full overflow-hidden rounded-xl bg-surface-card">
+              <img src={photo.url} alt="" className="max-h-52 w-full object-contain" />
+            </button>
+          )}
           {!photo && expense?.receipt_path && (
             <button type="button" onClick={() => onView(expense)} className="ui-secondary mb-2 w-full bg-surface-card text-primary"><Receipt className="h-4 w-4" aria-hidden="true" /> {t('fin_receipt_view')}</button>
           )}
@@ -64,7 +91,10 @@ export function ExpenseSheet({ expense, date, onSave, onView, onClose }) {
             {photoButton(Camera, t('wv_take_photo'), { capture: 'environment' })}
             {photoButton(Images, t('wv_from_gallery'))}
           </div>
-          <p className="mt-1.5 text-xs text-mute">{t('fin_receipt_sub')}</p>
+          <p aria-live="polite" className={reading ? `mt-2 flex items-start gap-2 rounded-xl px-3 py-2.5 text-sm ${['none', 'part'].includes(reading) ? 'bg-amber-50 text-amber-800' : 'bg-primary/10 text-ink'}` : 'mt-1.5 text-xs text-mute'}>
+            {reading === 'busy' && <Loader className="mt-0.5 h-4 w-4 flex-shrink-0 animate-spin text-primary" aria-hidden="true" />}
+            {t(reading ? `fin_read_${reading}` : 'fin_receipt_sub')}
+          </p>
         </div>
         <div className="grid grid-cols-2 gap-3">
           <div>
@@ -92,6 +122,7 @@ export function ExpenseSheet({ expense, date, onSave, onView, onClose }) {
           <label htmlFor="expense-description" className={label}>{t('fin_expense_desc')}</label>
           <input id="expense-description" value={form.description} onChange={set('description')} placeholder={t('fin_expense_desc_ph')} className={field} />
         </div>
+        {zoom && photo && <Lightbox src={photo.url} alt={t('fin_receipt')} onClose={() => setZoom(false)} />}
         {error && <p role="alert" className="rounded-xl bg-red-50 px-4 py-3 text-sm text-red-700">{error}</p>}
       </form>
     </Sheet>
