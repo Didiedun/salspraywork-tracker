@@ -172,20 +172,30 @@ export async function handleWhatsApp(req: Request, client: any, env: Env, fetche
   }
 }
 
+// Which step YCloud refused and its answer, e.g. "link 403 FORBIDDEN". Shown to the owner, so
+// a screenshot is enough to find the cause; YCloud's own words stay in the log.
+async function refusal(step: string, answer: Response | null) {
+  const error = answer && (await answer.json().catch(() => null))?.error
+  const why = [step, answer?.status ?? 'timeout', text(error?.code)].filter(Boolean).join(' ')
+  console.error('YCloud refused:', why, text(error?.message)?.slice(0, 200) ?? '')
+  return why
+}
+
 // One address for the whole account. Checked on every connect, so one removed or changed at YCloud comes back.
+// Null when it is ready, otherwise why not.
 async function listening(client: any, ycloud: YCloud, env: Env) {
   const url = `${env('SUPABASE_URL')}/functions/v1/whatsapp?from=ycloud`
   const { data: account } = await client.from('whatsapp_account').select('webhook_id').eq('id', true).maybeSingle()
   const list = await ycloud('/webhookEndpoints?limit=100').catch(() => null)
-  if (!list?.ok) return false
+  if (!list?.ok) return refusal('webhooks', list)
   const ours = ((await list.json())?.items ?? []).filter((h: any) => h.url === url)
-  if (ours.some((h: any) => h.id === account?.webhook_id && h.status !== 'disabled' && EVENTS.every(e => h.enabledEvents?.includes(e)))) return true
+  if (ours.some((h: any) => h.id === account?.webhook_id && h.status === 'active' && EVENTS.every(e => h.enabledEvents?.includes(e)))) return null
   for (const old of ours) await ycloud(`/webhookEndpoints/${encodeURIComponent(old.id)}`, 'DELETE')
-  const made = await ycloud('/webhookEndpoints', 'POST', { url, enabledEvents: EVENTS, description: 'Digital Depot', status: 'active' })
-  const hook = made.ok ? await made.json() : null
-  if (!text(hook?.id) || !text(hook?.secret)) return false
+  const made = await ycloud('/webhookEndpoints', 'POST', { url, enabledEvents: EVENTS, description: 'Digital Depot', status: 'active' }).catch(() => null)
+  const hook = made?.ok ? await made.json() : null
+  if (!text(hook?.id) || !text(hook?.secret)) return refusal('webhook', made)
   await save(client.from('whatsapp_account').upsert({ id: true, webhook_id: hook.id, webhook_secret: hook.secret }))
-  return true
+  return null
 }
 
 // Answers the app can explain are 200 with { error }: supabase-js hides the body of anything else.
@@ -199,15 +209,16 @@ async function owner(body: any, workshop: any, client: any, ycloud: YCloud, env:
     // Same rule as planStatus in src/lib/plan.js.
     const past = (at: string | null) => !at || Date.parse(at) <= Date.now()
     if (workshop.trial_ends_at && past(workshop.trial_ends_at) && past(workshop.paid_until)) return corsResponse({ error: 'plan' })
-    if (!env('YCLOUD_API_KEY') || !await listening(client, ycloud, env)) return corsResponse({ error: 'ycloud' })
+    const why = env('YCLOUD_API_KEY') ? await listening(client, ycloud, env) : 'no key'
+    if (why) return corsResponse({ error: 'ycloud', why })
     const { data: saved } = await client.from('workshop_secrets').select('ycloud_waba_id').eq('workshop_id', ws).maybeSingle()
     if (!saved?.ycloud_waba_id) {
       const all = await ycloud('/whatsapp/businessAccounts?limit=1&includeTotal=true')
       if (all.ok && (await all.json())?.total >= MAX_WORKSHOPS) { console.error('YCloud plan is full'); return corsResponse({ error: 'full' }) }
     }
-    const made = await ycloud('/partner/embeddedSignup/links', 'POST', { partnerCustomerId: ws, onboardingType: 'WHATSAPP_BUSINESS_APP', locale: 'en_US' })
-    const url = made.ok ? (await made.json())?.onboardingUrl : null
-    if (!URL.canParse(url) || new URL(url).origin !== CONNECT) { console.error('YCloud gave no link:', made.status); return corsResponse({ error: 'ycloud' }) }
+    const made = await ycloud('/partner/embeddedSignup/links', 'POST', { partnerCustomerId: ws, onboardingType: 'WHATSAPP_BUSINESS_APP', locale: 'en_US' }).catch(() => null)
+    const url = made?.ok ? (await made.json())?.onboardingUrl : null
+    if (!URL.canParse(url) || new URL(url).origin !== CONNECT) return corsResponse({ error: 'ycloud', why: await refusal('link', made) })
     await save(client.from('workshop_secrets').upsert({ workshop_id: ws, ycloud_asked_at: new Date().toISOString() }))
     return corsResponse({ url })
   }

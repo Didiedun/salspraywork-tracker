@@ -300,6 +300,16 @@ test('a number that is late, or one of two, is finished from the page', async ()
   assert.equal((await connections()).length, 0)
 })
 
+test('a webhook YCloud has paused is replaced, not trusted', async () => {
+  await ask({ action: 'connect', agreed: true })
+  const first = ycloud.hooks[0].id
+  await ask({ action: 'connect', agreed: true })
+  assert.deepEqual(ycloud.hooks.map(h => h.id), [first], 'a working one is left alone')
+  ycloud.hooks[0].status = 'pending'
+  await ask({ action: 'connect', agreed: true })
+  assert.deepEqual([ycloud.hooks.length, ycloud.hooks[0].status, ycloud.hooks[0].id === first], [1, 'active', false])
+})
+
 test('connecting is refused when it cannot work, and says why', async () => {
   const why = async () => (await ask({ action: 'connect', agreed: true })).error
   await db.exec(`UPDATE workshops SET trial_ends_at = now() - interval '1 day' WHERE id = '${W}'`)
@@ -308,14 +318,18 @@ test('connecting is refused when it cannot work, and says why', async () => {
   ycloud.wabas = 10
   assert.equal(await why(), 'full')
   ycloud.wabas = 9
+  // YCloud's own refusals carry the step and its answer, so a screenshot is enough to know which it was.
+  const refused = async () => { const r = await ask({ action: 'connect', agreed: true }); assert.equal(r.error, 'ycloud'); return r.why }
   ycloud.link = () => Response.json({ onboardingUrl: 'https://connect.ycloud.com.evil.test/#token=t' })
-  assert.equal(await why(), 'ycloud')
-  ycloud.link = () => new Response('', { status: 429 })
-  assert.equal(await why(), 'ycloud')
+  assert.equal(await refused(), 'link 200')
+  ycloud.link = () => Response.json({ error: { status: 403, code: 'FORBIDDEN', message: 'only partners' } }, { status: 403 })
+  assert.equal(await refused(), 'link 403 FORBIDDEN')
+  ycloud.link = () => { throw new TypeError('network') }
+  assert.equal(await refused(), 'link timeout')
   ycloud.link = undefined; ycloud.key = 'wrong_key_00000000000000'
-  assert.equal(await why(), 'ycloud')
+  assert.match(await refused(), /^webhooks 401/)
   ycloud.key = ''
-  assert.equal(await why(), 'ycloud')
+  assert.equal(await refused(), 'no key')
   assert.equal((await ask({ action: 'status' })).waiting, false)
 })
 

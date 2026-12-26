@@ -15,15 +15,16 @@ function useWhatsAppCall() {
   const { t } = useLang()
   const [busy, setBusy] = useState(false)
   const [error, setError] = useState('')
+  const [why, setWhy] = useState('') // YCloud's own answer, for us to read off a screenshot
   const call = useCallback(async (body, quiet) => {
-    if (!quiet) { setBusy(true); setError('') }
+    if (!quiet) { setBusy(true); setError(''); setWhy('') }
     const { data, error: failed } = await supabase.functions.invoke('whatsapp', { body })
     if (!quiet) setBusy(false)
     if (!failed && !data?.error) return data
-    if (!quiet) setError(data?.error || 'failed')
+    if (!quiet) { setError(data?.error || 'failed'); setWhy(data?.why || '') }
     return null
   }, [])
-  const problem = error && <p role="alert" className="rounded-xl bg-red-50 px-4 py-3 text-sm text-red-700">{t(`wac_err_${KNOWN.includes(error) ? error : 'failed'}`)}</p>
+  const problem = error && <p role="alert" className="rounded-xl bg-red-50 px-4 py-3 text-sm text-red-700">{t(`wac_err_${KNOWN.includes(error) ? error : 'failed'}`)}{why && <span className="mt-1 block text-xs">{t('wac_err_code', { code: why })}</span>}</p>
   return { call, busy, setError, problem }
 }
 
