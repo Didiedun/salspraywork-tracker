@@ -1,5 +1,5 @@
 import { useState } from 'react'
-import { X, Save, Plus, Trash2, UserCheck } from 'lucide-react'
+import { X, Save, Send, Plus, Trash2, UserCheck } from 'lucide-react'
 import { useDialogFocus } from '../hooks/useDialogFocus'
 import { useLang } from '../context/LanguageContext'
 import { useApp } from '../context/AppContext'
@@ -11,7 +11,8 @@ import {
 
 const digits = (s) => (s || '').replace(/\D/g, '')
 
-export function QuotationForm({ initial, lastNotes = '', jobs = [], onSave, onDelete, onClose }) {
+// `start` fills in a new quotation; `sendLabel` when saving also sends it.
+export function QuotationForm({ initial, start, sendLabel, lastNotes = '', jobs = [], onSave, onDelete, onClose }) {
   const dialogRef = useDialogFocus(onClose)
   const { t } = useLang()
   const { workshop } = useApp()
@@ -34,6 +35,7 @@ export function QuotationForm({ initial, lastNotes = '', jobs = [], onSave, onDe
     valid_until: addDays(localDate(), QUOTE_VALID_DAYS),
     // Terms and bank details rarely change between quotations.
     notes: lastNotes,
+    ...start,
   })
 
   // A plate or phone number seen on an earlier job fills in that customer's details.
@@ -242,8 +244,8 @@ export function QuotationForm({ initial, lastNotes = '', jobs = [], onSave, onDe
             {err && <p role="alert" className="mb-3 text-red-700 text-xs bg-red-50 border border-red-200 rounded-xl px-3 py-2">{err}</p>}
             <button type="submit" disabled={saving || deleting}
               className="w-full bg-primary hover:bg-primary-deep disabled:bg-stone disabled:cursor-not-allowed text-white font-semibold rounded-full min-h-12 flex items-center justify-center gap-2 transition-colors text-sm">
-              <Save className="w-4 h-4" />
-              {saving ? t('saving') : t('save')}
+              {sendLabel ? <Send className="w-4 h-4" /> : <Save className="w-4 h-4" />}
+              {saving ? t('saving') : sendLabel || t('save')}
             </button>
           </div>
         </form>

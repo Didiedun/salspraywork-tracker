@@ -1,14 +1,15 @@
 import { useEffect, useMemo, useRef, useState } from 'react'
-import { Link, Navigate, useSearchParams } from 'react-router-dom'
+import { Link, Navigate, useNavigate, useSearchParams } from 'react-router-dom'
 import { AlertCircle, Check, CheckCheck, ChevronLeft, ChevronRight, Clock, FileText, Image, Loader, MapPin, Mic, Plus, Search, Send, User, Video } from 'lucide-react'
 import { supabase } from '../lib/supabase'
-import { FREE_REPLIES, listChats, prettyPhone, replyBlock } from '../lib/whatsapp'
+import { FREE_REPLIES, listChats, prettyPhone, quoteStart, replyBlock } from '../lib/whatsapp'
 import { isLimitedTrial, planStatus, TRIAL_LIMITS } from '../lib/plan'
-import { formatRM } from '../lib/quotations'
+import { formatRM, whatsappText } from '../lib/quotations'
 import { jobBalance } from '../lib/money'
 import { useChats } from '../hooks/useChats'
 import { useJobs } from '../hooks/useJobs'
 import { usePlanGate } from '../hooks/usePlanGate'
+import { useQuotations } from '../hooks/useQuotations'
 import { useStages } from '../hooks/useStages'
 import { useApp } from '../context/AppContext'
 import { useLang } from '../context/LanguageContext'
@@ -17,6 +18,7 @@ import { PageHeader } from './PageHeader'
 import { JobCard } from './JobCard'
 import { JobForm } from './JobForm'
 import { Lightbox } from './Lightbox'
+import { QuotationForm } from './QuotationForm'
 import { ConnectWhatsApp } from './WhatsAppCard'
 import { AppIcon, Sheet } from './ui'
 import { WhatsAppIcon } from './icons'
@@ -136,6 +138,10 @@ function Tick({ status }) {
   return <Icon role="img" aria-label={t(`ch_tick_${status === 'accepted' ? 'sent' : status}`)} className={`h-3.5 w-3.5 ${status === 'read' ? 'text-primary' : status === 'failed' ? 'text-red-700' : ''}`} />
 }
 
+// WhatsApp shows a line between two stars in bold; our own quotations use it for the total.
+// ponytail: whole lines only, the rest of WhatsApp's marks stay as typed.
+const withBold = (text) => text.split(/^\*(\S[^*\n]*)\*$/m).map((part, i) => i % 2 ? <strong key={i}>{part}</strong> : part)
+
 function Bubble({ message: m, phone, onZoom }) {
   const { t } = useLang()
   const { clock } = useTimes()
@@ -146,7 +152,7 @@ function Bubble({ message: m, phone, onZoom }) {
       <div className={`max-w-[85%] space-y-1.5 rounded-2xl px-3.5 py-2 text-[15px] leading-snug text-ink ${m.from_me ? 'rounded-br-md bg-[#D9FDD3]' : 'rounded-bl-md bg-surface-card'}`}>
         {hasFile && <Media message={m} phone={phone} onZoom={onZoom} />}
         {m.body && m.kind === 'location' && <p className="flex items-start gap-1.5"><MapPin className="mt-0.5 h-4 w-4 flex-shrink-0" aria-hidden="true" />{m.body}</p>}
-        {m.body && m.kind !== 'location' && <p className="whitespace-pre-wrap break-words">{m.body}</p>}
+        {m.body && m.kind !== 'location' && <p className="whitespace-pre-wrap break-words">{withBold(m.body)}</p>}
         {!m.body && !hasFile && <a href={waLink(phone)} target="_blank" rel="noreferrer" className="block underline underline-offset-2">{t(m.kind === 'location' ? 'ch_kind_location' : 'ch_kind_other')} · {t('ch_open_wa')}</a>}
         <p className="flex items-center justify-end gap-1 text-[11px] text-charcoal">
           {m.from_me && m.via === 'phone' && <span>{t('ch_from_phone')} ·</span>} {clock(m.sent_at)} {m.from_me && <Tick status={m.status} />}
@@ -206,7 +212,7 @@ function Composer({ chat, used, send }) {
   )
 }
 
-function Conversation({ chat, messages, used, send, onBack, cars, onOpenCar }) {
+function Conversation({ chat, messages, used, send, onBack, cars, onOpenCar, onQuote }) {
   const { t } = useLang()
   const { day } = useTimes()
   const { labelOf } = useStages()
@@ -226,6 +232,9 @@ function Conversation({ chat, messages, used, send, onBack, cars, onOpenCar }) {
           <h2 className="truncate font-semibold text-ink">{chat.title}</h2>
           <p className="text-xs text-mute">{prettyPhone(chat.phone)}</p>
         </div>
+        <button type="button" onClick={onQuote} data-tour="chat-quote" className="flex min-h-11 flex-shrink-0 items-center gap-1.5 rounded-full bg-primary/10 px-3.5 text-sm font-semibold text-primary hover:bg-primary/20">
+          <FileText className="hidden h-4 w-4 sm:block" aria-hidden="true" /><span className="sm:hidden">{t('ch_quote_short')}</span><span className="hidden sm:inline">{t('ch_quote')}</span>
+        </button>
         <a href={waLink(chat.phone)} target="_blank" rel="noreferrer" aria-label={t('ch_open_wa')} title={t('ch_open_wa')} className="flex h-11 w-11 flex-shrink-0 items-center justify-center rounded-full text-charcoal hover:bg-canvas"><WhatsAppIcon className="h-5 w-5" /></a>
       </header>
 
@@ -258,16 +267,20 @@ function Conversation({ chat, messages, used, send, onBack, cars, onOpenCar }) {
 
 export function ChatPage() {
   const { workshop, whatsapp } = useApp()
-  const { t } = useLang()
+  const { t, lang } = useLang()
   const { toast, confirm } = useNotify()
+  const navigate = useNavigate()
   const planGate = usePlanGate()
   const [params, setParams] = useSearchParams()
   const phone = params.get('c')
   const { chats, messages, used, error, reload, markRead, hide, send } = useChats(whatsapp ? workshop?.id : null, phone)
   const { jobs, addJob, updateJob, refreshJob, deleteJob, addAttachment, deleteAttachment } = useJobs(workshop?.id)
+  const { quotes, addQuote, updateQuote } = useQuotations(whatsapp ? workshop?.id : null)
   const [search, setSearch] = useState('')
   const [onlyWaiting, setOnlyWaiting] = useState(false)
   const [adding, setAdding] = useState(null) // the chat a new car is being added from
+  const [quoting, setQuoting] = useState(null) // the chat a quotation is being made in
+  const tried = useRef({}) // that quotation once saved, so trying again never saves or sends it twice
   const [showCars, setShowCars] = useState(false)
   const all = useMemo(() => listChats(chats || [], jobs), [chats, jobs])
   const chat = all.find(c => c.phone === phone)
@@ -294,6 +307,19 @@ export function ChatPage() {
     setShowCars(false); setAdding(from)
   }
   const saveCar = async (data) => { const job = await addJob(data); open(adding.phone); return job }
+  const cannotReply = quoting && replyBlock(quoting, used, planStatus(workshop).state === 'expired')
+  const saveQuote = async (fields) => {
+    const quote = tried.current.quote ? await updateQuote(tried.current.quote.id, fields) : await addQuote(fields)
+    const formatDate = (d) => new Date(`${d}T00:00:00`).toLocaleDateString(lang === 'ms' ? 'ms-MY' : 'en-MY', { day: 'numeric', month: 'short', year: 'numeric' })
+    const text = whatsappText(quote, { t, workshopName: workshop.name || '', formatDate })
+    tried.current = { quote, text, id: tried.current.text === text ? tried.current.id : crypto.randomUUID() }
+    const problem = cannotReply || await send(tried.current.id, quoting.phone, text)
+    if (problem === 'failed') throw new Error(t('ch_quote_failed'))
+    setQuoting(null)
+    // Not from here: the quotation page has the button for their own WhatsApp.
+    if (problem) { toast.success(t('ch_quote_saved')); return navigate('/quotations', { state: { view: quote.id } }) }
+    try { await updateQuote(quote.id, { status: 'sent' }); toast.success(t('ch_quote_sent')) } catch { toast.error(t('ch_quote_draft')) }
+  }
   const notCustomer = async () => {
     if (!(await confirm({ title: t('ch_hide_title', { name: chat.title }), message: t('ch_hide_msg'), confirmLabel: t('ch_hide'), tone: 'danger' }))) return
     try { await hide(chat.phone); close(); toast.success(t('ch_hidden')) } catch { toast.error(t('ch_not_saved')) }
@@ -350,7 +376,8 @@ export function ChatPage() {
         </section>
 
         {chat
-          ? <Conversation chat={chat} cars={chat.cars} messages={messages} used={used} send={send} onBack={close} onOpenCar={() => setShowCars(true)} />
+          ? <Conversation chat={chat} cars={chat.cars} messages={messages} used={used} send={send} onBack={close} onOpenCar={() => setShowCars(true)}
+              onQuote={() => { tried.current = {}; setQuoting(chat) }} />
           : <div className="card hidden flex-col items-center justify-center p-8 text-center lg:flex">
               <AppIcon icon={WhatsAppIcon} tone="green" size="lg" />
               <p className="mt-4 text-sm text-charcoal">{t('ch_pick')}</p>
@@ -359,6 +386,8 @@ export function ChatPage() {
       </div>
 
       {chat && showCars && <Sheet title={t('ch_cars')} onClose={() => setShowCars(false)}>{carList}</Sheet>}
+      {quoting && <QuotationForm start={quoteStart(quoting)} sendLabel={cannotReply ? null : t('ch_quote_send')} lastNotes={quotes.find(q => q.notes)?.notes} jobs={jobs}
+        onSave={saveQuote} onClose={() => setQuoting(null)} />}
       {adding && <JobForm jobs={jobs} onSave={saveCar} onClose={() => setAdding(null)}
         start={{ type: 'booking', phone: prettyPhone(adding.phone), owner: adding.cars[0]?.owner || adding.name || '' }} />}
     </div>

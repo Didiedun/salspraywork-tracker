@@ -99,11 +99,11 @@ export function needsFollowUp(quote, now = Date.now()) {
     && now - Date.parse(quote.created_at) <= 30 * DAY
 }
 
-// Malaysian numbers for wa.me: 012-345 6789 -> 60123456789.
+// Malaysian numbers for wa.me: 012-345 6789 -> 60123456789. With a + the country is already there.
 export function waNumber(phone) {
   const digits = (phone || '').replace(/\D/g, '')
   if (!digits) return null
-  return digits.startsWith('60') ? digits : '60' + digits.replace(/^0/, '')
+  return digits.startsWith('60') || phone.trim().startsWith('+') ? digits : '60' + digits.replace(/^0/, '')
 }
 
 // Non-breaking space so "RM" never ends up on a different line from the amount.
