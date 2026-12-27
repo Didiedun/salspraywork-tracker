@@ -416,8 +416,10 @@ test('the chat page: everyone in one list, whose car, who waits, and when a repl
   assert.equal(replyBlock({ last_in_at: at(1) }, 0, true), 'plan')
 })
 
-test('the menu shows Chats only once a number is connected, and always five tabs', () => {
-  for (const connected of [null, false, undefined]) assert.equal(pagesFor(connected).some(p => p.to === '/chats'), false)
+test('Chats is in every menu, in the tabs only once a number is connected, and there are always five tabs', () => {
+  // In the menu before a number is connected too (that is where it is connected), except when chats are unavailable.
+  for (const whatsapp of [null, undefined]) assert.equal(pagesFor(whatsapp).some(p => p.to === '/chats'), true)
+  assert.equal(pagesFor(false).some(p => p.to === '/chats'), false)
   assert.equal(pagesFor({ phone: SHOP }).some(p => p.to === '/chats'), true)
   assert.deepEqual([tabsFor(null).length, tabsFor({}).length], [5, 5])
   assert.ok(tabsFor(null).some(p => p.to === '/settings') && tabsFor({}).some(p => p.to === '/chats'))
