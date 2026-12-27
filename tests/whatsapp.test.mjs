@@ -4,7 +4,7 @@ import { createHmac, randomUUID } from 'node:crypto'
 import { readFile } from 'node:fs/promises'
 import { PGlite } from '@electric-sql/pglite'
 import { pagesFor, tabsFor } from '../src/lib/pages.js'
-import { listChats, prettyPhone, replyBlock } from '../src/lib/whatsapp.js'
+import { listChats, prettyPhone, replyBlock, quoteStart } from '../src/lib/whatsapp.js'
 import { handleWhatsApp, readMessage, signedByYCloud } from '../supabase/functions/whatsapp/handler.ts'
 
 // The real function against the real SQL; only YCloud itself is made up.
@@ -421,4 +421,15 @@ test('the menu shows Chats only once a number is connected, and always five tabs
   assert.equal(pagesFor({ phone: SHOP }).some(p => p.to === '/chats'), true)
   assert.deepEqual([tabsFor(null).length, tabsFor({}).length], [5, 5])
   assert.ok(tabsFor(null).some(p => p.to === '/settings') && tabsFor({}).some(p => p.to === '/chats'))
+})
+
+test('a quotation started from a chat already knows the customer, and the car when there is only one', () => {
+  const car = (plate, over = {}) => ({ plate, car: 'Perodua Myvi', owner: 'Faiz Rahman', ...over })
+  const chat = { phone: '60100000001', name: 'faiz_', cars: [] }
+  assert.deepEqual(quoteStart(chat), { customer_name: 'faiz_', customer_phone: '010-000 0001', plate: '', car: '' })
+  assert.deepEqual(quoteStart({ ...chat, cars: [car('TST1')] }), { customer_name: 'Faiz Rahman', customer_phone: '010-000 0001', plate: 'TST1', car: 'Perodua Myvi' })
+  // The same car on two visits is one car; with two cars, a guess could put the wrong plate on the price.
+  assert.equal(quoteStart({ ...chat, cars: [car('TST1'), car('TST1', { archived: true })] }).plate, 'TST1')
+  assert.deepEqual(quoteStart({ ...chat, cars: [car('TST1'), car('TST2')] }), { customer_name: 'Faiz Rahman', customer_phone: '010-000 0001', plate: '', car: '' })
+  assert.deepEqual(quoteStart({ phone: '6590000000', name: null, cars: [car('TST1', { owner: null, car: null })] }), { customer_name: '', customer_phone: '+6590000000', plate: 'TST1', car: '' })
 })

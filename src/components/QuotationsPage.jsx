@@ -166,7 +166,7 @@ export function QuotationsPage() {
   const [search, setSearch]         = useState('')
   const [filter, setFilter]         = useState(useLocation().state?.due ? 'due' : 'all') // from the dashboard's money list
   const [editing, setEditing]       = useState(null)   // 'new' | quotation
-  const [viewingId, setViewingId]   = useState(null)
+  const [viewingId, setViewingId]   = useState(useLocation().state?.view ?? null) // from a chat it could not be sent in
   const [converting, setConverting] = useState(null)
   const [busy, setBusy]             = useState(false)
   const chipRowRef = useRef(null)

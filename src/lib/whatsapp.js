@@ -23,6 +23,13 @@ export const listChats = (chats, jobs) => chats.filter(chat => !chat.hidden).map
     waiting: !!chat.last_in_at && Date.parse(chat.last_in_at) >= Date.parse(chat.last_at) }
 })
 
+// What a quotation started from a chat already knows. With several cars the owner types the
+// plate: a guess could put the wrong one on the price.
+export const quoteStart = ({ phone, name, cars }) => {
+  const car = new Set(cars.map(c => c.plate)).size === 1 ? cars[0] : null
+  return { customer_name: cars.find(c => c.owner)?.owner || name || '', customer_phone: prettyPhone(phone), plate: car?.plate || '', car: car?.car || '' }
+}
+
 // Why a reply cannot go out from here, or null when it can.
 export function replyBlock(chat, used, planEnded = false) {
   if (planEnded) return 'plan'

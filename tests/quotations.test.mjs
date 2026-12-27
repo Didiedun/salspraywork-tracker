@@ -85,6 +85,8 @@ test('WhatsApp numbers use the Malaysian country code', () => {
   assert.equal(waNumber('+60 12-345 6789'), '60123456789')
   assert.equal(waNumber(''), null)
   assert.equal(waNumber(null), null)
+  assert.equal(waNumber('+65 9000 0000'), '6590000000', 'a number from abroad keeps its own country')
+  assert.equal(waNumber('+6590000000'), '6590000000')
 })
 
 test('the WhatsApp message is written by the workshop to the customer, in both languages', () => {
