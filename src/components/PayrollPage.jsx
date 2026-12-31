@@ -364,7 +364,7 @@ function PayrollTab({ workshopId, staff }) {
                       {entry.employee.position && <p className="text-xs text-mute truncate">{entry.employee.position}</p>}
                     </div>
                     <div className="text-right flex-shrink-0">
-                      <p className="text-[10px] text-mute uppercase tracking-wide">{t('pr_net')}</p>
+                      <p className="text-[11px] text-mute uppercase tracking-wide">{t('pr_net')}</p>
                       <p className="font-display font-bold text-primary text-lg leading-tight">{fmt(entry.net_salary)}</p>
                     </div>
                   </div>

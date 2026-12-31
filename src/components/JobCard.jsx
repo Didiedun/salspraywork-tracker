@@ -174,12 +174,12 @@ export function JobCard({ job, visitCount = 1, onUpdate, onRefresh, onDelete, on
             )}
             {owes && (
               <div><dt>{t('card_fact_balance')}</dt><dd>
-                <button onClick={() => setShowPayment(true)} className="font-semibold text-amber-700 underline underline-offset-2 hover:text-amber-800">{formatMoney(balance)}</button>
+                <button onClick={() => setShowPayment(true)} className="-my-3 py-3 font-semibold text-amber-700 underline underline-offset-2 hover:text-amber-800">{formatMoney(balance)}</button>
               </dd></div>
             )}
             {balance < -0.005 && (
               <div><dt>{t('rc_overpaid')}</dt><dd>
-                <button onClick={() => setShowRefund(true)} className="font-semibold text-amber-700 underline underline-offset-2 hover:text-amber-800">{formatMoney(-balance)}</button>
+                <button onClick={() => setShowRefund(true)} className="-my-3 py-3 font-semibold text-amber-700 underline underline-offset-2 hover:text-amber-800">{formatMoney(-balance)}</button>
               </dd></div>
             )}
           </dl>
@@ -219,7 +219,7 @@ export function JobCard({ job, visitCount = 1, onUpdate, onRefresh, onDelete, on
 
         <div className="border-t border-hairline">
           <button aria-expanded={expanded} onClick={() => setExpanded(x => !x)}
-            className="w-full flex items-center justify-between px-5 py-3 text-xs font-semibold text-mute hover:bg-canvas hover:text-charcoal transition-colors">
+            className="min-h-11 w-full flex items-center justify-between px-5 py-3 text-xs font-semibold text-mute hover:bg-canvas hover:text-charcoal transition-colors">
             <span>{t('card_details_toggle', { n: photos.length })}</span>
             <ChevronDown className={`w-4 h-4 transition-transform ${expanded ? 'rotate-180' : ''}`} aria-hidden="true" />
           </button>
@@ -265,7 +265,7 @@ export function JobCard({ job, visitCount = 1, onUpdate, onRefresh, onDelete, on
                           <img src={img.url} alt="" loading="lazy" decoding="async" className="w-full aspect-square object-cover rounded-lg" />
                         </button>
                         {img.stage && (
-                          <span className="pointer-events-none absolute bottom-1 left-1 bg-ink/70 text-white text-[10px] px-1 rounded truncate max-w-[90%]">{labelOf(img.stage)}</span>
+                          <span className="pointer-events-none absolute bottom-1 left-1 bg-ink/70 text-white text-[11px] px-1 rounded truncate max-w-[90%]">{labelOf(img.stage)}</span>
                         )}
                         <button onClick={() => deletePhoto(img)} aria-label={t('photo_delete_title')}
                           className="absolute top-1 right-1 bg-ink/70 hover:bg-red-600 text-white rounded-full w-6 h-6 flex items-center justify-center transition-colors">

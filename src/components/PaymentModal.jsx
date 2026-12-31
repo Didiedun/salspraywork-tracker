@@ -275,7 +275,7 @@ export function PaymentModal({ job, onSave, onRefresh, onClose }) {
                       {t('pay_wa_notify')}
                     </button>
                   )}
-                  <p className="text-[10px] text-mute text-center">{t('pay_online_note')}</p>
+                  <p className="text-[11px] text-mute text-center">{t('pay_online_note')}</p>
                 </>
               )}
             </div>

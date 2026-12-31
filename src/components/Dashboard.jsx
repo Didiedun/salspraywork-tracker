@@ -14,7 +14,7 @@ import { RevenueChart } from './RevenueChart'
 import { EODReport } from './EODReport'
 import { WHATS_NEW } from '../lib/guide'
 import { PageHeader } from './PageHeader'
-import { AppIcon, Stat } from './ui'
+import { Stat } from './ui'
 import { paymentStatus, isStale, OVERDUE_DAYS } from '../constants'
 import { planStatus, isLimitedTrial, TRIAL_LIMITS } from '../lib/plan'
 import { Plus, Search, X, Archive, BarChart2, Copy, Check, AlertTriangle, Bell, Download,
@@ -35,6 +35,8 @@ const FILTERS = {
   paid:    (j) => paymentStatus(j) === 'paid',
 }
 const ACTIVE_CHIPS   = ['all', 'overdue', 'stale', 'ready', 'owing', 'paid']
+// The boxes at the top are the buttons for these, so the row below only shows the one in use.
+const IN_BOXES = ['overdue', 'stale', 'ready', 'owing']
 const ARCHIVED_CHIPS = ['all', 'owing', 'paid']
 const DOT = { overdue: 'tone-red', stale: 'tone-orange', ready: 'tone-green', owing: 'tone-blue', paid: 'tone-green' }
 
@@ -84,7 +86,7 @@ export function Dashboard() {
   }
 
   const inTab = useMemo(() => jobs.filter(j => !!j.archived === (tab === 'archived')), [jobs, tab])
-  const chipKeys = tab === 'archived' ? ARCHIVED_CHIPS : ACTIVE_CHIPS
+  const chipKeys = tab === 'archived' ? ARCHIVED_CHIPS : ACTIVE_CHIPS.filter(key => key === filter || !IN_BOXES.includes(key))
   const count = (key) => inTab.filter(j => FILTERS[key](j, stageHelpers)).length
 
   // The box updates at once; the list catches up when the phone has time.
@@ -198,28 +200,34 @@ export function Dashboard() {
 
   const chipLabel = { all: t('dash_chip_all'), overdue: t('ui_overdue'), stale: t('stale_label'), ready: t('dash_chip_ready'), owing: t('dash_chip_owing'), paid: t('pay_paid') }
   const today = now.toLocaleDateString(lang === 'ms' ? 'ms-MY' : 'en-MY', { weekday: 'long', day: 'numeric', month: 'long' })
+  const summary = loading ? t('ui_overview_sub') : t('dash_summary', { active: activeJobs.length, today: newToday })
   const firstRun = !loading && !error && jobs.length === 0
   const filtering = search || filter !== 'all'
 
   return (
     <div className="app-page">
-      <PageHeader
-        kicker={today}
-        title={t('ui_overview')}
-        description={loading ? t('ui_overview_sub') : t('dash_summary', { active: activeJobs.length, today: newToday })}
-        actions={<>
-          <Link to="/quotations" className="ui-secondary"><FileText className="w-4 h-4" aria-hidden="true" /> {t('dash_quotes')}</Link>
-          <button data-tour="new-job" onClick={openAddJob} className="ui-primary hidden sm:inline-flex"><Plus className="w-4 h-4" /> {t('dash_new_job')}</button>
-        </>}
-      />
+      <div>
+        {/* On phones the top bar already names the page, so the cars get the space. */}
+        <div className="flex items-center justify-between gap-3 pl-1 sm:hidden">
+          <h1 className="min-w-0 text-sm font-semibold leading-snug text-ink">{today}<span className="block text-xs font-normal text-mute">{summary}</span></h1>
+          <Link to="/quotations" className="ui-secondary flex-shrink-0"><FileText className="w-4 h-4" aria-hidden="true" /> {t('dash_quotes')}</Link>
+        </div>
+        <div className="hidden sm:block">
+          <PageHeader kicker={today} title={t('ui_overview')} description={summary}
+            actions={<>
+              <Link to="/quotations" className="ui-secondary"><FileText className="w-4 h-4" aria-hidden="true" /> {t('dash_quotes')}</Link>
+              <button data-tour="new-job" onClick={openAddJob} className="ui-primary"><Plus className="w-4 h-4" /> {t('dash_new_job')}</button>
+            </>} />
+        </div>
+      </div>
 
       <MoneyWaiting workshop={workshop} jobs={jobs} lastStage={stageHelpers.lastValue} onOpenJob={showJob} />
 
       {hasNews && (
-        <div className="card flex items-center gap-3 px-4 py-3 text-sm">
-          <AppIcon icon={Sparkles} tone="orange" />
-          <Link to="/guide" className="min-w-0 flex-1 text-ink">
-            <span className="block font-semibold">{t('guide_news')}</span>
+        <div className="card flex items-center gap-3 px-4 py-1 text-sm sm:py-2">
+          <Sparkles className="h-5 w-5 flex-shrink-0 text-amber-600" aria-hidden="true" />
+          <Link to="/guide" className="flex min-h-11 min-w-0 flex-1 flex-wrap items-center gap-x-2 text-ink">
+            <span className="font-semibold">{t('guide_news')}</span>
             <span className="text-xs font-semibold text-primary underline underline-offset-2">{t('guide_open')}</span>
           </Link>
           <button type="button" onClick={hideNews} aria-label={t('ui_close')} className="-mr-2 flex h-11 w-11 flex-shrink-0 items-center justify-center rounded-full text-mute hover:bg-surface-card">
@@ -252,13 +260,13 @@ export function Dashboard() {
         </section>
       ) : (
         <section data-tour="attention" aria-label={t('dash_attention')} className="grid grid-cols-2 gap-3 sm:gap-4 lg:grid-cols-4">
-          <Stat icon={CircleCheckBig} tone="green" value={attention.ready.length} label={t('ui_ready')} sub={plates(attention.ready)}
+          <Stat short={chipLabel.ready} icon={CircleCheckBig} tone="green" value={attention.ready.length} label={t('ui_ready')} sub={plates(attention.ready)}
             active={tab === 'active' && filter === 'ready'} onClick={() => showFilter('ready')} />
-          <Stat icon={Clock} tone="red" value={attention.overdue.length} label={t('dash_tile_overdue', { days: OVERDUE_DAYS })} sub={plates(attention.overdue)}
+          <Stat short={chipLabel.overdue} icon={Clock} tone="red" value={attention.overdue.length} label={t('dash_tile_overdue', { days: OVERDUE_DAYS })} sub={plates(attention.overdue)}
             active={tab === 'active' && filter === 'overdue'} onClick={() => showFilter('overdue')} />
-          <Stat icon={BellRing} tone="orange" value={attention.stale.length} label={t('stale_label')} sub={plates(attention.stale)}
+          <Stat short={chipLabel.stale} icon={BellRing} tone="orange" value={attention.stale.length} label={t('stale_label')} sub={plates(attention.stale)}
             active={tab === 'active' && filter === 'stale'} onClick={() => showFilter('stale')} />
-          <Stat icon={Wallet} tone="blue" value={attention.owing.length} label={t('dash_tile_owing')}
+          <Stat short={chipLabel.owing} icon={Wallet} tone="blue" value={attention.owing.length} label={t('dash_tile_owing')}
             sub={attention.owing.length ? money(attention.owingTotal) : t('dash_tile_none')}
             active={tab === 'active' && filter === 'owing'} onClick={() => showFilter('owing')} />
         </section>
@@ -311,13 +319,10 @@ export function Dashboard() {
 
       {!firstRun && (
         <section ref={listRef} aria-labelledby="jobs-heading" className="space-y-4">
-          <div className="card space-y-3 p-4 sm:p-5">
-          <div className="flex items-end justify-between gap-3">
-            <h2 id="jobs-heading" className="font-display text-xl font-bold text-ink">{t('ui_jobs')}</h2>
-            <p className="text-xs text-mute" role="status">{filtered.length} {t('ui_results')}</p>
-          </div>
-
-          <div data-tour="job-search" className="flex flex-col gap-2 sm:flex-row sm:items-center">
+          <div className="card flex flex-col gap-2 p-3 sm:gap-3 sm:p-4 xl:flex-row xl:items-center">
+          <h2 id="jobs-heading" className="sr-only">{t('ui_jobs')}</h2>
+          <p className={query ? 'px-1 text-xs text-mute' : 'sr-only'} role="status">{filtered.length} {t('ui_results')}</p>
+          <div data-tour="job-search" className="flex min-w-0 flex-1 flex-col gap-2 sm:flex-row sm:items-center">
             <div className="relative min-w-0 flex-1">
               <Search className="pointer-events-none absolute left-4 top-1/2 -translate-y-1/2 text-ash w-4 h-4" aria-hidden="true" />
               <input type="search" aria-label={t('dash_search_ph')} value={search} onChange={e => setSearch(e.target.value)}
@@ -400,10 +405,10 @@ export function Dashboard() {
           <div className="flex flex-wrap items-center justify-between gap-3 border-b border-hairline px-5 py-4">
             <h2 id="revenue-heading" className="font-display text-lg font-bold text-ink">{t('dash_money_section')}</h2>
             <div className="flex gap-2">
-              <button data-tour="daily-report" onClick={() => setShowEOD(true)} className="ui-secondary min-h-10 px-3.5 py-2 text-xs">
+              <button data-tour="daily-report" onClick={() => setShowEOD(true)} className="ui-secondary px-3.5 py-2 text-xs">
                 <ClipboardList className="w-4 h-4" /> {t('eod_title')}
               </button>
-              <button onClick={() => setShowChart(x => !x)} aria-expanded={showChart} className="ui-secondary min-h-10 px-3.5 py-2 text-xs">
+              <button onClick={() => setShowChart(x => !x)} aria-expanded={showChart} className="ui-secondary px-3.5 py-2 text-xs">
                 <BarChart2 className="w-4 h-4" /> {t('dash_chart_toggle')}
               </button>
             </div>
@@ -433,10 +438,10 @@ export function Dashboard() {
             <p className="text-xs text-mute mt-0.5">{t('dash_link_hint')}</p>
           </div>
           <div className="flex gap-2 flex-shrink-0">
-            <a href={customerUrl} target="_blank" rel="noreferrer" className="ui-secondary min-h-10 px-3.5 py-2 text-xs">
+            <a href={customerUrl} target="_blank" rel="noreferrer" className="ui-secondary px-3.5 py-2 text-xs">
               <ExternalLink className="w-4 h-4" /> {t('dash_open_portal')}
             </a>
-            <button onClick={copyUrl} className="ui-secondary min-h-10 px-3.5 py-2 text-xs">
+            <button onClick={copyUrl} className="ui-secondary px-3.5 py-2 text-xs">
               {copied ? <><Check className="w-4 h-4 text-badge-success" /> {t('copied')}</> : <><Copy className="w-4 h-4" /> {t('dash_copy_url')}</>}
             </button>
           </div>

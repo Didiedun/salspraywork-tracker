@@ -464,7 +464,7 @@ export function WorkerView() {
                               aria-label={`${t('card_photos_lbl')}: ${labelOf(img.stage) || job.plate}`}>
                               <img src={img.url} alt="" loading="lazy" decoding="async" className="w-full aspect-square object-cover rounded-lg" />
                               {img.stage && (
-                                <span className="absolute bottom-0.5 left-0.5 bg-ink/70 text-white px-1 rounded truncate max-w-[90%] text-[10px]">{labelOf(img.stage)}</span>
+                                <span className="absolute bottom-0.5 left-0.5 bg-ink/70 text-white px-1 rounded truncate max-w-[90%] text-[11px]">{labelOf(img.stage)}</span>
                               )}
                             </button>
                           ))}

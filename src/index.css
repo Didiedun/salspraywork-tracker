@@ -138,6 +138,10 @@ body {
   .notice-warn { @apply bg-amber-50; box-shadow: inset 0 0 0 1px rgb(253 230 138 / .7); }
   /* A stat that is also a filter (dashboard) */
   .stat-active { @apply ring-2 ring-primary; }
+  .stat-row { @apply flex-row items-center gap-2 p-3 sm:gap-3 sm:p-4; }
+  .stat-row .stat-value { @apply mt-0 block text-xl leading-tight sm:text-2xl; }
+  .stat-row .stat-label { @apply block min-h-0 leading-tight; }
+  .stat-row .stat-sub { @apply mt-0.5 hidden sm:block; }
   /* Segmented control (one selected style app-wide) */
   .segmented { @apply inline-flex rounded-xl p-1; background: rgb(118 118 128 / .12); }
   .segmented-item { @apply inline-flex min-h-9 flex-1 items-center justify-center gap-2 whitespace-nowrap rounded-[10px] px-4 text-sm font-medium text-charcoal transition-colors; }
@@ -175,8 +179,15 @@ body {
   .app-tab { @apply relative flex min-h-[3.375rem] flex-col items-center justify-center gap-0.5 text-[11px] font-medium text-ash transition-colors; }
   .app-tab-active { @apply text-primary; }
   .app-sidebar { @apply border-r border-hairline; background: #FBFBFD; }
-  .app-drawer { @apply fixed inset-y-0 left-0 m-0 h-dvh max-h-none w-72 max-w-[85vw] border-0 p-0 text-left; }
-  .app-drawer::backdrop { background: rgb(17 24 27 / .5); }
+  /* The menu slides in from the left and leaves the same way. Browsers too old for this just show it. */
+  .app-drawer { @apply fixed inset-y-0 left-0 m-0 h-dvh max-h-none w-72 max-w-[85vw] border-0 p-0 text-left; transform: translateX(-100%); transition: transform .28s cubic-bezier(.32,.72,0,1), display .28s allow-discrete, overlay .28s allow-discrete; }
+  .app-drawer[open] { transform: none; }
+  .app-drawer::backdrop { background: rgb(17 24 27 / .5); opacity: 0; transition: opacity .28s ease-out, display .28s allow-discrete, overlay .28s allow-discrete; }
+  .app-drawer[open]::backdrop { opacity: 1; }
+  @starting-style {
+    .app-drawer[open] { transform: translateX(-100%); }
+    .app-drawer[open]::backdrop { opacity: 0; }
+  }
   .ui-empty { @apply card px-6 py-14 text-center; }
   .ui-skeleton { @apply animate-pulse rounded-lg bg-surface-bone; }
   .auth-panel { background: theme('colors.surface-deep'); }
