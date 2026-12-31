@@ -279,7 +279,7 @@ function CatalogTab({ workshopId }) {
   return (
     <div className="space-y-3">
       <button data-tour="catalog-add" onClick={() => setModal({ type: 'cat', mode: 'add' })}
-        className="flex items-center gap-2 text-sm font-semibold text-primary hover:text-primary-deep transition-colors">
+        className="flex min-h-11 items-center gap-2 text-sm font-semibold text-primary hover:text-primary-deep transition-colors">
         <Plus className="w-4 h-4" /> {t('cat_add_category')}
       </button>
 

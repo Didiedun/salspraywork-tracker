@@ -10,8 +10,19 @@ export function AppIcon({ icon: Icon, tone = 'blue', size = 'md' }) {
 }
 
 // A figure with its label. With onClick it is also a filter.
-export function Stat({ icon, tone, label, value, sub, active, onClick, className = '' }) {
+export function Stat({ icon, tone, label, value, sub, active, onClick, short, className = '' }) {
   const Box = onClick ? 'button' : 'div'
+  // With a short label for phones: half the height, for a page where something more important comes below.
+  if (short) return (
+    <button type="button" onClick={onClick} aria-pressed={active} className={`stat stat-row ${active ? 'stat-active' : ''} ${className}`}>
+      <AppIcon icon={icon} tone={tone} size="sm" />
+      <span className="min-w-0">
+        <span className="stat-value">{value}</span>
+        <span className="stat-label"><span className="sm:hidden">{short}</span><span className="hidden sm:inline">{label}</span></span>
+        <span className="stat-sub">{sub}</span>
+      </span>
+    </button>
+  )
   return (
     <Box {...(onClick && { type: 'button', onClick, 'aria-pressed': active })} className={`stat ${active ? 'stat-active' : ''} ${className}`}>
       <span className="flex w-full items-start justify-between gap-2">

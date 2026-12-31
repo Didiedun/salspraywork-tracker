@@ -81,8 +81,8 @@ function DataPrivacyCard() {
       <div className="border-t border-hairline pt-4">
         <h3 className="text-xs font-semibold text-charcoal mb-2">{t('st_legal_docs')}</h3>
         <div className="flex flex-wrap gap-x-5 gap-y-2 text-sm">
-          <Link to="/privasi" className="font-semibold text-primary underline underline-offset-2 hover:text-primary-deep">{t('legal_privacy')}</Link>
-          <Link to="/terma" className="font-semibold text-primary underline underline-offset-2 hover:text-primary-deep">{t('legal_terms')}</Link>
+          <Link to="/privasi" className="inline-flex min-h-11 items-center font-semibold text-primary underline underline-offset-2 hover:text-primary-deep">{t('legal_privacy')}</Link>
+          <Link to="/terma" className="inline-flex min-h-11 items-center font-semibold text-primary underline underline-offset-2 hover:text-primary-deep">{t('legal_terms')}</Link>
         </div>
       </div>
     </div>
@@ -139,7 +139,7 @@ function BillingCard() {
             <p className="text-xs text-mute">{t('st_bill_sub')}</p>
           </div>
         </div>
-        <span className={`text-[10px] font-bold px-2 py-1 rounded-full whitespace-nowrap ${badge.cls}`}>
+        <span className={`text-[11px] font-bold px-2 py-1 rounded-full whitespace-nowrap ${badge.cls}`}>
           {badge.label}
         </span>
       </div>
@@ -161,7 +161,7 @@ function BillingCard() {
       </div>
 
       {error && <p className="text-red-700 text-xs bg-red-50 border border-red-200 rounded-md px-3 py-2">{error}</p>}
-      <p className="text-[10px] text-mute">{t('st_bill_note')}</p>
+      <p className="text-[11px] text-mute">{t('st_bill_note')}</p>
     </div>
   )
 }
@@ -224,7 +224,7 @@ function PaymentGatewayCard() {
             <p className="text-xs text-mute">{t('st_gw_sub')}</p>
           </div>
         </div>
-        <span className={`text-[10px] font-bold px-2 py-1 rounded-full whitespace-nowrap ${
+        <span className={`text-[11px] font-bold px-2 py-1 rounded-full whitespace-nowrap ${
           !isConfigured ? 'bg-surface-bone text-mute' : testMode ? 'bg-amber-50 text-amber-800 border border-amber-200' : 'bg-badge-success/10 text-badge-success'
         }`}>
           {!isConfigured ? t('st_gw_not_set') : testMode ? t('st_gw_test_badge') : t('st_gw_live')}
@@ -245,7 +245,7 @@ function PaymentGatewayCard() {
         <p className="text-xs text-body">{t('st_gw_hint')}</p>
         <p className="text-xs text-body">{t('st_gw_live_note')}</p>
         <a href="https://toyyibpay.com" target="_blank" rel="noreferrer"
-          className="text-xs font-semibold text-primary underline hover:text-primary-deep">
+          className="inline-flex min-h-11 items-center text-xs font-semibold text-primary underline hover:text-primary-deep">
           {t('st_gw_register')}
         </a>
       </div>
@@ -265,7 +265,7 @@ function PaymentGatewayCard() {
                 </div>
               </div>
               <button type="button" onClick={() => { setChangingKey(true); setSaved(false); setError('') }}
-                className="ui-secondary min-h-10 px-3.5 py-2 text-xs">
+                className="ui-secondary px-3.5 py-2 text-xs">
                 <KeyRound className="w-4 h-4" aria-hidden="true" /> {t('st_gw_key_change')}
               </button>
             </div>
@@ -284,7 +284,7 @@ function PaymentGatewayCard() {
                 className={inputCls + ' pr-12'}
               />
               <button type="button" onClick={() => setShowKey(v => !v)} aria-label={showKey ? t('ui_hide') : t('ui_show')} aria-pressed={showKey}
-                className="absolute right-1.5 top-1/2 -translate-y-1/2 w-9 h-9 flex items-center justify-center rounded-full text-ash hover:text-charcoal hover:bg-surface-bone transition-colors">
+                className="absolute right-0.5 top-1/2 -translate-y-1/2 w-11 h-11 flex items-center justify-center rounded-full text-ash hover:text-charcoal hover:bg-surface-bone transition-colors">
                 {showKey ? <EyeOff className="w-4 h-4" /> : <Eye className="w-4 h-4" />}
               </button>
             </div>
@@ -502,7 +502,7 @@ export function WorkshopSettings() {
           </div>
           <div>
             <button onClick={() => fileRef.current?.click()} disabled={uploading}
-              className="flex items-center gap-2 bg-surface-bone hover:bg-canvas border border-hairline text-charcoal font-semibold rounded-full px-4 py-2 text-sm transition-colors disabled:opacity-50">
+              className="flex min-h-11 items-center gap-2 bg-surface-bone hover:bg-canvas border border-hairline text-charcoal font-semibold rounded-full px-4 py-2 text-sm transition-colors disabled:opacity-50">
               {uploading ? <Loader className="w-4 h-4 animate-spin" /> : <Upload className="w-4 h-4" />}
               {uploading ? t('uploading') : t('st_logo_btn')}
             </button>
@@ -589,18 +589,8 @@ export function WorkshopSettings() {
             const isLast  = i === stages.length - 1
             const canDelete = !isFirst && !isLast && stages.length > 2
             return (
-              <div key={s.value} className="flex items-center gap-1.5 sm:gap-2">
+              <div key={s.value} className="flex flex-wrap items-center gap-x-1.5 sm:flex-nowrap sm:gap-x-2">
                 <span className="w-4 text-center text-xs text-mute font-bold flex-shrink-0">{i + 1}</span>
-                <div className="flex flex-col flex-shrink-0">
-                  <button aria-label={`${t('ui_move_up')}: ${s.label || i + 1}`} type="button" onClick={() => moveUp(i)} disabled={isFirst}
-                    className="w-7 h-6 flex items-center justify-center rounded-md text-charcoal hover:bg-surface-bone disabled:opacity-25 disabled:hover:bg-transparent transition-colors">
-                    <ChevronUp className="w-4 h-4" />
-                  </button>
-                  <button aria-label={`${t('ui_move_down')}: ${s.label || i + 1}`} type="button" onClick={() => moveDown(i)} disabled={isLast}
-                    className="w-7 h-6 flex items-center justify-center rounded-md text-charcoal hover:bg-surface-bone disabled:opacity-25 disabled:hover:bg-transparent transition-colors">
-                    <ChevronDown className="w-4 h-4" />
-                  </button>
-                </div>
                 <input value={s.label} onChange={e => updateLabel(i, e.target.value)}
                   aria-label={`${t('st_stage_ph')} ${i + 1}`}
                   placeholder={t('st_stage_ph')}
@@ -609,17 +599,28 @@ export function WorkshopSettings() {
                   aria-label={`${t('st_short_ph')} ${i + 1}`}
                   placeholder={t('st_short_ph')}
                   className="w-[5.25rem] sm:w-24 bg-canvas border border-hairline rounded-lg px-2.5 sm:px-3 py-2 text-ink text-sm focus:outline-none focus:ring-2 focus:ring-primary/20 focus:border-primary transition-colors flex-shrink-0" />
-                <button aria-label={`${t('delete')}: ${s.label || i + 1}`} type="button" onClick={() => removeStage(i)} disabled={!canDelete}
-                  className="w-8 h-9 flex items-center justify-center rounded-lg hover:bg-red-50 disabled:opacity-20 disabled:hover:bg-transparent transition-colors flex-shrink-0">
-                  <Trash2 className="w-4 h-4 text-red-700" />
-                </button>
+                {/* Under the name on phones: side by side there is no room for a finger. */}
+                <div className="flex w-full items-center pl-4 sm:w-auto sm:pl-0">
+                  <button aria-label={`${t('ui_move_up')}: ${s.label || i + 1}`} type="button" onClick={() => moveUp(i)} disabled={isFirst}
+                    className="h-11 w-11 flex items-center justify-center rounded-md text-charcoal hover:bg-surface-bone disabled:opacity-25 disabled:hover:bg-transparent transition-colors">
+                    <ChevronUp className="w-4 h-4" />
+                  </button>
+                  <button aria-label={`${t('ui_move_down')}: ${s.label || i + 1}`} type="button" onClick={() => moveDown(i)} disabled={isLast}
+                    className="h-11 w-11 flex items-center justify-center rounded-md text-charcoal hover:bg-surface-bone disabled:opacity-25 disabled:hover:bg-transparent transition-colors">
+                    <ChevronDown className="w-4 h-4" />
+                  </button>
+                  <button aria-label={`${t('delete')}: ${s.label || i + 1}`} type="button" onClick={() => removeStage(i)} disabled={!canDelete}
+                    className="ml-auto h-11 w-11 flex items-center justify-center rounded-lg hover:bg-red-50 disabled:opacity-20 disabled:hover:bg-transparent transition-colors flex-shrink-0">
+                    <Trash2 className="w-4 h-4 text-red-700" />
+                  </button>
+                </div>
               </div>
             )
           })}
         </div>
 
         <button type="button" onClick={addStage}
-          className="w-full flex items-center justify-center gap-2 border border-dashed border-hairline hover:border-primary text-mute hover:text-primary rounded-lg py-2.5 text-sm font-semibold transition-colors mb-4">
+          className="min-h-11 w-full flex items-center justify-center gap-2 border border-dashed border-hairline hover:border-primary text-mute hover:text-primary rounded-lg py-2.5 text-sm font-semibold transition-colors mb-4">
           <Plus className="w-4 h-4" /> {t('st_add_stage')}
         </button>
 
